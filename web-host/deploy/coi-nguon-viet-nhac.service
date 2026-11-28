@@ -1,0 +1,25 @@
+# Máy chủ nhắc nhở (web push) của Cội Nguồn Việt, chạy nền và tự bật lại.
+# Cài: sudo cp coi-nguon-viet-nhac.service /etc/systemd/system/
+#      sudo systemctl daemon-reload && sudo systemctl enable --now coi-nguon-viet-nhac
+# Xem nhật ký: journalctl -u coi-nguon-viet-nhac -f
+[Unit]
+Description=Coi Nguon Viet - may chu nhac (web push)
+After=network.target
+
+[Service]
+Type=simple
+# người dùng chạy dịch vụ: phải ghi được thư mục web-host/nhac/data (khoá gửi thông báo, lịch nhắc)
+User=www-data
+WorkingDirectory=/var/www/coi-nguon-viet/web-host/nhac
+Environment=NHAC_PORT=8787
+# địa chỉ liên hệ của bạn (Apple cần địa chỉ thật mới gửi thông báo tới iPhone)
+Environment=NHAC_LIEN_HE=mailto:ban@email.com
+ExecStart=/usr/bin/env node server.mjs
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

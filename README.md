@@ -14,7 +14,7 @@ Trang chủ, Thờ phụng (bàn thờ), Tôn giáo (Phật giáo: chùa; Công 
 | `supabase/migrations/0001_init.sql` | Schema + RLS (15 bảng, 36 chính sách). Đã chạy thử trên Postgres 16. |
 | `supabase/seed.sql` | Dữ liệu mẫu GIẢ (3 chùa, 2 kinh chỗ giữ chỗ, lịch, 1 bài). |
 | `supabase/tests` | 72 kiểm tra hành vi RLS/ràng buộc. |
-| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có onboarding 3 bước, Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), trình đọc kinh, Bàn thờ. 307 test + typecheck + bundle iOS/Android đều qua. |
+| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có onboarding 3 bước, Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), trình đọc kinh, Bàn thờ. 317 test + typecheck + bundle iOS/Android đều qua. |
 | Bản mẫu giao diện | Canvas 10 màn hình (xem artifact "Chùa App: giao diện phòng tụng kinh"). |
 | Web dashboard cho chùa | Chưa làm. |
 
@@ -142,6 +142,12 @@ không có sẵn); file migration thật không bị đổi.
   xoay lưng ngồi. Rời chỗ: đứng dậy, **bái 3 bái tại chỗ** (clip bái riêng từng nhân vật, phát nhanh gấp rưỡi, ~7,5 giây),
   quay người, ra làn bên, đi qua mép dưới sảnh tới khi khuất hẳn cả đầu. **Không đổi chỗ**: đang ngồi mà chạm chỗ khác thì
   nhắc "Rời chỗ" trước. Đang ngồi chạm thảm lạy thì lên lạy rồi về đúng chỗ của mình.
+- Bấm lúc avatar còn đang đi (chọn nệm xong đi vào, lạy rồi mới ngồi: chừng 33 giây; đang ngồi lên lạy rồi về; rời chỗ ra cửa)
+  thì có câu báo thay vì im lặng: "Rời chỗ" -> "Bạn đang lên lạy Phật, về ngồi xong mới rời chỗ được." (đang ra cửa:
+  "Bạn đang rời chỗ."); chọn nệm, chạm thảm lạy, Ngồi cạnh, đổi Sen -> "Bạn đang lên lạy Phật, chờ về ngồi xong nhé." (đang ra
+  cửa: "Bạn đang ra cửa, chờ chút rồi chọn chỗ mới nhé."). Chưa ngồi mà bấm "Rời chỗ" -> "Bạn chưa ngồi chỗ nào."
+- "Ra ngoài" và mũi tên quay lại: đi từ trang chùa vào thì về trang chùa; mở thẳng Phật đường (link mời, trang web tải lại,
+  icon ngoài màn hình chính) thì về trang chủ.
 - Nhân vật của mình theo cách xưng hô đã chọn, mặc áo gốc. Người ngồi xung quanh có thêm 3 màu áo tông lam / đà mỗi nhân vật.
 - Người khác **đi trọn đường** theo cùng luật (tối đa 3 người đi cùng lúc; đông hơn thì người đến sau chờ tới lượt: người vào
   thì chỗ vẫn trống, người ra thì vẫn ngồi đó; giả lập tạm ngưng thêm người khi đã có 2 người chờ). Đi có nhường: giữ khoảng cách,
@@ -191,23 +197,54 @@ không có sẵn); file migration thật không bị đổi.
   | | `AISLE = 90`, `LANE_DX = 30`, `SPOT_DX = 46` | lối giữa, khoảng cách làn, khoảng cách chỗ lạy |
   | `src/lib/phat-duong/traffic.ts` | `RA = 30`, `RB_SIDE = 24`, `RB_DEPTH = 12` | vùng giữ khoảng cách với người phía trước |
 
+## Icon app
+
+- Cây đa (Khoa vẽ): ảnh gốc `design/icon-cay-da.png`. Các cỡ xuất bằng `~/looks/icon_khoa.py` (máy làm việc của Claude):
+  app `assets/icon.png` (nền kem tràn khung, iPhone tự bo góc), icon thích ứng Android (`android-icon-background/foreground/
+  monochrome.png`, cây và mặt trời thu vào vùng an toàn; icon một màu chỉ có cây), `favicon.png`; web `public/apple-touch-icon.png`,
+  `public/icons/` (192, 512, maskable, badge thông báo). Màu nền icon Android trong `app.json`: `#FCF5E6`.
+
 ## Bản web (cho bạn bè xem thử, không cần cài)
 
-- Bản web dựng sẵn để tự host nằm ở `web-host/` (trỏ máy chủ vào `web-host/web`; cách host, cập nhật, cấu hình nginx /
-  Apache xem `web-host/README.md`).
-
-- Cùng mã với app. Mấy chỗ chỉ điện thoại làm được có bản web riêng theo quy ước `.web.ts` của React Native (chỉ dùng khi
-  dựng bản web; iOS / Android vẫn dùng file cũ, không đổi gì):
+- Bản web dựng sẵn để tự host nằm ở `web-host/` (trỏ máy chủ vào `web-host/web`; cách host, cập nhật, máy chủ nhắc, cấu hình
+  nginx / Apache xem `web-host/README.md`).
+- Chạy y như app, cùng mã. Chỗ nào điện thoại làm được mà trình duyệt không thì có bản web riêng theo quy ước `.web.ts(x)` của
+  React Native (chỉ dùng khi dựng bản web; iOS / Android vẫn dùng file cũ, không đổi gì):
+  - `src/components/Pressable.web.tsx` (Phật đường, tab Kinh, hộp thoại): nút chạy ngay lúc nhấc ngón tay. react-native-web chỉ
+    chạy nút khi trình duyệt gửi "click"; Safari iPhone giữ "click" lại (coi lần chạm đầu là rê chuột) nếu ngay lúc chạm có hình
+    mới hiện ra, mà Phật đường đổi khung người đi 40-80 lần mỗi giây, nên phải chạm 2 lần. Chạy lúc nhấc tay rồi báo trình duyệt
+    khỏi gửi "click" theo sau (không chạy 2 lần, không bấm nhầm thứ vừa mở ra); kéo ngón tay quá 10 điểm thì không tính.
+    Màn có hoạt ảnh chạy liên tục làm sau này (vd. Thánh đường) cũng nên dùng `Pressable` từ `@/components/Pressable`.
+  - `src/components/AlertHost.web.tsx`: react-native-web để `Alert.alert` trống, nên trên web 13 hộp thoại của app không hiện
+    (xoá giỗ, gỡ ảnh thờ, xoá bài văn khấn, xoá tài khoản, báo cáo / chặn...). Bản web hiện hộp thoại như iPhone: 2 nút nằm
+    ngang, Hủy bên trái; 1 hoặc từ 3 nút xếp dọc, Hủy dưới cùng; nút xoá chữ đỏ; hộp gọi sau hiện tiếp. Mọi chỗ vẫn gọi
+    `Alert.alert` như cũ (`<AlertHost />` gắn ở `src/app/_layout.tsx`, điện thoại không vẽ gì).
+  - `src/lib/notify.web.ts` + `public/sw.js` + máy chủ nhắc `web-host/nhac`: nhắc giỗ (trước 1 tuần 9:00, sáng hôm giỗ 7:00),
+    mùng 1 / rằm / ngày vía (19:00 tối hôm trước), tụng kinh tối (trước 15 phút) y như app; lịch tính chung trong
+    `src/lib/nhac.ts`. Trình duyệt không hẹn giờ được khi đã đóng trang, nên lịch nhắc gửi lên máy chủ nhắc, tới giờ máy chủ gửi
+    thông báo về máy (web push). iPhone cần iOS 16.4 trở lên và phải mở từ icon ngoài màn hình chính; máy chưa nhận được thì
+    bước đầu và trang Tôi có câu dặn cách bật. Xoá tài khoản thì máy chủ xoá lịch của máy đó (app trên điện thoại cũng bỏ hết
+    nhắc đã hẹn, trước đây vẫn nhắc giỗ của dữ liệu đã xoá).
+  - `src/components/StatusBar.web.tsx`: màu thanh trạng thái theo màn đang hiện (thẻ `theme-color`): màn tối (Phật đường, tab
+    Thờ phụng, văn khấn nền tối) nền tối, còn lại nền kem.
+  - `src/components/YouTubeFrame.web.tsx`: khung phát trực tiếp dùng iframe (WebView không chạy trên web).
   - `src/lib/anh.web.ts`: ảnh thờ thu nhỏ (cạnh dài 800) rồi cất trong bộ nhớ trình duyệt (chừng 5 MB mỗi trang, vài chục
     ảnh; đầy thì báo "Chưa lưu được ảnh"). Bản điện thoại `anh.ts` chép ảnh vào thư mục của app như cũ.
   - `src/lib/anhDaiDien.web.ts`: ảnh đại diện ở bước đầu thu nhỏ còn 320 (để nguyên ảnh gốc vài MB thì bộ nhớ trình duyệt
     đầy, app không lưu được gì). Bản điện thoại `anhDaiDien.ts` giữ nguyên đường dẫn như cũ.
+- Thêm vào màn hình chính thì mở như app: `public/index.html` (trang mẫu: mở toàn màn hình cả trên iPhone đời cũ, màu thanh
+  trạng thái, `viewport-fit=cover` để app tự chừa chỗ tai thỏ / thanh home như trên điện thoại), `public/manifest.json` (tên,
+  mở toàn màn hình, màu nền), icon trong `public/`.
+- Link mời ở bản web là địa chỉ trang web đang mở (người nhận bấm là vào thẳng Phật đường); máy không có khung chia sẻ thì
+  chép link và báo "Đã chép link mời".
+- Mở thẳng một màn thì trang chủ vẫn nằm dưới (`unstable_settings.anchor = '(tabs)'` trong `src/app/_layout.tsx`): nút quay
+  lại và "Ra ngoài" về được trang chủ. App trên điện thoại cũng vậy khi mở bằng link mời.
 - Sửa nhỏ cho web mà điện thoại không đổi: nút ảnh ở bước đầu `flex: 0` -> `flexShrink: 0` (trên web `flex: 0` làm nút co
   lại, chữ xuống từng dòng); ba ô ngày / tháng / năm mất trong màn thêm ảnh thờ thêm `minWidth: 0` (ô nhập trên web có bề
   ngang tối thiểu nên bị tràn).
-- Trên web không có: thông báo nhắc giỗ, phát livestream YouTube. Dữ liệu nằm trong trình duyệt của từng người.
-- Dự án chưa cài gói chạy web (`react-dom`, `react-native-web`); bản web dựng ở máy làm việc của Claude
-  (`~/looks/web_host.sh`, thêm bản cỡ gốc cho ảnh sảnh chỉ có @2x / @3x) rồi chép vào `web-host/web`.
+- Bản web còn khác app: mở trang cần có mạng (app mở được khi không có mạng). Dữ liệu nằm trong trình duyệt của từng người.
+- Dự án chưa cài gói chạy web (`react-dom`, `react-native-web`); bản web dựng ở máy làm việc của Claude (`~/looks/web_host.sh`:
+  chép `src`, `assets`, `public`, thêm bản cỡ gốc cho ảnh sảnh chỉ có @2x / @3x) rồi chép vào `web-host/web`.
 
 ## Giới hạn đã biết (cần đọc)
 

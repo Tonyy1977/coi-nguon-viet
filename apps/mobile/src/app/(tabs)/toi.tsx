@@ -3,6 +3,7 @@ import { Alert, ScrollView, Switch, Text, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { Body, Btn, Card, H1, Screen } from '@/components/ui';
 import { TEMPLES } from '@/lib/mock';
+import { ghiChuNhac, xoaHetNhac } from '@/lib/notify';
 import { NotifPrefs, useStore } from '@/lib/store';
 import { XUNG_HO, light } from '@/lib/theme';
 
@@ -17,6 +18,8 @@ export default function Toi() {
   const { state, patch, toggleMute, reset, displayName } = useStore();
   const p = state.profile;
   const followed = TEMPLES.filter((t) => state.follows.includes(t.id));
+  // bản web: dặn cách nhận nhắc nếu máy này chưa nhận được (iPhone phải mở từ icon ngoài màn hình chính)
+  const ghiChu = ghiChuNhac();
 
   function confirmDelete() {
     Alert.alert(
@@ -28,6 +31,8 @@ export default function Toi() {
           text: 'Xóa hết',
           style: 'destructive',
           onPress: () => {
+            // bỏ hết nhắc đã đặt (bản web: máy chủ nhắc xóa lịch của máy này), không còn nhắc giỗ của dữ liệu đã xóa
+            xoaHetNhac().catch(() => {});
             reset();
             router.replace('/onboarding');
           },
@@ -92,6 +97,7 @@ export default function Toi() {
             />
           </View>
         ))}
+        {ghiChu && <Text style={{ marginTop: 8, fontSize: 12, lineHeight: 18, color: light.soft }}>{ghiChu}</Text>}
 
         {followed.length > 0 && (
           <>

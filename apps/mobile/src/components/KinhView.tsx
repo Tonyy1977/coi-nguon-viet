@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { Pressable } from '@/components/Pressable';
 import { KINH } from '@/lib/mock';
 import { useStore } from '@/lib/store';
 import { dark, light } from '@/lib/theme';

@@ -17,10 +17,35 @@ server {
         # auth_basic_user_file /etc/nginx/.htpasswd;
     }
 
+    # máy chủ nhắc nhở (web push, thư mục web-host/nhac): chuyển về dịch vụ Node chạy trên chính máy này
+    location ^~ /api/nhac {
+        proxy_pass http://127.0.0.1:8787;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        client_max_body_size 300k;
+    }
+
     # index.html luôn hỏi lại máy chủ: cập nhật xong tải lại trang là thấy bản mới
     location = /index.html {
         add_header Cache-Control "no-cache";
         add_header X-Robots-Tag "noindex, nofollow";
+    }
+
+    # service worker (nhận nhắc) và file khai báo app: luôn hỏi lại máy chủ, cập nhật là có ngay
+    location = /sw.js {
+        add_header Cache-Control "no-cache";
+    }
+    location = /manifest.json {
+        add_header Cache-Control "no-cache";
+    }
+
+    # icon ngoài màn hình chính: tên không có mã băm, chỉ lưu đệm 1 ngày (đổi icon là thấy)
+    location ^~ /icons/ {
+        add_header Cache-Control "public, max-age=86400";
+    }
+    location = /apple-touch-icon.png {
+        add_header Cache-Control "public, max-age=86400";
     }
 
     # file JS và ảnh có mã băm trong tên: lưu đệm lâu được
@@ -29,5 +54,5 @@ server {
         add_header Cache-Control "public, max-age=31536000, immutable";
     }
 }
-# HTTPS (nên có: nút chia sẻ, giữ màn hình sáng, chọn ảnh trên trình duyệt cần https):
+# HTTPS (bắt buộc cho nhắc nhở và thêm vào màn hình chính; nút chia sẻ, giữ màn hình sáng, chọn ảnh cũng cần):
 #   sudo certbot --nginx -d demo.example.com

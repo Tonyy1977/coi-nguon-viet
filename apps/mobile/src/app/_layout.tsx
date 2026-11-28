@@ -1,7 +1,12 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AlertHost } from '@/components/AlertHost';
 import { StoreProvider, useStore } from '@/lib/store';
+
+/** Mở thẳng một màn (bấm link, trang web vừa tải lại, mở từ icon ngoài màn hình chính) thì vẫn có trang chủ nằm dưới:
+ *  nút quay lại / Ra ngoài về được trang chủ thay vì đứng yên. Đi trong app thì vẫn quay lại màn vừa rời như cũ. */
+export const unstable_settings = { anchor: '(tabs)' };
 
 function Gate() {
   const { ready } = useStore();
@@ -21,6 +26,8 @@ export default function RootLayout() {
       <StoreProvider>
         <Gate />
       </StoreProvider>
+      {/* bản web: hộp thoại của Alert.alert (react-native-web không tự hiện); điện thoại không vẽ gì */}
+      <AlertHost />
     </SafeAreaProvider>
   );
 }

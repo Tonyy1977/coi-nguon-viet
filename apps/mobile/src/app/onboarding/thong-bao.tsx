@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { ScrollView, Switch, Text, View } from 'react-native';
 import { StepHeader } from '@/components/Steps';
 import { Body, Btn, H1, Screen } from '@/components/ui';
-import { askPermission, rescheduleAll } from '@/lib/notify';
+import { askPermission, ghiChuNhac, rescheduleAll } from '@/lib/notify';
 import { NotifPrefs, useStore } from '@/lib/store';
 import { light } from '@/lib/theme';
 
@@ -15,11 +15,13 @@ const ROWS: { key: keyof NotifPrefs; title: string; sub: string }[] = [
 
 export default function Step3() {
   const { state, patch } = useStore();
+  // bản web: dặn cách nhận nhắc nếu máy này chưa nhận được (iPhone phải mở từ icon ngoài màn hình chính)
+  const ghiChu = ghiChuNhac();
 
   async function finish(enable: boolean) {
     if (enable) {
       const ok = await askPermission();
-      if (ok) await rescheduleAll(state);
+      if (ok) await rescheduleAll(state).catch(() => 0); // bản web: máy chủ nhắc chưa chạy thì vẫn vào app
     }
     patch({ onboarded: true });
     router.replace('/');
@@ -62,6 +64,7 @@ export default function Step3() {
         <Text style={{ marginTop: 8, fontSize: 12, lineHeight: 18, color: light.soft }}>
           Điện thoại sẽ hỏi bạn cho phép thông báo. Bạn không đồng ý thì app vẫn dùng bình thường, chỉ là không nhắc.
         </Text>
+        {ghiChu && <Text style={{ marginTop: 6, fontSize: 12, lineHeight: 18, color: light.soft }}>{ghiChu}</Text>}
       </ScrollView>
 
       <View style={{ gap: 6 }}>

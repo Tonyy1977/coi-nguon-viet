@@ -1,10 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
-import { StatusBar } from 'expo-status-bar';
+import { StatusBar } from '@/components/StatusBar';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Image, Modal, Pressable, ScrollView, Share, Text, View } from 'react-native';
+import { Alert, Animated, Easing, Image, Modal, Platform, ScrollView, Share, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Icon } from '@/components/Icon';
+import { Pressable } from '@/components/Pressable';
 import { KinhView } from '@/components/KinhView';
 import { LivePlayer } from '@/components/LivePlayer';
 import { Actor, Play, S, SEATED_G, resetShot, seatedImg } from '@/components/phat-duong/Actor';
@@ -118,6 +119,10 @@ export default function PhongTung() {
   const [walker, setWalker] = useState<{ sen: number } | null>(null);
   const walkerSync = useRef<{ sen: number } | null>(null);
   walkerSync.current = walker;
+  /** Avatar đang đi để làm gì: vào chỗ (lạy rồi về nệm), đang ngồi lên lạy rồi về, hay rời chỗ ra cửa. */
+  const walkKind = useRef<'vao' | 'lay' | 'ra' | null>(null);
+  /** Câu báo khi bấm vào nệm, thảm lạy, Ngồi cạnh hay đổi Sen lúc avatar còn đang đi (không im lặng bỏ qua). */
+  const dangDi = () => (walkKind.current === 'ra' ? 'Bạn đang ra cửa, chờ chút rồi chọn chỗ mới nhé.' : 'Bạn đang lên lạy Phật, chờ về ngồi xong nhé.');
   const [arriving, setArriving] = useState<{ sen: number; idx: number } | null>(null);
   /** Nệm của mình đang để cuốn kinh giữ chỗ (mình đang đi lên lạy, chưa về tới nệm). */
   const [held, setHeld] = useState<{ sen: number; idx: number } | null>(null);
@@ -806,7 +811,11 @@ export default function PhongTung() {
 
   /** Chạm nệm lạy: đi lên lạy 3 lạy, xong về chỗ cũ (hoặc ra cửa). */
   async function layPhat() {
-    if (walker || !ready) return;
+    if (!ready) return;
+    if (walker) {
+      showHint(dangDi());
+      return;
+    }
     setPicked(null);
     const home = mySeat && mySeat.sen === sen ? mySeat.idx : null;
     if (home !== null) setArriving({ sen, idx: home });
@@ -816,6 +825,7 @@ export default function PhongTung() {
     if (home !== null) pos.setValue(L.seatFoot(home));
     setMeAt(home !== null ? L.seatFoot(home).y : L.outside(L.ax).y);
     setActorOn(true);
+    walkKind.current = 'lay';
     setWalker({ sen });
     // chỗ của mình vẫn giữ (chỉ ẩn ảnh người ngồi trong lúc đi), để ảnh đã nạp sẵn khi ngồi lại; đứng dậy xong thì để
     // cuốn kinh lại trên nệm cho người khác biết chỗ có người
@@ -826,6 +836,7 @@ export default function PhongTung() {
     stop();
     setHeld(null);
     if (home !== null) await sitDown();
+    walkKind.current = null;
     setWalker(null);
     setArriving(null);
   }
@@ -833,7 +844,11 @@ export default function PhongTung() {
   /** Chọn chỗ ngồi: vào từ ngoài cửa, lên lạy Phật ở chỗ giữa thảm lạy rồi xuống làn bên vào chỗ.
    *  Không đổi chỗ: đang ngồi (ở Sen này hay Sen khác) thì phải Rời chỗ trước rồi mới chọn chỗ khác. */
   async function sit(s: number, idx: number) {
-    if (walker || claimingRef.current) return;
+    if (claimingRef.current) return; // đang chờ máy chủ giữ chỗ (chưa tới nửa giây)
+    if (walker) {
+      showHint(dangDi());
+      return;
+    }
     if (mySeat) {
       showHint('Bạn đang ngồi rồi. Muốn đổi chỗ thì bấm "Rời chỗ" trước.');
       return;
@@ -858,6 +873,7 @@ export default function PhongTung() {
     meHold.current = null;
     if (animate) setMeAt(L.outside(L.ax).y);
     setActorOn(true);
+    walkKind.current = 'vao';
     setWalker({ sen: s });
     // máy chủ đã giữ chỗ: chỗ là của mình, cuốn kinh nằm trên nệm tới lúc mình về tới
     const next = sensRef.current.map((seats, i) => (i === s ? seats.map((x, j) => (j === idx ? meOcc : x)) : seats));
@@ -882,6 +898,7 @@ export default function PhongTung() {
       holdSeated();
     }
     setHeld(null);
+    walkKind.current = null;
     setWalker(null);
     setArriving(null);
   }
@@ -917,7 +934,14 @@ export default function PhongTung() {
   /** Rời chỗ: đứng dậy, bái 3 bái tại chỗ, quay người, xuống làn giữa hai dãy, ra làn bên rồi ra cửa.
    *  Nệm vẫn là của mình tới khi đã bước khỏi nệm vài bước (FREE_DIST), lúc đó mới trống lại cho người khác. */
   async function leaveSeat() {
-    if (!mySeat || walker) return;
+    if (walker) {
+      showHint(walkKind.current === 'ra' ? 'Bạn đang rời chỗ.' : 'Bạn đang lên lạy Phật, về ngồi xong mới rời chỗ được.');
+      return;
+    }
+    if (!mySeat) {
+      showHint(claimingRef.current ? 'Đang giữ chỗ cho bạn, chờ chút nhé.' : 'Bạn chưa ngồi chỗ nào.');
+      return;
+    }
     const from = mySeat.idx, s = mySeat.sen;
     const animate = s === sen && ready;
     setPicked(null);
@@ -930,6 +954,7 @@ export default function PhongTung() {
       setMeAt(L.seatFoot(from).y);
     }
     setActorOn(true);
+    walkKind.current = 'ra';
     setWalker({ sen: s });
     let freed = false;
     const free = () => {
@@ -959,11 +984,17 @@ export default function PhongTung() {
       clearInterval(watch);
     }
     free();
+    walkKind.current = null;
     setWalker(null);
     setArriving(null);
   }
 
   function sitNextToFriend() {
+    if (walker && !mySeat) {
+      setSheet(false);
+      showHint(dangDi());
+      return;
+    }
     if (mySeat) {
       Alert.alert('Bạn đang ngồi', `Muốn ngồi cạnh ${FRIEND.ten} thì bấm "Rời chỗ" trước rồi chọn lại.`);
       return;
@@ -982,9 +1013,22 @@ export default function PhongTung() {
   }
 
   async function invite() {
-    await Share.share({
-      message: `Cùng tụng kinh tối nay tại ${t.name}, ${t.tungGio}: coinguon://phong-tung?id=${t.id}&sen=${sen + 1}`,
-    });
+    const path = `phong-tung?id=${t.id}&sen=${sen + 1}`;
+    // bản web gửi link của chính trang web đang mở (người nhận bấm là vào thẳng Phật đường); app gửi link mở app
+    const link = Platform.OS === 'web' ? `${window.location.origin}/${path}` : `coinguon://${path}`;
+    const message = `Cùng tụng kinh tối nay tại ${t.name}, ${t.tungGio}: ${link}`;
+    try {
+      await Share.share({ message });
+    } catch (e) {
+      // trình duyệt không có khung chia sẻ (thường là máy tính) thì chép link; bấm Hủy trong khung chia sẻ thì thôi
+      if (Platform.OS !== 'web' || (e as { name?: string } | null)?.name === 'AbortError') return;
+      try {
+        await navigator.clipboard.writeText(message);
+        Alert.alert('Đã chép link mời', 'Dán vào tin nhắn để gửi cho người thân hoặc bạn đạo.');
+      } catch {
+        Alert.alert('Link mời', link);
+      }
+    }
   }
 
   const seats = sens[sen];
@@ -1351,10 +1395,16 @@ export default function PhongTung() {
                   return (
                     <Pressable
                       key={name}
-                      disabled={full || !!walker}
+                      disabled={full}
                       accessibilityRole="button"
                       accessibilityState={{ selected: on, disabled: full }}
                       onPress={() => {
+                        if (walker) {
+                          // đang đi giữa chừng thì không đổi Sen (avatar đang đi trong Sen này)
+                          setSheet(false);
+                          showHint(dangDi());
+                          return;
+                        }
                         setSen(i);
                         setPicked(null);
                         setSheet(false);

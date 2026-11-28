@@ -8,4 +8,8 @@ dist/
 !.env.example
 
 # bản web dựng sẵn có ảnh của thư viện (đường dẫn chứa "node_modules"): vẫn phải đưa lên
-!web-host/**/node_modules/
+# (chỉ trong web-host/web; thư viện của máy chủ nhắc web-host/nhac/node_modules thì không)
+!web-host/web/**/node_modules/
+
+# dữ liệu của máy chủ nhắc (khoá gửi thông báo, lịch nhắc của từng máy): chỉ nằm trên server
+web-host/nhac/data/

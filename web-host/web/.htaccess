@@ -2,6 +2,13 @@
 DirectoryIndex index.html
 FallbackResource /index.html
 
+# máy chủ nhắc nhở (web push, thư mục web-host/nhac): chuyển /api/nhac về dịch vụ Node chạy trên chính máy này
+# (cần bật mod_rewrite, mod_proxy, mod_proxy_http; hosting dùng chung thường không cho, khi đó dùng nginx hoặc VPS)
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteRule ^api/nhac(.*)$ http://127.0.0.1:8787/api/nhac$1 [P,L]
+</IfModule>
+
 <IfModule mod_mime.c>
   AddType image/webp .webp
   AddType application/javascript .js
@@ -21,6 +28,14 @@ FallbackResource /index.html
   # file JS và ảnh có mã băm trong tên: lưu đệm lâu được
   <FilesMatch "\.(js|png|jpg|webp|ttf|woff2)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  # service worker (nhận nhắc) và file khai báo app: luôn hỏi lại máy chủ, cập nhật là có ngay
+  <FilesMatch "^(sw\.js|manifest\.json)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  # icon ngoài màn hình chính: tên không có mã băm, chỉ lưu đệm 1 ngày
+  <FilesMatch "^(apple-touch-icon|icon-.+|badge-.+)\.png$">
+    Header set Cache-Control "public, max-age=86400"
   </FilesMatch>
   # bản thử: không cho máy tìm kiếm lập chỉ mục (xoá dòng này khi muốn công khai)
   Header set X-Robots-Tag "noindex, nofollow"

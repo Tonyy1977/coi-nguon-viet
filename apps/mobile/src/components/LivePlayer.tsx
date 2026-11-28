@@ -1,7 +1,7 @@
 import { useIsFocused } from 'expo-router';
 import { Image, Text, View } from 'react-native';
-import { WebView } from 'react-native-webview';
 import { Icon } from '@/components/Icon';
+import { YouTubeFrame } from '@/components/YouTubeFrame';
 import { dark } from '@/lib/theme';
 
 // Ảnh mẫu tự vẽ cho dữ liệu mẫu, không phải Phật đường của chùa nào thật.
@@ -39,13 +39,7 @@ export function LivePlayer({ url, photo, compact, width }: { url: string | null;
     >
       {embed ? (
         focused ? (
-          <WebView
-            source={{ uri: embed }}
-            allowsInlineMediaPlayback
-            mediaPlaybackRequiresUserAction={false}
-            allowsFullscreenVideo
-            style={{ backgroundColor: dark.surface }}
-          />
+          <YouTubeFrame uri={embed} bg={dark.surface} />
         ) : null
       ) : photo ? (
         <Image source={photo === 'mau' ? SAMPLE : { uri: photo }} resizeMode="cover" style={{ width: '100%', height: '100%' }} accessibilityLabel="Hình Phật đường của chùa" />

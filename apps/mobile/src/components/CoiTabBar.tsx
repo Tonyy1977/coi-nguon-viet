@@ -1,4 +1,4 @@
-import { StatusBar } from 'expo-status-bar';
+import { StatusBar } from '@/components/StatusBar';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { Icon } from '@/components/Icon';
