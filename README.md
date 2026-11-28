@@ -1,0 +1,256 @@
+# Cội Nguồn Việt
+
+Gia đình - Tộc họ - Tín ngưỡng - Văn hoá. Ứng dụng cho người Việt hải ngoại: lịch âm và ngày giỗ, bàn thờ gia đình,
+theo dõi chùa (sau này cả nhà thờ), nhận thông báo, và **tụng kinh online hằng đêm** trong Phật đường ảo cùng người khác.
+
+Dự án này chép từ `chua-app-3d` (giữ nguyên bản đó) rồi đổi trang chủ và các tab theo thiết kế Cội Nguồn Việt:
+Trang chủ, Thờ phụng (bàn thờ), Tôn giáo (Phật giáo: chùa; Công giáo: nhà thờ, sắp có), Lịch âm, Tôi.
+
+## Đã có
+
+| Phần | Trạng thái |
+|---|---|
+| `packages/lunar` | Lịch âm Việt (UTC+7), ngày lễ Phật giáo, 31 test. Xong. |
+| `supabase/migrations/0001_init.sql` | Schema + RLS (15 bảng, 36 chính sách). Đã chạy thử trên Postgres 16. |
+| `supabase/seed.sql` | Dữ liệu mẫu GIẢ (3 chùa, 2 kinh chỗ giữ chỗ, lịch, 1 bài). |
+| `supabase/tests` | 72 kiểm tra hành vi RLS/ràng buộc. |
+| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có onboarding 3 bước, Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), trình đọc kinh, Bàn thờ. 307 test + typecheck + bundle iOS/Android đều qua. |
+| Bản mẫu giao diện | Canvas 10 màn hình (xem artifact "Chùa App: giao diện phòng tụng kinh"). |
+| Web dashboard cho chùa | Chưa làm. |
+
+## Chạy kiểm tra
+
+```bash
+# Lịch âm
+cd packages/lunar && npm install && npm test && npm run typecheck
+
+# App (dữ liệu giả, không cần mạng cho logic)
+npm install                      # chạy ở thư mục gốc (npm workspaces)
+cd apps/mobile && npm test && npm run typecheck
+npx expo start                   # mở bằng Expo Go hoặc development build
+
+# Schema (cần một Postgres cục bộ, không cần PostGIS; xem ghi chú dưới)
+cd supabase/tests && pip install psycopg2-binary
+PGHOST=... PGPORT=... PGUSER=... python3 setup_db.py && python3 rls_tests.py
+```
+
+`setup_db.py` thay cột `geography` bằng `text` chỉ trong môi trường kiểm tra (PostGIS
+không có sẵn); file migration thật không bị đổi.
+
+## Quyết định thiết kế đã chốt
+
+- Đối tượng: người đi lễ thường xuyên; chùa Việt hải ngoại trước (thử Orange County), nhà thờ sau.
+- Chùa như "store": có trang riêng, đăng thông báo (**chỉ ảnh**, tối đa 5 ảnh/bài), giáo dân Follow.
+- Chỉ chùa đã **xác minh** (bạn duyệt tay) mới đăng bài được.
+- Không bình luận. Miễn phí hoàn toàn. Đăng nhập ẩn danh; chọn nhân vật (6: Anh, Chị, Chú, Cô, Ông, Bà; hình đại diện là ảnh nửa người cắt từ chính nhân vật 3D,
+  `assets/avatar`, tổng ~100 KB), tên tùy chọn. Không chọn màu áo: nhân vật mặc áo gốc.
+- Tụng kinh online: chùa tự live (YouTube), app nhúng link + bản kinh hôm nay để lật theo.
+  Hội trường ảo (Phật đường 3D): ngồi tự do, người chỉ chuyển động, chạm hiện tên. Dùng Realtime Presence, không có bảng ghế.
+- Tông giao diện ấm (kem, nâu, vàng đồng), có chế độ tối cho buổi tối.
+
+## Trang chủ và các tab Cội Nguồn Việt (bản thử)
+
+- Trang chủ theo ảnh thiết kế: ảnh tiêu đề (bản chốt: logo + khẩu hiệu "Gia đình - Tộc họ - Văn hoá") và nút cài đặt;
+  ô **Âm lịch hôm nay** (ngày âm, năm can chi, ngày lễ sắp tới, chạm mở Lịch âm); ô **Ngày giỗ sắp tới** (giỗ gần nhất,
+  chưa có thì mời thêm); **Thông báo mới** (3 thông báo mẫu, "Xem tất cả" mở thêm bài của các chùa đang theo dõi);
+  ô **Gia đình / Tộc họ / Văn hoá**; banner **Tuần lễ Di sản Việt**.
+- **Mọi kích thước trang chủ tính sẵn** trong `src/lib/home.ts` (hàm thuần, có test) theo bề ngang, chiều cao, vùng an toàn
+  và **cỡ chữ của máy**. Chữ trang chủ và thanh tab theo cỡ chữ của máy nhưng **tối đa 1,15 lần** (máy để cỡ chữ lớn
+  không làm vỡ bố cục); các màn đọc (kinh, văn khấn) vẫn phóng to bình thường.
+  - Ảnh tiêu đề: cây logo đặt ngay dưới thanh trạng thái (máy có Dynamic Island: sát đáy đảo), khoảng trắng phía trên
+    dư thì cắt bớt, thiếu thì đẩy xuống. Ô Âm lịch đè 6 pt lên phần mờ ở đáy ảnh.
+  - Ô Âm lịch: hai dòng bên phải ("Mùng 1 tháng 11:" / "còn 14 ngày (9/12)") luôn vừa một dòng: thiếu chỗ thì thu chữ bên
+    phải (tối đa 15%), rồi tiêu đề bên trái. Tên lễ dài được rút gọn ("Vía Quan Âm").
+  - Ô giỗ: cao theo 3 dòng chữ, không thấp hơn tỉ lệ ảnh mẫu. Hình bàn thờ giữ bề ngang, neo đáy; ảnh đã nối sẵn
+    60 px nền phía trên nên ô cao lên không lộ mép. Vạch ngăn do app vẽ, luôn ở giữa. Chỗ hẹp thì bỏ năm ("13/12 • Còn 18 ngày").
+  - Thông báo: chữ nhỏ hơn bản đầu ~13%, khoảng cách gọn hơn, giữ 3 thông báo. Gia đình / Tộc họ / Văn hoá: biểu tượng
+    và chữ nhỏ hơn ~20%. Banner Di sản thấp hơn ~16% (cắt mép trên/dưới), cách hàng trên rộng hơn.
+  - Màn hình đầu tiên luôn lộ ít nhất 40 pt hàng Gia đình / Tộc họ / Văn hoá. Máy thấp (iPhone SE, Android 640) hoặc chữ
+    rất to thì thu gọn dần: mô tả thông báo 1 dòng → khoảng đệm gọn → chữ trang chủ không phóng theo máy.
+- Thanh tab nổi (thẻ kem bo tròn, tab đang chọn là ô vàng nhạt): Trang chủ, **Thờ phụng** (màn Bàn thờ cũ), **Tôn giáo**,
+  **Lịch âm** (màn Lịch cũ), Tôi. Nhãn tự thu cho vừa ô. Ở tab Thờ phụng (nền tối) nền quanh thanh tab và chữ thanh trạng thái đổi theo.
+- **Tôn giáo**: chọn Phật giáo hoặc Công giáo (lưu trên máy). Phật giáo hiện danh sách chùa như tab Chùa cũ
+  (vào chùa → Vào Phật đường); Công giáo hiện trang Nhà thờ "Sắp có".
+- Trang mới: **Gia đình** (gom ngày giỗ, bàn thờ, văn khấn đã có + cây gia phả sắp có), **Tộc họ** và **Văn hoá** (sắp có),
+  **Thông báo** (xem tất cả).
+- Hình trang chủ (`assets/home`): ảnh tiêu đề là file Khoa thiết kế (thu về 1320 px = 3x của 440 pt). Hình bàn thờ, chim Lạc,
+  banner Di sản **tạm cắt từ ảnh thiết kế** nên chưa thật sắc; bản phát hành thay bằng PNG riêng độ phân giải cao.
+  Cách làm lại các hình: `~/looks/home_assets.py`, `~/looks/home_assets2.py` (máy làm việc của Claude).
+- Dữ liệu lưu riêng (khoá `coi-nguon-viet/state/v1`), không đụng dữ liệu của Chùa App 3D.
+- Mã: `src/app/(tabs)/index.tsx`, `src/components/CoiTabBar.tsx`, `src/components/home/`, `src/app/(tabs)/ton-giao.tsx`,
+  `src/components/ton-giao/ChuaList.tsx`, `src/lib/home.ts` (bố cục), `src/lib/textFit.ts` (đo chữ), `src/lib/tabs.ts`,
+  `src/lib/thongBao.ts`. Test: `test/home.test.ts` (10 cỡ máy x 6 cỡ chữ: logo không bị che, chữ không xuống dòng,
+  ô giỗ đủ 3 dòng, lộ hàng Gia đình / Tộc họ / Văn hoá; ngày 25/11/2026 khớp ảnh mẫu).
+
+## Tôn giáo và bàn thờ trên (Thờ phụng)
+
+- Tab **Tôn giáo** có 3 lựa chọn: **Phật giáo**, **Công giáo**, **Không**. Lựa chọn quyết định bàn thờ trên (trên bàn thờ gia tiên)
+  ở tab Thờ phụng, các bài khấn / cầu nguyện, và danh sách bên dưới (Phật giáo: chùa; Công giáo: nhà thờ, sắp có; Không: giới thiệu Ngũ tự).
+- Bàn thờ trên theo tôn giáo (`src/lib/banTho.ts`, mỗi đạo nhớ vị đã chọn riêng):
+
+  | Tôn giáo | Vị thờ | Thắp | Hào quang | Câu dưới ảnh (tạm) |
+  |---|---|---|---|---|
+  | Phật giáo | Thích Ca, Quan Âm | hương | tia sáng xoay | Nam mô … (3 lần) |
+  | Công giáo | Chúa, Đức Mẹ | **nến** (app vẽ ngọn lửa trên tim nến) | sáng dịu | Lạy Chúa Giêsu… / Lạy Mẹ Maria… |
+  | Không | Ngũ tự (thờ Ngũ Vị Gia Thần) | hương | không | Kính lạy Ngũ Vị Gia Thần… |
+
+- Nút trên bàn thờ: Công giáo là "Thắp nến" và "Cầu nguyện"; bàn gia tiên "Cầu cho ông bà" / "Cầu nguyện giỗ …".
+  Nến cháy 10 phút rồi tắt (hương 3 phút).
+- Bài khấn theo tôn giáo (`src/lib/vankhan.ts`): Phật giáo giữ nguyên; Công giáo là lời nguyện (Dấu Thánh Giá, cầu cho ông bà,
+  cầu nguyện ngày giỗ, kết Amen, ghi ngày dương kèm ngày âm, không cần họ tên / địa chỉ gia chủ); Không là khấn thần linh
+  (Ngũ Vị Gia Thần) và khấn gia tiên, giỗ bỏ câu niệm Phật. Công giáo gọi mục này là "Lời nguyện". **Các câu chữ là bản tạm, Khoa sửa sau.**
+- **Ngũ tự** dùng ảnh Khoa thiết kế (bài vị "Ngũ Vị Gia Thần", bát hương sứ, hai đèn lồng đỏ): nối hai bên bằng khung gỗ kéo dài,
+  4 mép nhoè và tối dần vào màu gỗ của tầng (`~/looks/ngutu_asset.py`). App vẽ quầng sáng mềm cho hai đèn lồng và 3 nén hương trong bát.
+- **Ảnh Chúa, Đức Mẹ hiện là ảnh tạm** dựng lại từ khám Quan Âm (`~/looks/ban_tho_tam.py`): khám trơn, đèn lồng, hai nến chưa thắp,
+  hoa trắng, thánh giá / chữ M với 12 ngôi sao.
+  Khi có ảnh thiết kế: ảnh vuông 1254 × 1254 (mình tự nối hai bên), thay `assets/ban-tho/top_chua.webp`, `top_ducme.webp`.
+  Mỗi ảnh có vị trí hiệu ứng riêng trong `src/lib/ban-tho-skin.ts` (TOP_SKIN, toạ độ trên ảnh vuông): hào quang, đèn, miệng bát hương, tim nến.
+
+## Bàn thờ gia tiên theo tôn giáo (Thờ phụng, tầng dưới)
+
+- Đồ thờ trên bàn gia tiên đổi theo lựa chọn ở tab Tôn giáo (`BOTTOM_SKIN` trong `src/lib/ban-tho-skin.ts`).
+  Ảnh thờ, tên, ngày giỗ, bài khấn giữ nguyên; chỉ đổi dải đồ thờ và hiệu ứng.
+
+  | Tôn giáo | Ảnh dải | Đồ thờ | Nút thắp |
+  |---|---|---|---|
+  | Phật giáo | `ban_tien.webp` (giữ y cũ) | hoa sen, đèn hoa sen, lư đồng, chén | Thắp hương |
+  | Không | `ban_tien_khong.webp` | đồ sứ như Ngũ tự: bình hoa, 2 đèn lồng đỏ (app vẽ quầng sáng), 2 chén, bát hương sứ, mâm quả | Thắp hương |
+  | Công giáo | `ban_tien_cong.webp` | 2 bình hoa trắng, 2 cây nến (app vẽ lửa), bát hương sứ | Thắp nến, hương (nến 10 phút, hương 3 phút) |
+
+- Công giáo thắp cả nến và hương ở bàn gia tiên: hướng dẫn của HĐGM Việt Nam cho phép bàn thờ tổ tiên có nến, hương, hoa,
+  trái cây, ảnh người đã khuất (không đặt hồn bạch, linh vị), đặt dưới bàn thờ Chúa.
+- **Dải Không và Công giáo hiện là bản TẠM** ghép từ đồ trong ảnh Ngũ tự (`~/looks/gia_tien_strips.py`), chờ Khoa thiết kế.
+- Khung mẫu để thiết kế (thư mục `design/`):
+  - `mau-day-ban-gia-tien.png`: dải bàn gia tiên, PNG nền trong suốt 2560 x 854 (hoặc 1280 x 427). Toạ độ theo khổ 1280 x 427:
+    vùng ảnh thờ x 280..1000, y 0..190 để trống; mặt bàn y 330..405, chân ảnh thờ y = 338, chân đồ vật y = 362;
+    bát hương giữa x = 640 (miệng y ≈ 225); đèn / nến x = 340 và 940; hoa, mâm quả hai bên (x 18..272, 1008..1262);
+    chén / đĩa nhỏ x 405..522, 758..875.
+  - `mau-ban-tho-tren.png`: bàn thờ trên Công giáo, ảnh vuông 1254 x 1254 như khám Phật: tim nến (459, 886), (794, 886);
+    tâm hào quang (627, 255); đèn treo (90, 310), (1162, 310).
+  - Đặt đồ khác vị trí mẫu cũng được: khi có ảnh, đo lại toạ độ và ghi vào `BOTTOM_SKIN` / `TOP_SKIN`.
+
+## Phật đường 3D (chuyển từ bản thử Phatduong3D)
+
+- Nhân vật là khung hình quay từ video AI (nền trong suốt): thanh niên **Anh / Chị**, trung niên **Chú / Cô**, già **Ông / Bà**.
+  Mỗi nhân vật đi lên, xuống, trái, phải, rẽ góc theo đường cong, đứng lên / ngồi xuống, lạy 3 lạy.
+  Chiều cao theo chiều cao trung bình người Việt từng lứa tuổi (so với Chị: Cô 0.98, Bà 0.95, Chú 1.04, Ông 1.01, Anh 1.08).
+- **Phân luồng** (chuyển từ bản thử Phatduong3D PhanLuong): lối giữa trên thảm rộng 90 chia 3 làn: làn giữa chỉ đi lên
+  (từ cửa lên thảm lạy), hai làn bên chỉ đi xuống (lạy xong về chỗ, ra cửa), mỗi làn sát khối nệm bên đó. Thảm lạy 5 chỗ:
+  2 chỗ trái cho khối trái, 2 chỗ phải cho khối phải, **chỗ giữa dành cho mình**; hết chỗ bên mình thì đứng chờ dưới thảm.
+  Giữa hai dãy nệm: vào chỗ đi sát lưng dãy, rời chỗ đi giữa hai dãy. Không bao giờ len qua giữa hai người đang ngồi.
+- Vào: từ dưới mép sảnh đi lên (hiện dần từ đầu xuống), làn giữa lên thảm, lạy 3 lạy, quay người, xuống làn bên, vào chỗ,
+  xoay lưng ngồi. Rời chỗ: đứng dậy, **bái 3 bái tại chỗ** (clip bái riêng từng nhân vật, phát nhanh gấp rưỡi, ~7,5 giây),
+  quay người, ra làn bên, đi qua mép dưới sảnh tới khi khuất hẳn cả đầu. **Không đổi chỗ**: đang ngồi mà chạm chỗ khác thì
+  nhắc "Rời chỗ" trước. Đang ngồi chạm thảm lạy thì lên lạy rồi về đúng chỗ của mình.
+- Nhân vật của mình theo cách xưng hô đã chọn, mặc áo gốc. Người ngồi xung quanh có thêm 3 màu áo tông lam / đà mỗi nhân vật.
+- Người khác **đi trọn đường** theo cùng luật (tối đa 3 người đi cùng lúc; đông hơn thì người đến sau chờ tới lượt: người vào
+  thì chỗ vẫn trống, người ra thì vẫn ngồi đó; giả lập tạm ngưng thêm người khi đã có 2 người chờ). Đi có nhường: giữ khoảng cách,
+  chậm lại / đứng chờ người phía trước (kể cả avatar của mình); nhập làn thì chờ người đang đi qua; hai người (hay một vòng người)
+  chờ nhau thì người tới trước đi trước. Người ở thấp hơn (gần mắt nhìn hơn) luôn vẽ đè lên người ở cao hơn.
+- **Giữ chỗ**: chạm nệm trống thì vòng vàng hiện, gửi "giữ chỗ" lên máy chủ (chưa nối máy chủ: giả lập 0,4 giây), được rồi
+  avatar mới bắt đầu đi từ cửa; chọn trùng (người khác tới trước) thì báo "Chỗ này vừa có người khác chọn trước. Bạn chọn chỗ
+  khác nhé", avatar đứng yên. Nệm đã có người giữ mà người đó chưa về tới (đang lên lạy, đang chờ tới lượt vào, hay mình đang
+  ngồi mà lên lạy) thì có **cuốn kinh** bìa đỏ trên nệm; sắp bước lên nệm thì cầm kinh lên rồi ngồi. Chạm nệm đó thì báo
+  "Chỗ của ..., đang lên lạy Phật rồi về ngồi". Người rời chỗ bái xong, bước khỏi nệm vài bước (30 điểm) là nệm trống lại ngay.
+- Khung theo 3 màu áo phụ nằm ở `assets/crowd` (đi lên, đi xuống, đi ngang, lạy, bái, quay, ngồi; 4.353 khung, thu nhỏ còn 0,55,
+  ~31 MB). Đi sang trái thì lật ngang lúc vẽ. Mỗi người đang đi chỉ nạp nhóm khung sắp dùng, dùng xong thì gỡ.
+  Làm lại: `~/looks/crowd_full.py` rồi `~/looks/pl_crowd_ts.py` (máy làm việc của Claude).
+  Mã: `src/components/phat-duong/CrowdWalker.tsx`, `src/lib/phat-duong/lanes.ts` (đường đi theo làn),
+  `src/lib/phat-duong/traffic.ts` (đi có nhường), `crowdDiff` / `seatFree` / `seatNear` trong `src/lib/presence.ts`.
+- Giao diện sảnh (đã chốt): sàn gỗ sồi sáng, thảm đỏ rượu vang #781F25 hai chỉ viền vàng champagne, nệm lạy thêu sen, bồ đoàn vàng nghệ dịu.
+  Có chiều sâu: thảm lạy nằm trên sàn (góc bo dẹt, bề dày mỏng có dây viền vàng, mép trong phía bàn thờ ngắn hơn mép ngoài 10%,
+  sen thêu nằm dẹt theo mặt thảm); thảm lối giữa hẹp ở đầu giáp thảm lạy (82), rộng hơn 10% ở cửa (90,2), người vẫn đi làn thẳng.
+  Ảnh vẽ bằng `~/looks/mat3d.py`, `~/looks/carpet3d.py`.
+  Chỗ của mình có vòng vàng; chạm người khác hiện vòng kem + khung tên (Báo cáo · Chặn).
+- Sơ đồ chung cho mọi máy: **4 hàng x 8 chỗ** (32 chỗ mỗi Sen), lối giữa 3 làn, thảm lạy 5 chỗ phía trên, cửa ở mép dưới.
+- Vừa mọi cỡ màn (iOS, Android): mỗi lần mở, app đo vùng dưới khung phát rồi co giãn đều cả sảnh cho vừa (không méo, không cuộn);
+  chênh lệch tỉ lệ dồn vào khoảng cách ghế (giãn tối đa 15%) và giữa các hàng (thêm tối đa 12), dư nữa là sàn. Không tốn thêm dữ liệu.
+- Dòng "Tối nay: Kinh..." gộp vào hàng nút Sen (2 dòng, cao bằng nút) để sảnh rộng chỗ hơn.
+- Ảnh trang trí (bậc thềm phát sáng, đèn lồng, chậu sen; Khoa thiết kế) nối khung phát với sảnh thành một khối:
+  nằm trên nền, dưới chữ, nút và người; chân bậc thềm ngay trên nệm lạy; hàng nút Sen nằm trên phần tường tối, trên đèn lồng.
+  Mép trên mờ vào nền tối, mép dưới mờ dần (gradient trong suốt) vào sàn gỗ, đã làm sẵn trong `assets/hall/decor.webp`.
+- Máy màn thấp (như iPhone SE): khung phát tự thu nhỏ (vẫn 16:9, nằm giữa, không dưới 70% bề ngang) để sảnh đủ lớn; máy thường giữ nguyên.
+  Cỡ khung phát tính từ chiều cao sân khấu lúc khung phát đủ cỡ (đã sửa lỗi dấu cộng làm khung co qua co lại liên tục).
+- Chuyển qua lại tab Kinh / Phật đường: tab đang ẩn vẫn giữ nguyên (chỉ trong suốt), không ẩn bằng `display: 'none'`
+  (kiến trúc mới của React Native gỡ hẳn khung bị ẩn, quay lại phải nạp lại mọi ảnh). Vài trăm khung hình của người đi
+  được gắn sau khi sảnh hiện chừng 1 giây để sàn, thảm, nệm lạy, trang trí hiện trước.
+- Mã: `src/app/phong-tung.tsx` (màn + người đi + điều phối), `src/components/phat-duong/` (vẽ người, ảnh sảnh),
+  `src/lib/phat-duong/` (`anims.ts` tạo tự động, `plan.ts` lập đường cong / tốc độ, `layout.ts` bố cục + lớp vẽ, `lanes.ts`, `traffic.ts`).
+  Ảnh: `assets/anim` (2.218 khung WebP, ~32 MB, có clip bái), `assets/crowd` (~31 MB), `assets/hall`.
+  Test: `test/phat-duong.test.ts`, `test/phan-luong.test.ts`.
+- Chỉnh nhanh:
+
+  | Ở đâu | Hằng số | Nghĩa |
+  |---|---|---|
+  | `src/app/phong-tung.tsx` | `FULL_MAX = 3` | số người đi cùng lúc (người khác chờ tới lượt) |
+  | | `PENDING_MAX = 2` | giả lập ngưng thêm người ra vào khi đã có bấy nhiêu người chờ |
+  | | `BOWS = 3` | số lạy trên thảm, số bái tại chỗ |
+  | | `BAI_SPEED = 1.5` | bái tại chỗ nhanh hơn clip gốc mấy lần |
+  | | `CLAIM_MS = 400` | giả lập thời gian máy chủ trả lời "giữ chỗ" (bỏ khi nối máy chủ) |
+  | `src/lib/phat-duong/layout.ts` | `FREE_DIST = 30`, `PICK_DIST = 24` | rời chỗ cách bấy nhiêu thì nệm trống; vào chỗ cách bấy nhiêu thì cầm kinh lên |
+  | | `AISLE = 90`, `LANE_DX = 30`, `SPOT_DX = 46` | lối giữa, khoảng cách làn, khoảng cách chỗ lạy |
+  | `src/lib/phat-duong/traffic.ts` | `RA = 30`, `RB_SIDE = 24`, `RB_DEPTH = 12` | vùng giữ khoảng cách với người phía trước |
+
+## Bản web (cho bạn bè xem thử, không cần cài)
+
+- Bản web dựng sẵn để tự host nằm ở `web-host/` (trỏ máy chủ vào `web-host/web`; cách host, cập nhật, cấu hình nginx /
+  Apache xem `web-host/README.md`).
+
+- Cùng mã với app. Mấy chỗ chỉ điện thoại làm được có bản web riêng theo quy ước `.web.ts` của React Native (chỉ dùng khi
+  dựng bản web; iOS / Android vẫn dùng file cũ, không đổi gì):
+  - `src/lib/anh.web.ts`: ảnh thờ thu nhỏ (cạnh dài 800) rồi cất trong bộ nhớ trình duyệt (chừng 5 MB mỗi trang, vài chục
+    ảnh; đầy thì báo "Chưa lưu được ảnh"). Bản điện thoại `anh.ts` chép ảnh vào thư mục của app như cũ.
+  - `src/lib/anhDaiDien.web.ts`: ảnh đại diện ở bước đầu thu nhỏ còn 320 (để nguyên ảnh gốc vài MB thì bộ nhớ trình duyệt
+    đầy, app không lưu được gì). Bản điện thoại `anhDaiDien.ts` giữ nguyên đường dẫn như cũ.
+- Sửa nhỏ cho web mà điện thoại không đổi: nút ảnh ở bước đầu `flex: 0` -> `flexShrink: 0` (trên web `flex: 0` làm nút co
+  lại, chữ xuống từng dòng); ba ô ngày / tháng / năm mất trong màn thêm ảnh thờ thêm `minWidth: 0` (ô nhập trên web có bề
+  ngang tối thiểu nên bị tràn).
+- Trên web không có: thông báo nhắc giỗ, phát livestream YouTube. Dữ liệu nằm trong trình duyệt của từng người.
+- Dự án chưa cài gói chạy web (`react-dom`, `react-native-web`); bản web dựng ở máy làm việc của Claude
+  (`~/looks/web_host.sh`, thêm bản cỡ gốc cho ảnh sảnh chỉ có @2x / @3x) rồi chép vào `web-host/web`.
+
+## Giới hạn đã biết (cần đọc)
+
+**App Expo (bản dữ liệu giả)**
+
+- Cần thử kỹ trên máy thật: bố cục các màn, thông báo cục bộ, nhúng YouTube, giữ màn hình sáng.
+- Phật đường 3D: bộ khung hình ~32 MB nằm sẵn trong app, thêm ~31 MB khung người xung quanh theo màu áo (đi, lạy, bái, ngồi).
+- Avatar của mình không nhường ai (người khác nhường mình): đi sau một người đi chậm trên cùng làn thì có lúc đi xuyên qua.
+- Hội trường: người ra vào là **giả lập** (`lib/presence.ts`), "Minh Tâm" là người quen mẫu. Bản thật dùng
+  Supabase Realtime Presence; quy tắc khi hai người chọn cùng chỗ: ai tới máy chủ trước được chỗ. "Giữ chỗ" đang giả lập
+  trên máy (`claimSeat`). Muốn "chọn xong mới đi" chắc chắn thì máy chủ phải trả lời dứt khoát được / không được, nên khi
+  nối Supabase sẽ cần một bảng giữ chỗ nhỏ (mỗi nệm một dòng), khác với quyết định "không có bảng ghế": sẽ hỏi lại Khoa lúc
+  làm phần mạng. Khi người thật đông, người chờ tới lượt đi có thể chờ lâu (không ngưng người thật được): lúc đó tăng `FULL_MAX`.
+- Chùa mẫu không có link phát trực tiếp, nên khung video chỉ là chỗ giữ chỗ. `livestreamUrl` nhận link
+  `watch?v=`, `youtu.be/`, `embed/`; link dạng `@kênh/live` **chưa nhúng được** (cần ID video, sẽ lấy qua máy chủ).
+- Nhắc nhở chạy bằng thông báo cục bộ (`lib/notify.ts`), đặt lại mỗi khi cài đặt đổi. Giờ tụng tính theo
+  múi giờ máy, chưa theo múi giờ của chùa. App dùng "nhắc trước 15 phút"; bản mẫu giao diện ghi 10 phút.
+- Tính năng ảnh người dùng nằm sau công tắc `lib/flags.ts` (`PHOTO_UPLOAD`). **Chưa có** quét ảnh, nút báo cáo
+  ảnh, trang gỡ ảnh. Chưa nên bật ở bản phát hành. Ảnh hiện chỉ lưu đường dẫn trên máy.
+- Nút Báo cáo và Chặn chỉ hiện thông báo, chưa ghi vào bảng `reports`. Xóa tài khoản mới xóa dữ liệu trên máy.
+- Lịch (tab) chưa có lưới tháng, chỉ có danh sách ngày lễ sắp tới và ngày giỗ. Hồ sơ "Đổi" quay lại onboarding.
+- Ngày giỗ: lưu ngày/tháng âm, tháng nhuận tính vào tháng thường, ngày 30 gặp tháng 29 ngày thì lùi về 29
+  (chỉ khi tính, số lưu không đổi). Có test.
+
+**Phần còn lại**
+
+- **Độ chính xác lịch âm**: đối chiếu 1.225 lần trăng mới 2000-2098 bằng thư viện thiên văn, chỉ 2 lần
+  lệch (2072, 2077), đều cách nửa đêm chưa tới 2 phút. 2025-2060 không lệch. Với các ngày rằm/mùng 1
+  quan trọng, vẫn nên đối chiếu thêm lịch chính thức khi phát hành.
+- Danh sách ngày vía trong `observances.ts` là mặc định tham khảo; mỗi chùa có thể khác.
+  Cần một vị trong ban hộ tự xác nhận. (Vía Địa Tạng 30/7 chưa đưa vào vì tháng thiếu không có ngày 30.)
+- `nearby_temples()` và cột `geography` **chưa được chạy thử với PostGIS thật** (môi trường kiểm tra không có).
+  Hãy thử trên dự án Supabase thật.
+- **Seed là dữ liệu giả.** Không dùng địa chỉ/giờ giấc của chùa thật khi chưa được chùa đồng ý.
+- **Nội dung kinh là chỗ giữ chỗ.** Bản dịch/phiên âm thường có bản quyền; cần bản được phép dùng.
+- Chỗ ngồi hội trường: app đã có luồng giữ chỗ (chọn trùng thì báo chọn lại), còn thiếu phía máy chủ (bảng giữ chỗ, tự nhả khi rời nệm / rớt mạng).
+- Gửi push (FCM/Expo) và tạo `live_sessions` theo lịch cần một job phía server, chưa viết.
+- Cần nhớ cho App Store: nút báo cáo (có bảng `reports`) và xóa tài khoản (xóa `auth.users` đã cascade).
+
+## Bước tiếp theo đề xuất
+
+1. Chạy app trên điện thoại thật, sửa bố cục theo bản mẫu. Kiểm tra nhúng YouTube có phát được khi tắt màn hình không.
+2. Nối Supabase: đăng nhập ẩn danh, `profiles`, `follows`, `attendances`, Realtime Presence cho hội trường.
+3. Web dashboard mỏng cho chùa (đăng thông báo, chọn kinh tối nay, dán link live) và job gửi push.
+4. Quét ảnh + báo cáo thật trước khi bật `PHOTO_UPLOAD`.
+4. Web dashboard mỏng cho chùa (đăng thông báo, chọn kinh hôm nay, dán link live).

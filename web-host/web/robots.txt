@@ -1,0 +1,3 @@
+# Bản thử: không cho máy tìm kiếm lập chỉ mục. Muốn công khai thì xoá file này.
+User-agent: *
+Disallow: /

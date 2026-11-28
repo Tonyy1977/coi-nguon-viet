@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Thêm ngày giỗ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Serif:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+input,select{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 12px 16px 20px; display: flex; flex-direction: column; background: #FAF5EA; color: #2B2118; font-family: 'Be Vietnam Pro', system-ui, sans-serif; overflow: hidden">
+
+<div style="display: flex; align-items: center; gap: 4px; margin-left: -8px">
+<button aria-label="Quay lại" style="width: 44px; height: 44px; border: none; background: transparent; color: #2B2118; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+</button>
+<div style="font-size: 14px; color: #6B5B4B">Ngày giỗ</div>
+</div>
+
+<div style="font-family: 'Noto Serif', Georgia, serif; font-size: 26px; font-weight: 600; line-height: 1.25; margin-top: 4px">Thêm ngày giỗ</div>
+
+<div style="margin-top: 16px">
+<label for="ten" style="display: block; font-size: 14px; font-weight: 600">Gọi là gì</label>
+<input id="ten" type="text" placeholder="Ví dụ: Ông nội, Má" style="margin-top: 6px; width: 100%; box-sizing: border-box; min-height: 52px; padding: 0 14px; border: 1px solid #D8C79F; border-radius: 12px; background: #FFFDF7; color: #2B2118; font-size: 16px">
+</div>
+
+<div style="margin-top: 14px">
+<div style="font-size: 14px; font-weight: 600">Ngày mất (âm lịch)</div>
+<div style="margin-top: 6px; display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px">
+<select aria-label="Ngày âm lịch" style="width: 100%; box-sizing: border-box; min-height: 52px; padding: 0 12px; border: 1px solid #D8C79F; border-radius: 12px; background: #FFFDF7; color: #2B2118; font-size: 16px"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20" selected>20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option></select>
+<select aria-label="Tháng âm lịch" style="width: 100%; box-sizing: border-box; min-height: 52px; padding: 0 12px; border: 1px solid #D8C79F; border-radius: 12px; background: #FFFDF7; color: #2B2118; font-size: 16px"><option value="1">Tháng 1</option><option value="2">Tháng 2</option><option value="3">Tháng 3</option><option value="4">Tháng 4</option><option value="5">Tháng 5</option><option value="6">Tháng 6</option><option value="7">Tháng 7</option><option value="8">Tháng 8</option><option value="9">Tháng 9</option><option value="10" selected>Tháng 10</option><option value="11">Tháng 11</option><option value="12">Tháng 12</option></select>
+</div>
+</div>
+
+<div style="margin-top: 14px">
+<label for="nam" style="display: block; font-size: 14px; font-weight: 600">Năm mất <span style="font-weight: 400; color: #6B5B4B">(không bắt buộc)</span></label>
+<input id="nam" type="text" inputmode="numeric" placeholder="Ví dụ: 2023" style="margin-top: 6px; width: 100%; box-sizing: border-box; min-height: 52px; padding: 0 14px; border: 1px solid #D8C79F; border-radius: 12px; background: #FFFDF7; color: #2B2118; font-size: 16px">
+<div style="font-size: 12px; line-height: 1.45; color: #6B5B4B; margin-top: 6px">Có năm thì app đếm giỗ lần thứ mấy. Không nhớ năm thì bỏ trống, app vẫn nhắc đúng ngày.</div>
+</div>
+
+<div style="margin-top: 10px">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E4D9C2">
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 15px; font-weight: 600">Nhắc trước 3 ngày</div>
+<div style="font-size: 13px; line-height: 1.4; color: #6B5B4B; margin-top: 2px">Để kịp lo cúng, mua đồ.</div>
+</div>
+<button role="switch" aria-checked="{{ c1 }}" aria-label="Nhắc trước 3 ngày" onClick="{{ k1 }}" style="width: 56px; height: 44px; flex: none; padding: 0; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center"><span style="width: 52px; height: 32px; box-sizing: border-box; padding: 3px; border-radius: 16px; display: flex; {{ tr1 }}"><span style="width: 26px; height: 26px; border-radius: 50%; background: #FFFDF7; box-shadow: 0 1px 2px rgba(0,0,0,0.25)"></span></span></button>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E4D9C2">
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 15px; font-weight: 600">Nhắc sáng hôm đó</div>
+<div style="font-size: 13px; line-height: 1.4; color: #6B5B4B; margin-top: 2px">Thông báo lúc 7:00 sáng.</div>
+</div>
+<button role="switch" aria-checked="{{ c2 }}" aria-label="Nhắc sáng hôm đó" onClick="{{ k2 }}" style="width: 56px; height: 44px; flex: none; padding: 0; border: none; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center"><span style="width: 52px; height: 32px; box-sizing: border-box; padding: 3px; border-radius: 16px; display: flex; {{ tr2 }}"><span style="width: 26px; height: 26px; border-radius: 50%; background: #FFFDF7; box-shadow: 0 1px 2px rgba(0,0,0,0.25)"></span></span></button>
+</div>
+</div>
+
+<div style="margin-top: 8px; font-size: 12px; line-height: 1.5; color: #6B5B4B">Mỗi năm app tự đổi sang ngày dương lịch để nhắc. Người mất vào tháng nhuận thì tính vào tháng đầu.</div>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 6px">
+<button style="width: 100%; min-height: 54px; border: none; border-radius: 14px; background: #B8862B; color: #1C1712; font-size: 16px; font-weight: 600; cursor: pointer">Lưu</button>
+<button style="width: 100%; min-height: 44px; border: none; background: transparent; color: #6B5B4B; font-size: 14px; font-weight: 500; cursor: pointer">Hủy</button>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const c1 = st.c1 !== false, c2 = st.c2 !== false;
+const on = 'background: #B8862B; justify-content: flex-end';
+const off = 'background: #CDBF9F; justify-content: flex-start';
+return {
+c1, c2,
+tr1: c1 ? on : off, tr2: c2 ? on : off,
+k1: () => this.setState({ c1: !c1 }),
+k2: () => this.setState({ c2: !c2 })
+};
+}
+}
+</script>
+</body>
+</html>

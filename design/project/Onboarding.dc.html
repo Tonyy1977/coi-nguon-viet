@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Chọn hình đại diện</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Serif:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+input{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 20px 16px 20px; display: flex; flex-direction: column; background: #FAF5EA; color: #2B2118; font-family: 'Be Vietnam Pro', system-ui, sans-serif; overflow: hidden">
+
+<div style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #6B5B4B">
+<span>Bước 1 / 3</span>
+<span style="display: flex; gap: 6px" aria-hidden="true">
+<span style="width: 22px; height: 6px; border-radius: 3px; background: #B8862B"></span>
+<span style="width: 22px; height: 6px; border-radius: 3px; background: #E0D3B6"></span>
+<span style="width: 22px; height: 6px; border-radius: 3px; background: #E0D3B6"></span>
+</span>
+</div>
+
+<div style="font-family: 'Noto Serif', Georgia, serif; font-size: 26px; font-weight: 600; line-height: 1.25; margin-top: 12px">Bạn xưng hô thế nào?</div>
+<div style="font-size: 14px; line-height: 1.5; color: #6B5B4B; margin-top: 2px">Bắt buộc chọn 1. Hình này hiện trong hội trường khi bạn cùng tụng kinh.</div>
+
+<div style="margin: 12px auto 0; width: 160px; height: 160px; position: relative">
+<div style="width: 160px; height: 160px; border-radius: 50%; background: #EADFC8; display: flex; align-items: flex-end; justify-content: center; overflow: hidden">
+<sc-if value="{{ noAv }}" hint-placeholder-val="{{ false }}">
+<svg width="126" height="142" viewBox="0 0 64 72" role="img" aria-label="Chưa chọn"><path d="M6 72C6 54 18 46 32 46S58 54 58 72Z" fill="#D8C79F"/><circle cx="32" cy="27" r="15" fill="#D8C79F"/></svg>
+</sc-if>
+<sc-if value="{{ isMY }}" hint-placeholder-val="{{ false }}">
+<svg width="126" height="142" viewBox="0 0 64 72" role="img" aria-label="Anh"><path d="M6 72C6 54 18 46 32 46S58 54 58 72Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.18"/><rect x="27" y="36" width="10" height="12" fill="#E2B58C"/><path d="M23 47C23 43 27 41.5 32 41.5S41 43 41 47V51H23Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.35"/><path d="M32 51V72" stroke="#2B2118" stroke-opacity="0.3"/><circle cx="32" cy="46.5" r="1.5" fill="{{ btn }}"/><circle cx="32" cy="56" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="65" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="27" r="15" fill="#EBC49B"/><path d="M17 26C17 13 25 10 32 10S47 13 47 26C43 20 38 18 32 18S21 20 17 26Z" fill="#2A1F18"/><circle cx="26" cy="29" r="1.6" fill="#2A1F18"/><circle cx="38" cy="29" r="1.6" fill="#2A1F18"/><path d="M27 36Q32 40 37 36" fill="none" stroke="#8E3B2E" stroke-width="1.6" stroke-linecap="round"/></svg>
+</sc-if>
+<sc-if value="{{ isMO }}" hint-placeholder-val="{{ false }}">
+<svg width="126" height="142" viewBox="0 0 64 72" role="img" aria-label="Ông"><path d="M6 72C6 54 18 46 32 46S58 54 58 72Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.18"/><rect x="27" y="36" width="10" height="12" fill="#E2B58C"/><path d="M23 47C23 43 27 41.5 32 41.5S41 43 41 47V51H23Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.35"/><path d="M32 51V72" stroke="#2B2118" stroke-opacity="0.3"/><circle cx="32" cy="46.5" r="1.5" fill="{{ btn }}"/><circle cx="32" cy="56" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="65" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="27" r="15" fill="#EBC49B"/><path d="M17 28C17 15 25 12 32 12S47 15 47 28C45 22 42 19 40 18C36 17 28 17 24 18C22 19 19 22 17 28Z" fill="#CFCAC0"/><path d="M23 25.5H29M35 25.5H41" stroke="#CFCAC0" stroke-width="1.8" stroke-linecap="round"/><circle cx="26" cy="29" r="1.6" fill="#2A1F18"/><circle cx="38" cy="29" r="1.6" fill="#2A1F18"/><path d="M27 36Q32 40 37 36" fill="none" stroke="#8E3B2E" stroke-width="1.6" stroke-linecap="round"/></svg>
+</sc-if>
+<sc-if value="{{ isWY }}" hint-placeholder-val="{{ true }}">
+<svg width="126" height="142" viewBox="0 0 64 72" role="img" aria-label="Chị"><path d="M16 28C14 12 24 8 32 8S50 12 48 28L50 56H14Z" fill="#2A1F18"/><path d="M6 72C6 54 18 46 32 46S58 54 58 72Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.18"/><rect x="27" y="36" width="10" height="12" fill="#E2B58C"/><path d="M23 47C23 43 27 41.5 32 41.5S41 43 41 47V51H23Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.35"/><path d="M32 51V72" stroke="#2B2118" stroke-opacity="0.3"/><circle cx="32" cy="46.5" r="1.5" fill="{{ btn }}"/><circle cx="32" cy="56" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="65" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="27" r="15" fill="#EBC49B"/><path d="M17 25C20 17 27 15 32 15S44 17 47 25C42 21 37 20 32 20S22 21 17 25Z" fill="#2A1F18"/><circle cx="26" cy="29" r="1.6" fill="#2A1F18"/><circle cx="38" cy="29" r="1.6" fill="#2A1F18"/><path d="M27 36Q32 40 37 36" fill="none" stroke="#8E3B2E" stroke-width="1.6" stroke-linecap="round"/></svg>
+</sc-if>
+<sc-if value="{{ isWO }}" hint-placeholder-val="{{ false }}">
+<svg width="126" height="142" viewBox="0 0 64 72" role="img" aria-label="Bà"><circle cx="32" cy="9" r="7" fill="#CFCAC0"/><path d="M6 72C6 54 18 46 32 46S58 54 58 72Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.18"/><rect x="27" y="36" width="10" height="12" fill="#E2B58C"/><path d="M23 47C23 43 27 41.5 32 41.5S41 43 41 47V51H23Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.35"/><path d="M32 51V72" stroke="#2B2118" stroke-opacity="0.3"/><circle cx="32" cy="46.5" r="1.5" fill="{{ btn }}"/><circle cx="32" cy="56" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="65" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="27" r="15" fill="#EBC49B"/><path d="M17 26C17 15 25 11 32 11S47 15 47 26C43 21 38 19 32 19S21 21 17 26Z" fill="#CFCAC0"/><circle cx="26" cy="29" r="1.6" fill="#2A1F18"/><circle cx="38" cy="29" r="1.6" fill="#2A1F18"/><path d="M27 36Q32 40 37 36" fill="none" stroke="#8E3B2E" stroke-width="1.6" stroke-linecap="round"/></svg>
+</sc-if>
+</div>
+<sc-if value="{{ hasPhoto }}" hint-placeholder-val="{{ false }}">
+<svg width="52" height="52" viewBox="0 0 60 60" style="position: absolute; right: -10px; bottom: 0" role="img" aria-label="Ảnh của bạn đã được thêm"><defs><clipPath id="cpBadge"><circle cx="30" cy="30" r="27"/></clipPath></defs><circle cx="30" cy="30" r="29" fill="#FAF5EA"/><g clip-path="url(#cpBadge)"><rect width="60" height="60" fill="#C9B48A"/><circle cx="30" cy="25" r="10" fill="#EBC49B"/><path d="M8 62C8 46 18 40 30 40S52 46 52 62Z" fill="#8B5E3C"/></g><circle cx="30" cy="30" r="27" fill="none" stroke="#B8862B" stroke-width="2.5"/></svg>
+</sc-if>
+</div>
+
+<div style="margin-top: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<button aria-pressed="{{ pressedMY }}" onClick="{{ pickMY }}" style="padding: 6px 2px 8px; border-radius: 16px; background: #FFFDF7; color: #2B2118; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; font-weight: 600; cursor: pointer; {{ ringMY }}">
+<svg width="48" height="54" viewBox="0 0 64 72" aria-hidden="true"><path d="M6 72C6 54 18 46 32 46S58 54 58 72Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.18"/><rect x="27" y="36" width="10" height="12" fill="#E2B58C"/><path d="M23 47C23 43 27 41.5 32 41.5S41 43 41 47V51H23Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.35"/><path d="M32 51V72" stroke="#2B2118" stroke-opacity="0.3"/><circle cx="32" cy="46.5" r="1.5" fill="{{ btn }}"/><circle cx="32" cy="56" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="65" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="27" r="15" fill="#EBC49B"/><path d="M17 26C17 13 25 10 32 10S47 13 47 26C43 20 38 18 32 18S21 20 17 26Z" fill="#2A1F18"/><circle cx="26" cy="29" r="1.6" fill="#2A1F18"/><circle cx="38" cy="29" r="1.6" fill="#2A1F18"/></svg>Anh
+</button>
+<button aria-pressed="{{ pressedWY }}" onClick="{{ pickWY }}" style="padding: 6px 2px 8px; border-radius: 16px; background: #FFFDF7; color: #2B2118; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; font-weight: 600; cursor: pointer; {{ ringWY }}">
+<svg width="48" height="54" viewBox="0 0 64 72" aria-hidden="true"><path d="M16 28C14 12 24 8 32 8S50 12 48 28L50 56H14Z" fill="#2A1F18"/><path d="M6 72C6 54 18 46 32 46S58 54 58 72Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.18"/><rect x="27" y="36" width="10" height="12" fill="#E2B58C"/><path d="M23 47C23 43 27 41.5 32 41.5S41 43 41 47V51H23Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.35"/><path d="M32 51V72" stroke="#2B2118" stroke-opacity="0.3"/><circle cx="32" cy="46.5" r="1.5" fill="{{ btn }}"/><circle cx="32" cy="56" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="65" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="27" r="15" fill="#EBC49B"/><path d="M17 25C20 17 27 15 32 15S44 17 47 25C42 21 37 20 32 20S22 21 17 25Z" fill="#2A1F18"/><circle cx="26" cy="29" r="1.6" fill="#2A1F18"/><circle cx="38" cy="29" r="1.6" fill="#2A1F18"/></svg>Chị
+</button>
+<button aria-pressed="{{ pressedMO }}" onClick="{{ pickMO }}" style="padding: 6px 2px 8px; border-radius: 16px; background: #FFFDF7; color: #2B2118; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; font-weight: 600; cursor: pointer; {{ ringMO }}">
+<svg width="48" height="54" viewBox="0 0 64 72" aria-hidden="true"><path d="M6 72C6 54 18 46 32 46S58 54 58 72Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.18"/><rect x="27" y="36" width="10" height="12" fill="#E2B58C"/><path d="M23 47C23 43 27 41.5 32 41.5S41 43 41 47V51H23Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.35"/><path d="M32 51V72" stroke="#2B2118" stroke-opacity="0.3"/><circle cx="32" cy="46.5" r="1.5" fill="{{ btn }}"/><circle cx="32" cy="56" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="65" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="27" r="15" fill="#EBC49B"/><path d="M17 28C17 15 25 12 32 12S47 15 47 28C45 22 42 19 40 18C36 17 28 17 24 18C22 19 19 22 17 28Z" fill="#CFCAC0"/><circle cx="26" cy="29" r="1.6" fill="#2A1F18"/><circle cx="38" cy="29" r="1.6" fill="#2A1F18"/></svg>Ông
+</button>
+<button aria-pressed="{{ pressedWO }}" onClick="{{ pickWO }}" style="padding: 6px 2px 8px; border-radius: 16px; background: #FFFDF7; color: #2B2118; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; font-weight: 600; cursor: pointer; {{ ringWO }}">
+<svg width="48" height="54" viewBox="0 0 64 72" aria-hidden="true"><circle cx="32" cy="9" r="7" fill="#CFCAC0"/><path d="M6 72C6 54 18 46 32 46S58 54 58 72Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.18"/><rect x="27" y="36" width="10" height="12" fill="#E2B58C"/><path d="M23 47C23 43 27 41.5 32 41.5S41 43 41 47V51H23Z" fill="{{ shirt }}" stroke="#2B2118" stroke-opacity="0.35"/><path d="M32 51V72" stroke="#2B2118" stroke-opacity="0.3"/><circle cx="32" cy="46.5" r="1.5" fill="{{ btn }}"/><circle cx="32" cy="56" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="65" r="1.7" fill="{{ btn }}"/><circle cx="32" cy="27" r="15" fill="#EBC49B"/><path d="M17 26C17 15 25 11 32 11S47 15 47 26C43 21 38 19 32 19S21 21 17 26Z" fill="#CFCAC0"/><circle cx="26" cy="29" r="1.6" fill="#2A1F18"/><circle cx="38" cy="29" r="1.6" fill="#2A1F18"/></svg>Bà
+</button>
+</div>
+
+<div style="margin-top: 12px; display: flex; align-items: baseline; justify-content: space-between">
+<div style="font-size: 14px; font-weight: 600">Màu áo</div>
+<div style="font-size: 13px; color: #6B5B4B">{{ colorLabel }}</div>
+</div>
+<div style="margin-top: 2px; display: flex; justify-content: space-between">
+<button aria-label="Áo lam" onClick="{{ pickLam }}" style="width: 46px; height: 46px; padding: 0; border: none; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box; background: #3F6BA6; border: 1px solid #D8C79F; {{ ringLam }}"></span></button>
+<button aria-label="Áo nâu" onClick="{{ pickNau }}" style="width: 46px; height: 46px; padding: 0; border: none; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box; background: #8B5E3C; border: 1px solid #D8C79F; {{ ringNau }}"></span></button>
+<button aria-label="Áo xám" onClick="{{ pickXam }}" style="width: 46px; height: 46px; padding: 0; border: none; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box; background: #8A8D91; border: 1px solid #D8C79F; {{ ringXam }}"></span></button>
+<button aria-label="Áo trắng" onClick="{{ pickTrang }}" style="width: 46px; height: 46px; padding: 0; border: none; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box; background: #F1ECE0; border: 1px solid #D8C79F; {{ ringTrang }}"></span></button>
+<button aria-label="Áo rêu" onClick="{{ pickReu }}" style="width: 46px; height: 46px; padding: 0; border: none; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box; background: #5E7A5A; border: 1px solid #D8C79F; {{ ringReu }}"></span></button>
+<button aria-label="Áo đen" onClick="{{ pickDen }}" style="width: 46px; height: 46px; padding: 0; border: none; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box; background: #3A3632; border: 1px solid #D8C79F; {{ ringDen }}"></span></button>
+<button aria-label="Áo hồng" onClick="{{ pickHong }}" style="width: 46px; height: 46px; padding: 0; border: none; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box; background: #D99AA5; border: 1px solid #D8C79F; {{ ringHong }}"></span></button>
+</div>
+
+<div style="margin-top: 10px; padding: 12px; border-radius: 14px; background: #FFFDF7; border: 1px solid #E4D9C2">
+<div style="display: flex; gap: 12px; align-items: center">
+<div style="width: 56px; height: 56px; flex: none">
+<sc-if value="{{ hasPhoto }}" hint-placeholder-val="{{ false }}">
+<svg width="56" height="56" viewBox="0 0 60 60" role="img" aria-label="Ảnh mẫu của bạn"><defs><clipPath id="cpPhoto"><circle cx="30" cy="30" r="29"/></clipPath></defs><g clip-path="url(#cpPhoto)"><rect width="60" height="60" fill="#C9B48A"/><circle cx="30" cy="25" r="10" fill="#EBC49B"/><path d="M8 62C8 46 18 40 30 40S52 46 52 62Z" fill="#8B5E3C"/></g></svg>
+</sc-if>
+<sc-if value="{{ noPhoto }}" hint-placeholder-val="{{ true }}">
+<div style="width: 56px; height: 56px; box-sizing: border-box; border: 2px dashed #C9B48A; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #8A6218">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+</div>
+</sc-if>
+</div>
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 14px; font-weight: 600">Ảnh của bạn <span style="font-weight: 400; color: #6B5B4B">(không bắt buộc)</span></div>
+<div style="margin-top: 6px; display: flex; gap: 8px">
+<sc-if value="{{ noPhoto }}" hint-placeholder-val="{{ true }}">
+<button onClick="{{ addPhoto }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #D8C79F; border-radius: 12px; background: #FAF5EA; color: #2B2118; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; cursor: pointer">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Tải ảnh lên
+</button>
+</sc-if>
+<sc-if value="{{ hasPhoto }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ addPhoto }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #D8C79F; border-radius: 12px; background: #FAF5EA; color: #2B2118; font-size: 14px; font-weight: 500; cursor: pointer">Đổi ảnh</button>
+<button onClick="{{ removePhoto }}" style="min-height: 44px; padding: 0 14px; border: none; border-radius: 12px; background: transparent; color: #8E3B2E; font-size: 14px; font-weight: 500; cursor: pointer">Xóa ảnh</button>
+</sc-if>
+</div>
+</div>
+</div>
+<div style="font-size: 12px; line-height: 1.45; color: #6B5B4B; margin-top: 8px">Ảnh chỉ hiện trong khung tên khi người khác chạm vào hình của bạn, không hiện công khai.</div>
+</div>
+
+<div style="margin-top: 10px">
+<label for="ten" style="display: block; font-size: 14px; font-weight: 600">Pháp danh <span style="font-weight: 400; color: #8A6218">(khuyến khích)</span></label>
+<input id="ten" type="text" placeholder="Ví dụ: Minh Tâm" style="margin-top: 6px; width: 100%; box-sizing: border-box; min-height: 48px; padding: 0 14px; border: 1px solid #D8C79F; border-radius: 12px; background: #FFFDF7; color: #2B2118; font-size: 16px">
+<div style="font-size: 12px; line-height: 1.45; color: #6B5B4B; margin-top: 6px">Chưa có pháp danh thì nhập tên bạn, hoặc để trống sẽ hiện là "Phật tử".</div>
+</div>
+
+<button disabled="{{ btnDisabled }}" style="margin-top: auto; width: 100%; min-height: 54px; border: none; border-radius: 14px; font-size: 16px; font-weight: 600; {{ btnStyle }}">{{ btnLabel }}</button>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const av = st.av || null;
+const noAv = av === null;
+const color = st.color || 'lam';
+const photo = st.photo === true;
+const HEX = { lam: '#3F6BA6', nau: '#8B5E3C', xam: '#8A8D91', trang: '#F1ECE0', reu: '#5E7A5A', den: '#3A3632', hong: '#D99AA5' };
+const NAME = { lam: 'Lam', nau: 'Nâu', xam: 'Xám', trang: 'Trắng', reu: 'Rêu', den: 'Đen', hong: 'Hồng' };
+const BTN = { lam: '#EFE6D2', nau: '#EFE6D2', xam: '#2B2118', trang: '#8B5E3C', reu: '#EFE6D2', den: '#EFE6D2', hong: '#7A3F4C' };
+const on = 'border: 3px solid #B8862B';
+const off = 'border: 3px solid transparent';
+const sel = 'outline: 3px solid #B8862B; outline-offset: 2px';
+const unsel = 'outline: 3px solid transparent; outline-offset: 2px';
+return {
+noAv,
+btnDisabled: noAv,
+btnLabel: noAv ? 'Chọn cách xưng hô để tiếp tục' : 'Tiếp tục',
+btnStyle: noAv ? 'background: #E8DEC6; color: #7A6A52; cursor: not-allowed' : 'background: #B8862B; color: #1C1712; cursor: pointer',
+shirt: HEX[color],
+btn: BTN[color],
+colorLabel: NAME[color],
+hasPhoto: photo, noPhoto: !photo,
+addPhoto: () => this.setState({ photo: true }),
+removePhoto: () => this.setState({ photo: false }),
+isMY: av === 'my', isMO: av === 'mo', isWY: av === 'wy', isWO: av === 'wo',
+pressedMY: av === 'my', pressedMO: av === 'mo', pressedWY: av === 'wy', pressedWO: av === 'wo',
+ringMY: av === 'my' ? on : off, ringMO: av === 'mo' ? on : off,
+ringWY: av === 'wy' ? on : off, ringWO: av === 'wo' ? on : off,
+pickMY: () => this.setState({ av: 'my' }), pickMO: () => this.setState({ av: 'mo' }),
+pickWY: () => this.setState({ av: 'wy' }), pickWO: () => this.setState({ av: 'wo' }),
+ringLam: color === 'lam' ? sel : unsel, ringNau: color === 'nau' ? sel : unsel,
+ringXam: color === 'xam' ? sel : unsel, ringTrang: color === 'trang' ? sel : unsel,
+ringReu: color === 'reu' ? sel : unsel, ringDen: color === 'den' ? sel : unsel,
+ringHong: color === 'hong' ? sel : unsel,
+pickLam: () => this.setState({ color: 'lam' }), pickNau: () => this.setState({ color: 'nau' }),
+pickXam: () => this.setState({ color: 'xam' }), pickTrang: () => this.setState({ color: 'trang' }),
+pickReu: () => this.setState({ color: 'reu' }), pickDen: () => this.setState({ color: 'den' }),
+pickHong: () => this.setState({ color: 'hong' })
+};
+}
+}
+</script>
+</body>
+</html>

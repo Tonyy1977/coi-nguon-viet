@@ -1,0 +1,344 @@
+import { useIsFocused } from 'expo-router';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { Alert, Image, LayoutAnimation, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Candles } from '@/components/ban-tho3d/Candles';
+import { Censer } from '@/components/ban-tho3d/Censer';
+import { Glow } from '@/components/ban-tho3d/Glow';
+import { Rays } from '@/components/ban-tho3d/Rays';
+import { LanternGlow } from '@/components/ban-tho3d/SoftGlow';
+import { ThemAnhModal } from '@/components/ban-tho3d/ThemAnhModal';
+import { ACCENT, Actions, Chip, EDGE, FR, Frame, GOLD, PAD, Plinth, Tang } from '@/components/ban-tho3d/ui';
+import { KhanPanel } from '@/components/ban-tho/KhanPanel';
+import { Screen } from '@/components/ui';
+import { xoaAnh } from '@/lib/anh';
+import { BOTTOM, BOTTOM_SKIN, TOP, TOP_SKIN } from '@/lib/ban-tho-skin';
+import { AnhTho, MAX_ANH_THO, TuongId, chonTuong, gioCuaAnh, tuongCuaDao, tuongHienTai } from '@/lib/banTho';
+import { BURN_MS, NEN_MS, huongState } from '@/lib/huong';
+import { useStore } from '@/lib/store';
+import { dark } from '@/lib/theme';
+import { todaySolar } from '@/lib/time';
+import { KHAN_TREN } from '@/lib/vankhan';
+import { docFor } from '@/lib/vankhan-doc';
+
+const CTRL_TOP = 18 + 4 + 34 + 6 + 44 + 8;
+const CTRL_TOP_KHAN = 18 + 4 + 44 + 8;
+const CTRL_BOT = 44 + 8;
+
+export default function BanThoTab() {
+  const { state, patch } = useStore();
+  const focused = useIsFocused();
+  const insets = useSafeAreaInsets();
+  const bt = state.banTho;
+  // Bàn thờ trên theo tôn giáo chọn ở tab Tôn giáo: Phật giáo (Thích Ca, Quan Âm), Công giáo (Chúa, Đức Mẹ), Không (Ngũ tự)
+  const dao = state.tonGiao ?? 'phat';
+  const dsTuong = tuongCuaDao(dao);
+  const tuong = tuongHienTai(bt, dao);
+  const nen = tuong.thap === 'nen';
+  const cong = dao === 'cong';
+  // mỗi vị một bàn, mỗi bàn một trạng thái hương / nến
+  const [litTs, setLitTs] = useState<Partial<Record<TuongId, number | null>>>({});
+  const [litB, setLitB] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [khan, setKhan] = useState<null | 'phat' | 'tien'>(null);
+  const [xemHet, setXemHet] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
+  const [modal, setModal] = useState<null | 'them' | 'sua'>(null);
+
+  const moKhan = (k: null | 'phat' | 'tien') => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setKhan(k);
+  };
+
+  // Đồng hồ chạy mỗi giây khi có hương / nến đang cháy và đang xem tab này.
+  const anyLit = litB !== null || Object.values(litTs).some((v) => v != null);
+  useEffect(() => {
+    if (!focused) return;
+    setNow(Date.now());
+    if (!anyLit) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [focused, anyLit]);
+
+  const litT = litTs[tuong.id] ?? null;
+  const hT = huongState(litT, now, nen ? NEN_MS : BURN_MS);
+  // bàn gia tiên theo tôn giáo: có bát hương thì tính giờ theo hương, chỉ có nến thì theo nến
+  const BS = BOTTOM_SKIN[dao];
+  const hB = huongState(litB, now, BS.censer ? BURN_MS : NEN_MS);
+  const cachB = BS.censer && BS.candles ? 'ca-hai' : BS.candles ? 'nen' : 'huong';
+  const thapT = () => {
+    const n = Date.now();
+    setNow(n);
+    setLitTs((s) => ({ ...s, [tuong.id]: n }));
+  };
+  const thapB = () => {
+    const n = Date.now();
+    setNow(n);
+    setLitB(n);
+  };
+
+  const giox = gioCuaAnh(bt.anhTho, state.gio, todaySolar(), 0);
+  const gioList = giox.slice(0, 2);
+  const gioDau = giox[0];
+  const gioTen = gioList.map((g) => g.anh.ten).join(' và ');
+  const gioMode = gioList.length > 0 && !xemHet;
+  const laGio = (a: AnhTho) => giox.some((g) => g.anh.id === a.id);
+
+  const doc = useMemo(
+    () =>
+      docFor(
+        khan === 'tien' && gioDau
+          ? { id: 'gio', gioId: gioDau.gio.id, giaChu: state.giaChu, gio: state.gio, vanKhanRieng: state.vanKhanRieng, tonGiao: dao }
+          : { id: khan === 'tien' ? 'gia-tien' : KHAN_TREN[dao], giaChu: state.giaChu, gio: state.gio, vanKhanRieng: state.vanKhanRieng, tonGiao: dao },
+      ),
+    [khan, gioDau?.gio.id, state.giaChu, state.gio, state.vanKhanRieng, dao],
+  );
+
+  const setAnh = (anhTho: AnhTho[]) => patch({ banTho: { ...bt, anhTho } });
+  const move = (id: string, d: number) => {
+    const i = bt.anhTho.findIndex((x) => x.id === id);
+    const j = i + d;
+    if (i < 0 || j < 0 || j >= bt.anhTho.length) return;
+    const n = [...bt.anhTho];
+    [n[i], n[j]] = [n[j], n[i]];
+    setAnh(n);
+  };
+  const xoa = (a: AnhTho) =>
+    Alert.alert('Gỡ ảnh thờ này?', `Ảnh thờ "${a.ten}" sẽ bị xóa khỏi máy của bạn. Ngày giỗ vẫn giữ trong mục Ngày giỗ.`, [
+      { text: 'Giữ lại', style: 'cancel' },
+      {
+        text: 'Gỡ',
+        style: 'destructive',
+        onPress: () => {
+          xoaAnh(a.tep);
+          setAnh(bt.anhTho.filter((x) => x.id !== a.id));
+          setSel(null);
+        },
+      },
+    ]);
+  const them = () => {
+    setMenu(false);
+    if (bt.anhTho.length >= MAX_ANH_THO) {
+      Alert.alert('Đã đủ ảnh thờ', `Bàn thờ chứa được tối đa ${MAX_ANH_THO} ảnh.`);
+      return;
+    }
+    setModal('them');
+  };
+  const selAnh = bt.anhTho.find((x) => x.id === sel);
+
+  return (
+    <Screen bg={dark.bg} pad={12} avoidKeyboard={false} style={{ paddingTop: insets.top + 4, paddingBottom: 8 }}>
+      <View style={{ flex: 1, gap: 10 }}>
+        {khan !== 'tien' && (
+          <Tang flex={khan === 'phat' ? 5 : 1.12} bare>
+            {(W, H) => {
+              const coChon = dsTuong.length > 1 && khan !== 'phat';
+              const ctrl = (coChon ? CTRL_TOP : CTRL_TOP_KHAN) + PAD;
+              const hS = Math.max(120, Math.min(H - ctrl, W * 1.2));
+              const iw = hS * TOP.ratio;
+              const left = (W - iw) / 2;
+              const T = TOP_SKIN[tuong.id];
+              const hx = left + T.halo.x * iw;
+              const hy = T.halo.y * hS;
+              const R = T.halo.r * hS;
+              return (
+                <>
+                  <View style={{ width: W, height: hS, overflow: 'hidden' }}>
+                    <Image source={T.img} style={{ position: 'absolute', left, top: 0, width: iw, height: hS }} />
+                    {focused && (
+                      <>
+                        {tuong.haoQuang !== 'khong' && (
+                          <>
+                            <Glow x={hx} y={hy} r={R} color="#FFD27A" min={0.06} max={0.2} ms={2800} />
+                            <Glow x={hx} y={hy} r={R * 1.12} color="#FFE7A8" min={0.0} max={0.14} ms={2800} phase={1400} />
+                          </>
+                        )}
+                        {/* hào quang tượng Phật: tia sáng xếp vòng tròn, dài ngắn khác nhau, xoay chậm; cắt ngang vai để không đè lên thân tượng */}
+                        {tuong.haoQuang === 'tia' && (
+                          <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: W, height: hy + R * 0.3, overflow: 'hidden' }}>
+                            <Rays cx={hx} cy={hy} r0={R * 0.8} r1={R * 1.22} n={86} varied color="#FFF3C4" alpha={0.55} width={Math.max(1.5, R / 75)} spinMs={42000} pulseMs={1500} />
+                            <Rays cx={hx} cy={hy} r0={R * 0.8} r1={R * 1.12} n={64} varied color="#FFE08A" alpha={0.5} width={Math.max(1.2, R / 95)} spinMs={30000} pulseMs={2100} phase={600} />
+                          </View>
+                        )}
+                        {T.lamps.map((p, i) =>
+                          T.lampSoft ? (
+                            <LanternGlow key={i} x={left + p.x * iw} y={p.y * hS} r={T.lampR * hS} live={focused} delay={i * 350} />
+                          ) : (
+                            <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}>
+                              <Glow x={left + p.x * iw} y={p.y * hS} r={T.lampR * hS} color="#FFB347" min={0.12} max={0.42} ms={700 + i * 330} phase={i * 300} />
+                              <Rays cx={left + p.x * iw} cy={p.y * hS} r0={T.lampR * hS * 0.45} r1={T.lampR * hS * 1.7} n={12} color="#FFE2A0" alpha={0.55} width={1.6} spinMs={16000 + i * 4000} pulseMs={650 + i * 250} phase={i * 200} />
+                            </View>
+                          ),
+                        )}
+                      </>
+                    )}
+                    {nen ? (
+                      <Candles points={T.candles.map((c) => ({ x: left + c.x * iw, y: c.y * hS }))} h={T.flame * hS} state={hT} live={focused} onPress={thapT} />
+                    ) : (
+                      <Censer live={focused} smokeColor="#FFFFFF" smokeAlpha={0.4} state={hT} cx={left + T.censer.x * iw} cy={T.censer.y * hS} len={T.censer.len * hS} spread={T.censer.spread * hS} k={hS / 450} onPress={thapT} />
+                    )}
+                  </View>
+                  <View style={{ paddingHorizontal: PAD, paddingBottom: PAD }}>
+                    <Text numberOfLines={1} style={{ textAlign: 'center', fontSize: 13, height: 18, lineHeight: 18, color: GOLD, marginTop: 4 }}>{tuong.niemHieu}</Text>
+                    {coChon && (
+                      <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 6 }}>
+                        {dsTuong.map((t) => {
+                          const on = t.id === tuong.id;
+                          return (
+                            <Pressable key={t.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => patch({ banTho: chonTuong(bt, t) })} style={{ height: 34, paddingHorizontal: 18, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? ACCENT : 'transparent', borderWidth: 1, borderColor: ACCENT }}>
+                              <Text style={{ fontSize: 14, fontWeight: '600', color: on ? '#2B1810' : ACCENT }}>{t.ten}</Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    )}
+                    <Actions
+                      cach={nen ? 'nen' : 'huong'}
+                      thap={thapT}
+                      khan={() => moKhan(khan === 'phat' ? null : 'phat')}
+                      burning={hT.phase === 'burning'}
+                      ash={hT.phase === 'ash'}
+                      khanLabel={khan === 'phat' ? (cong ? 'Xong' : 'Xong khấn') : cong ? 'Cầu nguyện' : 'Khấn'}
+                      khanPrimary={khan === 'phat'}
+                    />
+                  </View>
+                </>
+              );
+            }}
+          </Tang>
+        )}
+
+        {khan !== 'phat' && (
+          <Tang flex={khan === 'tien' ? 5 : 1} bare>
+            {(W, Hf) => {
+              const B = { ...BOTTOM, ...BS };
+              const NAME = gioMode ? 24 : 0;
+              const w = W;
+              const hs = w * B.ratio;
+              const k = W / 554;
+              const sTop = Hf - (CTRL_BOT + PAD) - NAME - hs; // đỉnh dải bàn
+              const edgeY = sTop + B.shelfY * hs; // mép sau mặt bàn
+              const top0 = 34;
+              const ph = 12 * k;
+              let frames: ReactNode;
+              if (gioMode) {
+                const Hp = Math.max(60, Math.min(0.9 * ((W - 2 * PAD - 8 - 12 * (gioList.length - 1)) / gioList.length) / FR, edgeY - top0 - ph - 2));
+                frames = (
+                  <View style={{ position: 'absolute', left: 0, right: 0, top: edgeY - Hp - ph, flexDirection: 'row', justifyContent: 'center', gap: 12 }} pointerEvents="box-none">
+                    {gioList.map((g) => (
+                      <View key={g.anh.id} style={{ alignItems: 'center' }}>
+                        <Frame w={Hp * FR} h={Hp} a={g.anh} giox />
+                        <Plinth w={Hp * FR} h={ph} />
+                      </View>
+                    ))}
+                  </View>
+                );
+              } else {
+                const yTop = top0 + 2;
+                const GAP = 10;
+                const fw3 = (w - 2 * PAD - 2 * GAP) / 3; // đúng 3 ảnh vừa khung hình, vuốt ngang xem tiếp
+                const fhMax = Math.max(50, Math.min(0.5 * Hf, sTop + 0.58 * hs - yTop));
+                const fw = Math.min(fw3, fhMax * FR);
+                const fh = fw / FR;
+                const sidePad = Math.max(PAD, (w - 3 * fw - 2 * GAP) / 2);
+                const si = selAnh ? bt.anhTho.findIndex((x) => x.id === selAnh.id) : -1;
+                frames = (
+                  <>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={fw + GAP} decelerationRate="fast" style={{ position: 'absolute', left: 0, right: 0, top: yTop, height: fh + 10 }} contentContainerStyle={{ minWidth: w, justifyContent: 'center', alignItems: 'flex-start', gap: GAP, paddingHorizontal: sidePad }}>
+                      {bt.anhTho.map((a) => <Frame key={a.id} w={fw} h={fh} a={a} giox={laGio(a)} sel={a.id === sel} onPress={() => setSel(a.id === sel ? null : a.id)} />)}
+                    </ScrollView>
+                    {selAnh && (
+                      <View style={{ position: 'absolute', left: 0, right: 0, top: yTop + fh + 12, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+                        <Chip t="‹ Trước" off={si <= 0} on={() => move(selAnh.id, -1)} />
+                        <Chip t="Sau ›" off={si >= bt.anhTho.length - 1} on={() => move(selAnh.id, 1)} />
+                        <Chip t="Sửa" on={() => setModal('sua')} />
+                        <Chip t="Xóa" on={() => xoa(selAnh)} />
+                      </View>
+                    )}
+                  </>
+                );
+              }
+              return (
+                <>
+                  {/* nền gian thờ phủ kín cả tầng */}
+                  <Image source={B.bg} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, width: W, height: Hf }} />
+                  {frames}
+                  {/* dải bàn (lư hương, đèn sen, hoa, mặt bàn) nằm trước ảnh thờ */}
+                  <View style={{ position: 'absolute', left: 0, top: sTop, width: w, height: hs }} pointerEvents="box-none">
+                    <Image source={B.strip} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: w, height: hs }} />
+                    {focused &&
+                      B.lamps.map((p, i) =>
+                        B.lampStyle === 'long-do' ? (
+                          <LanternGlow key={i} x={p.x * w} y={p.y * hs} r={B.lampR * w} live={focused} delay={i * 350} />
+                        ) : (
+                          <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}>
+                            <Glow x={p.x * w} y={p.y * hs} r={B.lampR * w} color="#FFD3E2" min={0.1} max={0.36} ms={1100 + i * 300} phase={i * 400} />
+                            <Rays cx={p.x * w} cy={p.y * hs} r0={B.lampR * w * 0.5} r1={B.lampR * w * 1.75} n={12} color="#FFF0F5" alpha={0.6} width={1.5} spinMs={18000 + i * 5000} pulseMs={600 + i * 220} phase={i * 250} />
+                          </View>
+                        ),
+                      )}
+                    {B.candles && (
+                      <Candles points={B.candles.map((c) => ({ x: c.x * w, y: c.y * hs }))} h={(B.flame ?? 0.03) * w} state={hB} live={focused} onPress={thapB} />
+                    )}
+                    {B.censer && (
+                      <Censer live={focused} smokeColor="#F4EBDD" smokeAlpha={0.24} state={hB} cx={B.censer.x * w} cy={B.censer.y * hs} len={B.censer.len * w} spread={B.censer.spread * w} k={k} onPress={thapB} />
+                    )}
+                  </View>
+                  {gioMode && (
+                    <View style={{ position: 'absolute', left: 0, right: 0, top: sTop + hs, height: NAME, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text numberOfLines={1} style={{ color: GOLD, fontSize: 15, fontWeight: '700' }}>Hôm nay giỗ {gioTen}</Text>
+                    </View>
+                  )}
+                  {/* "Thêm ảnh" ẩn trong menu, không để ô trống trên bàn thờ */}
+                  <Pressable accessibilityRole="button" accessibilityLabel="Quản lý ảnh thờ" onPress={() => setMenu(!menu)} style={{ position: 'absolute', top: 6, left: 8, height: 28, paddingHorizontal: 8, justifyContent: 'center' }}>
+                    <Text style={{ color: '#B8A48C', fontSize: 18, letterSpacing: 2 }}>···</Text>
+                  </Pressable>
+                  {menu && (
+                    <View style={{ position: 'absolute', top: 34, left: 8, backgroundColor: 'rgba(25,14,8,0.96)', borderRadius: 10, borderWidth: 1, borderColor: EDGE, overflow: 'hidden' }}>
+                      <Pressable accessibilityRole="button" onPress={them} style={{ paddingHorizontal: 16, height: 42, justifyContent: 'center' }}>
+                        <Text style={{ color: '#F3E7D3', fontSize: 14 }}>Thêm ảnh thờ</Text>
+                      </Pressable>
+                    </View>
+                  )}
+                  {bt.anhTho.length === 0 && (
+                    <Text style={{ position: 'absolute', left: 0, right: 0, top: 70, textAlign: 'center', color: '#B8A48C', fontSize: 13 }}>Chạm ··· ở góc trái để thêm ảnh thờ</Text>
+                  )}
+                  {gioList.length > 0 && (
+                    <Pressable accessibilityRole="button" onPress={() => setXemHet(!xemHet)} style={{ position: 'absolute', top: 6, right: 8, height: 28, justifyContent: 'center' }}>
+                      <Text style={{ color: gioMode ? '#B8A48C' : GOLD, fontSize: 12 }}>{gioMode ? 'Tất cả ảnh ›' : '‹ Chỉ ảnh giỗ'}</Text>
+                    </Pressable>
+                  )}
+                  <View style={{ position: 'absolute', left: PAD, right: PAD, bottom: PAD }}>
+                    <Actions
+                      cach={cachB}
+                      thap={thapB}
+                      khan={() => moKhan(khan === 'tien' ? null : 'tien')}
+                      burning={hB.phase === 'burning'}
+                      ash={hB.phase === 'ash'}
+                      khanLabel={
+                        khan === 'tien'
+                          ? cong ? 'Xong' : 'Xong khấn'
+                          : cong
+                            ? gioDau ? `Cầu nguyện giỗ ${gioDau.anh.ten}` : 'Cầu cho ông bà'
+                            : gioDau ? `Khấn giỗ ${gioDau.anh.ten}` : 'Khấn gia tiên'
+                      }
+                      khanPrimary={khan === 'tien' || !!gioDau}
+                    />
+                  </View>
+                </>
+              );
+            }}
+          </Tang>
+        )}
+
+        {khan && (
+          <View style={{ flex: 5 }}>
+            <KhanPanel doc={doc} onClose={() => moKhan(null)} />
+          </View>
+        )}
+      </View>
+      <ThemAnhModal open={modal !== null} init={modal === 'sua' ? selAnh : undefined} onClose={() => setModal(null)} />
+    </Screen>
+  );
+}

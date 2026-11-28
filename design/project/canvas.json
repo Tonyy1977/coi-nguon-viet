@@ -1,0 +1,119 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-18T20:00:00Z"
+  },
+  "title": "Chùa App: giao diện phòng tụng kinh",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Onboarding.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "1. Chọn hình đại diện",
+      "is_interactive": true
+    },
+    "Chon-chua.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "2. Chọn chùa",
+      "is_interactive": true
+    },
+    "Thong-bao.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "3. Bật thông báo",
+      "is_interactive": true
+    },
+    "Home.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "4. Trang chủ"
+    },
+    "Temple.dc.html": {
+      "x": 1880,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "5. Trang chùa"
+    },
+    "Main.dc.html": {
+      "x": 2350,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "6. Phòng tụng kinh (buổi tối)"
+    },
+    "Kinh.dc.html": {
+      "x": 2820,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "7. Mở kinh để lật theo"
+    },
+    "Palette.dc.html": {
+      "x": 0,
+      "y": 964,
+      "w": 1100,
+      "h": 640,
+      "title": "Bảng màu và nhân vật"
+    },
+    "Ngay-gio.dc.html": {
+      "x": 3290,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "8. Lịch: Ngày giỗ"
+    },
+    "Them-gio.dc.html": {
+      "x": 3760,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "9. Thêm ngày giỗ",
+      "is_interactive": true
+    },
+    "Tang.dc.html": {
+      "x": 4230,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "title": "10. Chọn khu vực và ngồi cùng người quen",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Onboarding.dc.html",
+    "Chon-chua.dc.html",
+    "Thong-bao.dc.html",
+    "Home.dc.html",
+    "Temple.dc.html",
+    "Main.dc.html",
+    "Kinh.dc.html",
+    "Ngay-gio.dc.html",
+    "Them-gio.dc.html",
+    "Tang.dc.html",
+    "Palette.dc.html"
+  ],
+  "notes": {
+    "t1": {
+      "x": 0,
+      "y": -260,
+      "text": "Chùa App: các màn hình chính",
+      "kind": "title1",
+      "maxW": 4620
+    }
+  },
+  "designSystems": []
+}

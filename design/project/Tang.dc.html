@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Chọn khu vực</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Serif:wght@500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 12px 16px 20px; display: flex; flex-direction: column; background: #1C1712; color: #EFE6D2; font-family: 'Be Vietnam Pro', system-ui, sans-serif; overflow: hidden">
+
+<div style="display: flex; align-items: center; gap: 4px; margin-left: -8px">
+<button aria-label="Quay lại hội trường" style="width: 44px; height: 44px; border: none; background: transparent; color: #EFE6D2; display: flex; align-items: center; justify-content: center; cursor: pointer">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+</button>
+<div style="font-size: 14px; color: #B5A78F">Hội trường · Chùa Demo An Lạc</div>
+</div>
+
+<div style="font-family: 'Noto Serif', Georgia, serif; font-size: 26px; font-weight: 600; line-height: 1.25; margin-top: 4px">Chọn khu vực</div>
+<div style="font-size: 14px; line-height: 1.5; color: #B5A78F; margin-top: 2px">Sen nào cũng cùng nghe và thấy một buổi tụng.</div>
+
+<div style="margin-top: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="padding: 14px; border-radius: 16px; background: #241C14; border: 1px solid #3A2F23; opacity: 0.7">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<div><div style="font-size: 16px; font-weight: 600; color: #EFE6D2">Sen 1</div><div style="font-size: 13px; color: #B5A78F; margin-top: 2px">Chỗ 1 đến 30</div></div>
+<span style="padding: 4px 10px; border-radius: 999px; background: #3A2F23; color: #B5A78F; font-size: 12px; font-weight: 600">Đầy</span>
+</div>
+<div style="margin-top: 10px; height: 6px; border-radius: 3px; background: #3A2F23"><div style="width: 100%; height: 6px; border-radius: 3px; background: #7A6347"></div></div>
+<div style="font-size: 12px; color: #B5A78F; margin-top: 6px">30 / 30 chỗ</div>
+</div>
+<button aria-pressed="{{ p2 }}" onClick="{{ pick2 }}" style="width: 100%; text-align: left; padding: 14px; border-radius: 16px; background: #2A231B; color: #EFE6D2; cursor: pointer; {{ r2 }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<div><div style="font-size: 16px; font-weight: 600">Sen 2</div><div style="font-size: 13px; color: #B5A78F; margin-top: 2px">Chỗ 31 đến 60</div></div>
+<span style="padding: 4px 10px; border-radius: 999px; background: #D4A647; color: #1C1712; font-size: 12px; font-weight: 600">Còn 12 chỗ</span>
+</div>
+<div style="margin-top: 10px; height: 6px; border-radius: 3px; background: #3A2F23"><div style="width: 60%; height: 6px; border-radius: 3px; background: #D4A647"></div></div>
+<div style="font-size: 12px; color: #B5A78F; margin-top: 6px">18 / 30 chỗ</div>
+</button>
+<button aria-pressed="{{ p3 }}" onClick="{{ pick3 }}" style="width: 100%; text-align: left; padding: 14px; border-radius: 16px; background: #2A231B; color: #EFE6D2; cursor: pointer; {{ r3 }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<div><div style="font-size: 16px; font-weight: 600">Sen 3</div><div style="font-size: 13px; color: #B5A78F; margin-top: 2px">Chỗ 61 đến 90</div></div>
+<span style="padding: 4px 10px; border-radius: 999px; background: #D4A647; color: #1C1712; font-size: 12px; font-weight: 600">Còn 30 chỗ</span>
+</div>
+<div style="margin-top: 10px; height: 6px; border-radius: 3px; background: #3A2F23"><div style="width: 0%; height: 6px; border-radius: 3px; background: #D4A647"></div></div>
+<div style="font-size: 12px; color: #B5A78F; margin-top: 6px">0 / 30 chỗ</div>
+</button>
+</div>
+
+<div style="margin-top: 20px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: #B5A78F">NGỒI CÙNG NGƯỜI QUEN</div>
+<div style="margin-top: 8px; padding: 14px; border-radius: 16px; background: #241C14; border: 1px solid #3A2F23">
+<div style="font-size: 14px; line-height: 1.5; color: #EFE6D2">Gửi link cho người thân hoặc bạn đạo. Họ vào bằng link thì app xếp hai bạn ngồi cạnh nhau nếu còn chỗ.</div>
+<button style="margin-top: 12px; width: 100%; min-height: 48px; border: 1px solid #D4A647; border-radius: 12px; background: transparent; color: #D4A647; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; cursor: pointer">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>Gửi link mời
+</button>
+<div style="margin-top: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #2A231B">
+<div style="flex: 1; min-width: 0"><div style="font-size: 15px; font-weight: 600">Minh Tâm</div><div style="font-size: 12px; color: #B5A78F; margin-top: 2px">Đang ở Sen 2</div></div>
+<button style="min-height: 44px; padding: 0 14px; border: none; border-radius: 12px; background: #D4A647; color: #1C1712; font-size: 14px; font-weight: 600; cursor: pointer">Ngồi cạnh</button>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #2A231B">
+<div style="flex: 1; min-width: 0"><div style="font-size: 15px; font-weight: 600">Chị Lan</div><div style="font-size: 12px; color: #B5A78F; margin-top: 2px">Đã nhận link, chưa vào phòng</div></div>
+</div>
+</div>
+</div>
+<div style="margin-top: 8px; font-size: 12px; line-height: 1.5; color: #B5A78F">Chỉ người nhận link của bạn mới thấy bạn đang ngồi ở đâu. Không ai tìm được bạn bằng tên.</div>
+
+<button style="margin-top: auto; width: 100%; min-height: 54px; border: none; border-radius: 14px; background: #D4A647; color: #1C1712; font-size: 16px; font-weight: 600; cursor: pointer">{{ goLabel }}</button>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const st = this.state || {};
+const f = st.f === 3 ? 3 : 2;
+const on = 'border: 2px solid #D4A647';
+const off = 'border: 2px solid transparent';
+return {
+p2: f === 2, p3: f === 3,
+r2: f === 2 ? on : off, r3: f === 3 ? on : off,
+pick2: () => this.setState({ f: 2 }),
+pick3: () => this.setState({ f: 3 }),
+goLabel: f === 2 ? 'Vào Sen 2' : 'Vào Sen 3'
+};
+}
+}
+</script>
+</body>
+</html>

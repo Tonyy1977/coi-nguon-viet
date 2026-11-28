@@ -1,0 +1,33 @@
+# Cội Nguồn Việt (bản web) cho nginx. Đổi server_name và root cho đúng máy của bạn.
+server {
+    listen 80;
+    server_name demo.example.com;               # subdomain riêng (app tính đường dẫn từ gốc /)
+    root /var/www/coi-nguon-viet/web-host/web;   # thư mục web-host/web của kho
+    index index.html;
+
+    gzip on;
+    gzip_types application/javascript application/json text/css;
+
+    # app một trang: đường dẫn không có file (vd. /phong-tung) thì trả index.html
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header X-Robots-Tag "noindex, nofollow";   # bản thử: không cho lập chỉ mục
+        # (tuỳ chọn) đặt mật khẩu:
+        # auth_basic "Coi Nguon Viet";
+        # auth_basic_user_file /etc/nginx/.htpasswd;
+    }
+
+    # index.html luôn hỏi lại máy chủ: cập nhật xong tải lại trang là thấy bản mới
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+        add_header X-Robots-Tag "noindex, nofollow";
+    }
+
+    # file JS và ảnh có mã băm trong tên: lưu đệm lâu được
+    location ~* \.(?:js|png|jpg|webp|ttf|woff2)$ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+}
+# HTTPS (nên có: nút chia sẻ, giữ màn hình sáng, chọn ảnh trên trình duyệt cần https):
+#   sudo certbot --nginx -d demo.example.com

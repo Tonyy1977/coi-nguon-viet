@@ -1,0 +1,138 @@
+import { router } from 'expo-router';
+import { Alert, ScrollView, Switch, Text, View } from 'react-native';
+import { Avatar } from '@/components/Avatar';
+import { Body, Btn, Card, H1, Screen } from '@/components/ui';
+import { TEMPLES } from '@/lib/mock';
+import { NotifPrefs, useStore } from '@/lib/store';
+import { XUNG_HO, light } from '@/lib/theme';
+
+const ROWS: { key: keyof NotifPrefs; title: string }[] = [
+  { key: 'mung1Ram', title: 'Mùng 1 và Rằm' },
+  { key: 'ngayVia', title: 'Ngày vía và lễ lớn' },
+  { key: 'tungToi', title: 'Tụng kinh buổi tối' },
+  { key: 'chua', title: 'Thông báo từ chùa tôi theo dõi' },
+];
+
+export default function Toi() {
+  const { state, patch, toggleMute, reset, displayName } = useStore();
+  const p = state.profile;
+  const followed = TEMPLES.filter((t) => state.follows.includes(t.id));
+
+  function confirmDelete() {
+    Alert.alert(
+      'Xóa tài khoản và dữ liệu?',
+      'Hình đại diện, chùa theo dõi và ngày giỗ trên máy này sẽ bị xóa. Không thể khôi phục.',
+      [
+        { text: 'Không xóa', style: 'cancel' },
+        {
+          text: 'Xóa hết',
+          style: 'destructive',
+          onPress: () => {
+            reset();
+            router.replace('/onboarding');
+          },
+        },
+      ],
+    );
+  }
+
+  return (
+    <Screen tab>
+      <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>
+        <H1>Tôi</H1>
+        <Card style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: 36,
+              backgroundColor: light.circle,
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              overflow: 'hidden',
+            }}
+          >
+            {p.xungHo && <Avatar xungHo={p.xungHo} size={58} />}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 18, fontWeight: '600', color: light.ink }}>{displayName}</Text>
+            <Body>{XUNG_HO.find((x) => x.key === p.xungHo)?.label ?? ''}</Body>
+          </View>
+          <Btn
+            title="Đổi"
+            variant="outline"
+            bg={light.fieldBorder}
+            fg={light.ink}
+            style={{ minHeight: 44 }}
+            onPress={() => router.push('/onboarding')}
+          />
+        </Card>
+
+        <Text style={{ marginTop: 20, fontSize: 12, fontWeight: '600', letterSpacing: 0.5, color: light.soft }}>
+          THÔNG BÁO
+        </Text>
+        {ROWS.map((r) => (
+          <View
+            key={r.key}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingVertical: 10,
+              borderBottomWidth: 1,
+              borderBottomColor: light.hairline,
+            }}
+          >
+            <Text style={{ flex: 1, fontSize: 15, color: light.ink }}>{r.title}</Text>
+            <Switch
+              accessibilityLabel={r.title}
+              value={state.notif[r.key]}
+              onValueChange={(v) => patch({ notif: { ...state.notif, [r.key]: v } })}
+              trackColor={{ true: light.accent, false: '#CDBF9F' }}
+              thumbColor="#FFFDF7"
+            />
+          </View>
+        ))}
+
+        {followed.length > 0 && (
+          <>
+            <Text style={{ marginTop: 20, fontSize: 12, fontWeight: '600', letterSpacing: 0.5, color: light.soft }}>
+              CHUÔNG THÔNG BÁO TỪNG CHÙA
+            </Text>
+            {followed.map((t) => (
+              <View
+                key={t.id}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  paddingVertical: 10,
+                  borderBottomWidth: 1,
+                  borderBottomColor: light.hairline,
+                }}
+              >
+                <Text style={{ flex: 1, fontSize: 15, color: light.ink }}>{t.name}</Text>
+                <Switch
+                  accessibilityLabel={`Chuông ${t.name}`}
+                  value={!state.muted.includes(t.id)}
+                  onValueChange={() => toggleMute(t.id)}
+                  trackColor={{ true: light.accent, false: '#CDBF9F' }}
+                  thumbColor="#FFFDF7"
+                />
+              </View>
+            ))}
+          </>
+        )}
+
+        <Btn
+          title="Xóa tài khoản và dữ liệu"
+          variant="ghost"
+          fg={light.danger}
+          style={{ marginTop: 24 }}
+          onPress={confirmDelete}
+        />
+        <Text style={{ marginTop: 4, fontSize: 11, color: light.soft, textAlign: 'center' }}>
+          Bản thử với dữ liệu mẫu. Dữ liệu chỉ lưu trên máy này.
+        </Text>
+      </ScrollView>
+    </Screen>
+  );
+}

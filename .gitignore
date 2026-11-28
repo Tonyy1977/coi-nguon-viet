@@ -1,0 +1,11 @@
+node_modules/
+node_modules
+.expo/
+dist/
+*.log
+.env
+.env.*
+!.env.example
+
+# bản web dựng sẵn có ảnh của thư viện (đường dẫn chứa "node_modules"): vẫn phải đưa lên
+!web-host/**/node_modules/
