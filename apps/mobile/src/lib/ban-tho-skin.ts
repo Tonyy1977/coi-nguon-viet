@@ -118,9 +118,10 @@ export const BOTTOM = {
  * - phat: ảnh Khoa thiết kế (28/11/2026; hai bình sứ cắm sen, hai đèn hoa sen trên chân đồng, hai chén trà, bát hương sứ
  *   xanh vẽ hoa sen), 1536x1024 cắt từ trên ngọn sen tới hết gờ mặt bàn như dải Công giáo, quầng đèn vẽ sẵn bị vỡ ô nên làm mịn
  *   lại (~/looks/phat_asset.py). Dải cao hơn dải chuẩn một chút (470/1280); ảnh thờ vẫn giữ cỡ chuẩn.
- * - khong: ảnh Khoa thiết kế (bản 2, 28/11/2026; án thư hai đầu cuộn, hai đèn lồng đỏ cột rồng ở hai đầu bàn, bình sứ rồng
- *   cắm cúc vàng, ly trắng, lan vàng, hai chén có nắp, bát hương sứ rồng, mâm ngũ quả sứ). Cắt tới hết gờ mặt bàn, bỏ diềm chạm
- *   và chân bàn như các dải khác (~/looks/khong_asset.py). Bó hoa cao nên dải cao hơn dải chuẩn (577/1280); ảnh thờ vẫn giữ cỡ chuẩn.
+ * - khong: ảnh Khoa thiết kế (bản 3, 29/11/2026; án thư, hai đèn lồng đỏ cột rồng ở hai đầu bàn, bình sứ hoa lam cắm cúc
+ *   vàng, ly trắng, lan vàng, hai chén có nắp, bát hương sứ rồng cỡ như các bàn khác, mâm ngũ quả sứ). Cắt tới hết gờ mặt bàn,
+ *   bỏ diềm chạm và chân bàn như các dải khác (~/looks/khong_asset.py). Bó hoa cao nên dải cao hơn dải chuẩn (582/1280);
+ *   ảnh thờ vẫn giữ cỡ chuẩn.
  * - cong: ảnh Khoa thiết kế (ly trắng trong bình sứ xanh, hai nến trên chân đồng, bát sứ có thánh giá), 1536x1024 cắt từ trên
  *   ngọn hoa tới hết gờ mặt bàn, bỏ thân tủ (~/looks/cong_asset.py); thắp cả nến và hương. Hoa cao nên dải cao hơn (528/1280).
  *   Hai cây nến đã bỏ khỏi dải (sau nến là nền trong suốt), app vẽ từ ảnh `nen_tien_*.webp` và cho cháy ngắn dần.
@@ -155,11 +156,10 @@ export const BOTTOM_SKIN: Record<TonGiao, BottomSkin> = {
   },
   khong: {
     strip: require('../../assets/ban-tho/ban_tien_khong.webp'),
-    ratio: 577 / 1280,
-    shelfY: 0.7662,
-    // bát hương to hơn ở các dải khác: nén hương giữ tỉ lệ với bát như các bàn kia (dài ~0.9 chiều cao bát)
-    censer: { x: 0.4893, y: 0.605, len: 0.125, spread: 0.026 },
-    lamps: [{ x: 0.0851, y: 0.5994 }, { x: 0.9312, y: 0.6 }],
+    ratio: 582 / 1280,
+    shelfY: 0.7608,
+    censer: { x: 0.487, y: 0.6183, len: 170 / 1536, spread: 34 / 1536 },
+    lamps: [{ x: 0.0848, y: 0.5936 }, { x: 0.9318, y: 0.5942 }],
     lampR: 0.031,
     lampStyle: 'long-do',
   },

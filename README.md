@@ -122,7 +122,7 @@ không có sẵn); file migration thật không bị đổi.
   | Tôn giáo | Ảnh dải | Đồ thờ | Nút thắp |
   |---|---|---|---|
   | Phật giáo | `ban_tien.webp` (Khoa thiết kế) | 2 bình sứ xanh cắm sen, 2 đèn hoa sen trên chân đồng (app thêm quầng ấm), 2 chén trà, bát hương sứ xanh hoa sen (app cắm 3 nén hương) | Thắp hương |
-  | Không | `ban_tien_khong.webp` (Khoa thiết kế) | án thư hai đầu cuộn, 2 đèn lồng đỏ cột rồng ở hai đầu bàn (app vẽ quầng sáng), bình sứ rồng cắm cúc vàng, ly trắng, lan vàng, 2 chén có nắp, bát hương sứ rồng (app cắm 3 nén hương), mâm ngũ quả sứ | Thắp hương |
+  | Không | `ban_tien_khong.webp` (Khoa thiết kế) | án thư, 2 đèn lồng đỏ cột rồng ở hai đầu bàn (app vẽ quầng sáng), bình sứ hoa lam cắm cúc vàng, ly trắng, lan vàng, 2 chén có nắp, bát hương sứ rồng (app cắm 3 nén hương), mâm ngũ quả sứ | Thắp hương |
   | Công giáo | `ban_tien_cong.webp` (Khoa thiết kế) | 2 bình sứ xanh cắm ly trắng, 2 nến trên chân đồng (app vẽ nến, cháy ngắn dần), bát sứ có thánh giá (app cắm 3 nén hương) | Thắp nến, Thắp hương (hai nút riêng; nến 7 phút, hương 3 phút) |
 
 - Công giáo thắp cả nến và hương ở bàn gia tiên: hướng dẫn của HĐGM Việt Nam cho phép bàn thờ tổ tiên có nến, hương, hoa,
@@ -134,12 +134,12 @@ không có sẵn); file migration thật không bị đổi.
   trên ngọn sen tới hết gờ mặt bàn, bỏ thân tủ (`~/looks/phat_asset.py`), nên cao hơn dải chuẩn một chút: 470/1280; ảnh thờ vẫn giữ
   cỡ chuẩn. Quầng sáng vẽ sẵn quanh hai đèn sen bị vỡ ô vuông (thấy rõ trên nền gỗ tối) nên được làm mịn lại, đồ vật giữ nguyên;
   app thêm quầng ấm thở chậm phía sau dải (không còn tia sáng xoay như dải cũ).
-- Dải Không là ảnh Khoa thiết kế (bản 2, 28/11/2026; 1774 × 887 nền trong suốt). Bàn có diềm chạm hoa văn và chân bên dưới mặt
-  bàn: cắt tới hết gờ mặt bàn (hàng 800), bỏ diềm và chân như các dải khác, rồi thu về bề ngang 1280 (`~/looks/khong_asset.py`).
-  Bó hoa cao nên dải cao hơn dải chuẩn (577/1280); ảnh thờ vẫn giữ cỡ chuẩn. Bát hương to hơn ở các dải khác nên nén hương giữ
-  tỉ lệ với bát (dài 0.125 bề ngang dải, ~0.9 chiều cao bát, như các bàn kia).
-- Cỡ đồ thờ so với bề ngang ảnh (để thiết kế dải mới cho cân): bát hương rộng 14.8% (Phật) / 18.0% (Công giáo) / 19.1% (Không),
-  cao 12.4% / 12.6% / 14.1%; thân bình hoa rộng 8.1% / 10.0% / 8.1%, cao 13.2% / 16.7% / 18.9%; bình + hoa cao 30.6% / 35.4% / 38.2%.
+- Dải Không là ảnh Khoa thiết kế (bản 3, 29/11/2026; 1774 × 887 nền trong suốt, bát hương đã thu nhỏ cho cân với các bàn khác).
+  Bàn có diềm chạm hoa văn và chân bên dưới mặt bàn: cắt tới hết gờ mặt bàn (gồm bậc mỏng dưới gờ), bỏ diềm và chân như các dải
+  khác, rồi thu về bề ngang 1280 (`~/looks/khong_asset.py`). Bó hoa cao nên dải cao hơn dải chuẩn (582/1280); ảnh thờ vẫn giữ cỡ
+  chuẩn. Nén hương dài như các bàn kia.
+- Cỡ đồ thờ so với bề ngang ảnh (để thiết kế dải mới cho cân): bát hương rộng 14.8% (Phật) / 18.0% (Công giáo) / 17.0% (Không),
+  cao 12.4% / 12.6% / 12.8%; thân bình hoa rộng 8.1% / 10.0% / 8.3%, cao 13.2% / 16.7% / 18.9%; bình + hoa cao 30.6% / 35.4% / 38.4%.
 - Khung mẫu để thiết kế (thư mục `design/`):
   - `mau-day-ban-gia-tien.png`: dải bàn gia tiên, PNG nền trong suốt 2560 x 854 (hoặc 1280 x 427). Toạ độ theo khổ 1280 x 427:
     vùng ảnh thờ x 280..1000, y 0..190 để trống; mặt bàn y 330..405, chân ảnh thờ y = 338, chân đồ vật y = 362;
