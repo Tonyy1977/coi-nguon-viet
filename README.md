@@ -122,7 +122,7 @@ không có sẵn); file migration thật không bị đổi.
   | Tôn giáo | Ảnh dải | Đồ thờ | Nút thắp |
   |---|---|---|---|
   | Phật giáo | `ban_tien.webp` (Khoa thiết kế) | 2 bình sứ xanh cắm sen, 2 đèn hoa sen trên chân đồng (app thêm quầng ấm), 2 chén trà, bát hương sứ xanh hoa sen (app cắm 3 nén hương) | Thắp hương |
-  | Không | `ban_tien_khong.webp` | đồ sứ như Ngũ tự: bình hoa, 2 đèn lồng đỏ (app vẽ quầng sáng), 2 chén, bát hương sứ, mâm quả | Thắp hương |
+  | Không | `ban_tien_khong.webp` (Khoa thiết kế) | bình sứ vẽ rồng cắm cúc vàng và ly trắng, 2 đèn lồng đỏ trên chân đồng (app vẽ quầng sáng), bát hương sứ vẽ rồng (app cắm 3 nén hương), 2 chén trà, mâm ngũ quả sứ | Thắp hương |
   | Công giáo | `ban_tien_cong.webp` (Khoa thiết kế) | 2 bình sứ xanh cắm ly trắng, 2 nến trên chân đồng (app vẽ nến, cháy ngắn dần), bát sứ có thánh giá (app cắm 3 nén hương) | Thắp nến, Thắp hương (hai nút riêng; nến 7 phút, hương 3 phút) |
 
 - Công giáo thắp cả nến và hương ở bàn gia tiên: hướng dẫn của HĐGM Việt Nam cho phép bàn thờ tổ tiên có nến, hương, hoa,
@@ -134,7 +134,10 @@ không có sẵn); file migration thật không bị đổi.
   trên ngọn sen tới hết gờ mặt bàn, bỏ thân tủ (`~/looks/phat_asset.py`), nên cao hơn dải chuẩn một chút: 470/1280; ảnh thờ vẫn giữ
   cỡ chuẩn. Quầng sáng vẽ sẵn quanh hai đèn sen bị vỡ ô vuông (thấy rõ trên nền gỗ tối) nên được làm mịn lại, đồ vật giữ nguyên;
   app thêm quầng ấm thở chậm phía sau dải (không còn tia sáng xoay như dải cũ).
-- **Dải Không hiện là bản TẠM** ghép từ đồ trong ảnh Ngũ tự (`~/looks/gia_tien_strips.py`), chờ Khoa thiết kế.
+- Dải Không là ảnh Khoa thiết kế (28/11/2026; 1774 × 887 nền trong suốt, thay bản tạm ghép từ ảnh Ngũ tự). Ảnh đã cắt sẵn tới
+  hết gờ mặt bàn nên chỉ cắt mép trên (trên ngọn hoa 10px) rồi thu về bề ngang 1280 (`~/looks/khong_asset.py`). Bình hoa và mâm
+  quả cao nên đây là dải cao nhất (626/1280); ảnh thờ vẫn giữ cỡ chuẩn: có 3 ảnh thì hoa và mâm quả che phần thân, tên của hai ảnh
+  ngoài cùng, mặt vẫn rõ. Bát hương to hơn ở các dải khác nên nén hương dài hơn (0.14 bề ngang dải).
 - Khung mẫu để thiết kế (thư mục `design/`):
   - `mau-day-ban-gia-tien.png`: dải bàn gia tiên, PNG nền trong suốt 2560 x 854 (hoặc 1280 x 427). Toạ độ theo khổ 1280 x 427:
     vùng ảnh thờ x 280..1000, y 0..190 để trống; mặt bàn y 330..405, chân ảnh thờ y = 338, chân đồ vật y = 362;

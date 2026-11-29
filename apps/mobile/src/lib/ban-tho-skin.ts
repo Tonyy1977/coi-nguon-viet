@@ -118,11 +118,12 @@ export const BOTTOM = {
  * - phat: ảnh Khoa thiết kế (28/11/2026; hai bình sứ cắm sen, hai đèn hoa sen trên chân đồng, hai chén trà, bát hương sứ
  *   xanh vẽ hoa sen), 1536x1024 cắt từ trên ngọn sen tới hết gờ mặt bàn như dải Công giáo, quầng đèn vẽ sẵn bị vỡ ô nên làm mịn
  *   lại (~/looks/phat_asset.py). Dải cao hơn dải chuẩn một chút (470/1280); ảnh thờ vẫn giữ cỡ chuẩn.
- * - khong: đồ sứ như bàn thờ Ngũ tự (bình hoa, đèn lồng đỏ, bát hương sứ, chén, mâm quả)
+ * - khong: ảnh Khoa thiết kế (28/11/2026; bình sứ vẽ rồng cắm cúc vàng và ly trắng, hai đèn lồng đỏ trên chân đồng, bát hương
+ *   sứ vẽ rồng, hai chén trà, mâm ngũ quả sứ), ảnh đã cắt sẵn tới hết gờ mặt bàn (~/looks/khong_asset.py). Bình hoa và mâm quả
+ *   cao nên dải cao hơn dải chuẩn (626/1280); ảnh thờ vẫn giữ cỡ chuẩn.
  * - cong: ảnh Khoa thiết kế (ly trắng trong bình sứ xanh, hai nến trên chân đồng, bát sứ có thánh giá), 1536x1024 cắt từ trên
  *   ngọn hoa tới hết gờ mặt bàn, bỏ thân tủ (~/looks/cong_asset.py); thắp cả nến và hương. Hoa cao nên dải cao hơn (528/1280).
  *   Hai cây nến đã bỏ khỏi dải (sau nến là nền trong suốt), app vẽ từ ảnh `nen_tien_*.webp` và cho cháy ngắn dần.
- * Dải khong hiện là bản TẠM dựng từ ảnh Ngũ tự (~/looks/gia_tien_strips.py), chờ Khoa thiết kế.
  * Khung mẫu để thiết kế: design/mau-day-ban-gia-tien.png (xem README).
  */
 export interface BottomSkin {
@@ -142,8 +143,6 @@ export interface BottomSkin {
   lampStyle: 'sen' | 'long-do' | 'none';
 }
 
-const BAT_HUONG_SU = { x: 640 / 1280, y: 223 / 427, len: 140 / 1280, spread: 28 / 1280 };
-
 export const BOTTOM_SKIN: Record<TonGiao, BottomSkin> = {
   phat: {
     strip: require('../../assets/ban-tho/ban_tien.webp'),
@@ -156,10 +155,12 @@ export const BOTTOM_SKIN: Record<TonGiao, BottomSkin> = {
   },
   khong: {
     strip: require('../../assets/ban-tho/ban_tien_khong.webp'),
-    shelfY: 338 / 427,
-    censer: BAT_HUONG_SU,
-    lamps: [{ x: 340 / 1280, y: 268 / 427 }, { x: 940 / 1280, y: 268 / 427 }],
-    lampR: 42 / 1280,
+    ratio: 626 / 1280,
+    shelfY: 0.7993,
+    // bát hương to hơn các dải khác (so với bề ngang) nên nén hương dài hơn, cách nhau rộng hơn cho cân
+    censer: { x: 0.4949, y: 0.5709, len: 0.14, spread: 0.028 },
+    lamps: [{ x: 0.3538, y: 0.5597 }, { x: 0.6342, y: 0.5602 }],
+    lampR: 0.0365,
     lampStyle: 'long-do',
   },
   cong: {
