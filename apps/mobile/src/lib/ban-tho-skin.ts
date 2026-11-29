@@ -118,9 +118,9 @@ export const BOTTOM = {
  * - phat: ảnh Khoa thiết kế (28/11/2026; hai bình sứ cắm sen, hai đèn hoa sen trên chân đồng, hai chén trà, bát hương sứ
  *   xanh vẽ hoa sen), 1536x1024 cắt từ trên ngọn sen tới hết gờ mặt bàn như dải Công giáo, quầng đèn vẽ sẵn bị vỡ ô nên làm mịn
  *   lại (~/looks/phat_asset.py). Dải cao hơn dải chuẩn một chút (470/1280); ảnh thờ vẫn giữ cỡ chuẩn.
- * - khong: ảnh Khoa thiết kế (28/11/2026; bình sứ vẽ rồng cắm cúc vàng và ly trắng, hai đèn lồng đỏ trên chân đồng, bát hương
- *   sứ vẽ rồng, hai chén trà, mâm ngũ quả sứ), ảnh đã cắt sẵn tới hết gờ mặt bàn (~/looks/khong_asset.py). Bình hoa và mâm quả
- *   cao nên dải cao hơn dải chuẩn (626/1280); ảnh thờ vẫn giữ cỡ chuẩn.
+ * - khong: ảnh Khoa thiết kế (bản 2, 28/11/2026; án thư hai đầu cuộn, hai đèn lồng đỏ cột rồng ở hai đầu bàn, bình sứ rồng
+ *   cắm cúc vàng, ly trắng, lan vàng, hai chén có nắp, bát hương sứ rồng, mâm ngũ quả sứ). Cắt tới hết gờ mặt bàn, bỏ diềm chạm
+ *   và chân bàn như các dải khác (~/looks/khong_asset.py). Bó hoa cao nên dải cao hơn dải chuẩn (577/1280); ảnh thờ vẫn giữ cỡ chuẩn.
  * - cong: ảnh Khoa thiết kế (ly trắng trong bình sứ xanh, hai nến trên chân đồng, bát sứ có thánh giá), 1536x1024 cắt từ trên
  *   ngọn hoa tới hết gờ mặt bàn, bỏ thân tủ (~/looks/cong_asset.py); thắp cả nến và hương. Hoa cao nên dải cao hơn (528/1280).
  *   Hai cây nến đã bỏ khỏi dải (sau nến là nền trong suốt), app vẽ từ ảnh `nen_tien_*.webp` và cho cháy ngắn dần.
@@ -155,12 +155,12 @@ export const BOTTOM_SKIN: Record<TonGiao, BottomSkin> = {
   },
   khong: {
     strip: require('../../assets/ban-tho/ban_tien_khong.webp'),
-    ratio: 626 / 1280,
-    shelfY: 0.7993,
-    // bát hương to hơn các dải khác (so với bề ngang) nên nén hương dài hơn, cách nhau rộng hơn cho cân
-    censer: { x: 0.4949, y: 0.5709, len: 0.14, spread: 0.028 },
-    lamps: [{ x: 0.3538, y: 0.5597 }, { x: 0.6342, y: 0.5602 }],
-    lampR: 0.0365,
+    ratio: 577 / 1280,
+    shelfY: 0.7662,
+    // bát hương to hơn ở các dải khác: nén hương giữ tỉ lệ với bát như các bàn kia (dài ~0.9 chiều cao bát)
+    censer: { x: 0.4893, y: 0.605, len: 0.125, spread: 0.026 },
+    lamps: [{ x: 0.0851, y: 0.5994 }, { x: 0.9312, y: 0.6 }],
+    lampR: 0.031,
     lampStyle: 'long-do',
   },
   cong: {
