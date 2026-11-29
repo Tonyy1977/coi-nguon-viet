@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Alert, ScrollView, Switch, Text, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
+import { CaiAppDong } from '@/components/CaiApp';
 import { Body, Btn, Card, H1, Screen } from '@/components/ui';
 import { TEMPLES } from '@/lib/mock';
 import { ghiChuNhac, xoaHetNhac } from '@/lib/notify';
@@ -127,6 +128,9 @@ export default function Toi() {
             ))}
           </>
         )}
+
+        {/* bản web: thêm vào màn hình chính (app điện thoại không hiện) */}
+        <CaiAppDong />
 
         <Btn
           title="Xóa tài khoản và dữ liệu"

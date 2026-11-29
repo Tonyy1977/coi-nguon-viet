@@ -16,6 +16,20 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Cội Nguồn Việt" />
+    <script>
+      // Cài như app (Chrome, Edge, Samsung Internet): trình duyệt đưa hộp cài trước khi app chạy, nên giữ lại ở đây để nút
+      // "Cài app" (src/components/CaiApp.web.tsx) bật đúng hộp đó; không để Chrome tự hiện thanh cài nhỏ của nó.
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__cnvCaiApp = e;
+        window.dispatchEvent(new Event('cnv-cai-app'));
+      });
+      window.addEventListener('appinstalled', function () {
+        window.__cnvCaiApp = null;
+        window.__cnvDaCai = true;
+        window.dispatchEvent(new Event('cnv-cai-app'));
+      });
+    </script>
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       /* These styles make the body full-height */

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { ReactNode, useRef } from 'react';
 import { Animated, Image, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CaiAppNoi } from '@/components/CaiApp';
 import { HOME_IMG } from '@/components/home/art';
 import { ThongBaoRow, coiCard } from '@/components/home/parts';
 import { Icon } from '@/components/Icon';
@@ -268,6 +269,9 @@ export default function Home() {
         pointerEvents="none"
         style={{ position: 'absolute', left: 0, right: 0, top: 0, height: insets.top, backgroundColor: light.bg, opacity: backdrop }}
       />
+
+      {/* bản web: mời thêm vào màn hình chính (app điện thoại không hiện) */}
+      <CaiAppNoi />
     </View>
   );
 }

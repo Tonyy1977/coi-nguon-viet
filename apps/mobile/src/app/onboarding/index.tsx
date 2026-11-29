@@ -2,6 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
+import { CaiAppThe } from '@/components/CaiApp';
 import { StepHeader } from '@/components/Steps';
 import { Body, Btn, H1, Screen } from '@/components/ui';
 import { anhDaiDien } from '@/lib/anhDaiDien';
@@ -35,6 +36,8 @@ export default function Step1() {
         keyboardDismissMode="on-drag"
       >
         <StepHeader step={1} />
+        {/* bản web: mời thêm vào màn hình chính trước khi bắt đầu (app điện thoại không hiện) */}
+        <CaiAppThe />
         <View style={{ marginTop: 12 }}>
           <H1>Bạn xưng hô thế nào?</H1>
           <Body>Bắt buộc chọn 1. Bạn sẽ là nhân vật này trong Phật đường khi cùng tụng kinh.</Body>

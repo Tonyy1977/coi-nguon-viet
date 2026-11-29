@@ -75,6 +75,14 @@ Dữ liệu nằm ở `nhac/data/` (không đưa lên GitHub):
 
 ## 3. Dặn người xem
 
+Trang tự chỉ cách (nút **Cài như app**): thẻ ở bước đầu, thanh nổi cuối trang chủ (bấm ✕ ẩn 3 ngày), dòng **Thêm vào màn hình
+chính** trong mục Tôi. Android (Chrome, Edge, Samsung Internet) bấm **Cài app** là hiện đúng hộp cài; iPhone bấm **Xem cách**
+có hướng dẫn kèm hình nút Chia sẻ; mở link trong Zalo / Messenger / Facebook thì trang nhắc mở bằng Safari / Chrome (Android có nút
+mở thẳng Chrome), kèm nút chép link. Đã mở từ icon ngoài màn hình chính thì không hiện nữa. Trang phải chạy **https**: http thường
+thì Chrome không cho cài (`not-from-secure-origin`) và tắt luôn phần nhận nhắc.
+
+Cách làm bằng tay, để dặn thêm nếu cần.
+
 **iPhone** (iOS 16.4 trở lên mới nhận được thông báo):
 
 1. Mở link bằng **Safari** → nút Chia sẻ → **Thêm vào Màn hình chính**.

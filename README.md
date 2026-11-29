@@ -255,6 +255,13 @@ không có sẵn); file migration thật không bị đổi.
 - Thêm vào màn hình chính thì mở như app: `public/index.html` (trang mẫu: mở toàn màn hình cả trên iPhone đời cũ, màu thanh
   trạng thái, `viewport-fit=cover` để app tự chừa chỗ tai thỏ / thanh home như trên điện thoại), `public/manifest.json` (tên,
   mở toàn màn hình, màu nền), icon trong `public/`.
+- Nút **Cài như app** (`src/components/CaiApp.web.tsx`, bản điện thoại `CaiApp.tsx` không hiện gì): thẻ ở bước đầu (iPhone nên
+  thêm trước rồi mới bắt đầu vì app ngoài màn hình chính giữ dữ liệu riêng với Safari), thanh nổi cuối trang chủ (✕ ẩn 3 ngày),
+  dòng trong mục Tôi. Android (Chrome, Edge, Samsung Internet): bấm là bật hộp cài của trình duyệt (`public/index.html` giữ sẵn
+  sự kiện `beforeinstallprompt` vì nó tới trước khi app chạy). iPhone: hướng dẫn có hình nút Chia sẻ / Thêm vào MH chính. Mở trong
+  Zalo, Messenger, Facebook... (các app này không cho thêm vào màn hình chính): hướng dẫn mở bằng Safari / Chrome, Android có nút
+  mở thẳng Chrome, kèm nút chép link. Đã mở từ màn hình chính hoặc trên máy tính thì không hiện. Xét máy và trình duyệt ở
+  `src/lib/caiAppXet.ts` (hàm thuần, có bài thử `test/cai-app.test.ts`).
 - Link mời ở bản web là địa chỉ trang web đang mở (người nhận bấm là vào thẳng Phật đường); máy không có khung chia sẻ thì
   chép link và báo "Đã chép link mời".
 - Mở thẳng một màn thì trang chủ vẫn nằm dưới (`unstable_settings.anchor = '(tabs)'` trong `src/app/_layout.tsx`): nút quay

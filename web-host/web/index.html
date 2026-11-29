@@ -16,6 +16,20 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Cội Nguồn Việt" />
+    <script>
+      // Cài như app (Chrome, Edge, Samsung Internet): trình duyệt đưa hộp cài trước khi app chạy, nên giữ lại ở đây để nút
+      // "Cài app" (src/components/CaiApp.web.tsx) bật đúng hộp đó; không để Chrome tự hiện thanh cài nhỏ của nó.
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__cnvCaiApp = e;
+        window.dispatchEvent(new Event('cnv-cai-app'));
+      });
+      window.addEventListener('appinstalled', function () {
+        window.__cnvCaiApp = null;
+        window.__cnvDaCai = true;
+        window.dispatchEvent(new Event('cnv-cai-app'));
+      });
+    </script>
     <!-- The `react-native-web` recommended style reset: https://necolas.github.io/react-native-web/docs/setup/#root-element -->
     <style id="expo-reset">
       /* These styles make the body full-height */
@@ -50,6 +64,6 @@
         });
       }
     </script>
-  <script src="/_expo/static/js/web/__expo-metro-runtime-8c088df87a31e4e6accd81c554ec290d.js" defer></script><script src="/_expo/static/js/web/__common-ea2b69e11f12f5d6a22482400efc5d6b.js" defer></script><script src="/_expo/static/js/web/entry-0e7af4631324ed7839e12ba4b7127e44.js" defer></script>
+  <script src="/_expo/static/js/web/__expo-metro-runtime-8c088df87a31e4e6accd81c554ec290d.js" defer></script><script src="/_expo/static/js/web/__common-693722bb0eb101427a402ce100a8a85d.js" defer></script><script src="/_expo/static/js/web/entry-f3b9318ef243788d2e0a3f438e92cd4e.js" defer></script>
 </body>
 </html>
