@@ -106,7 +106,8 @@ export const TOP_SKIN: Record<TuongId, TopSkin> = {
 
 export const TOP = { ratio: 1854 / 1254 };
 
-/** Tầng gia tiên: nền gỗ tối chung, dải bàn (PNG trong suốt 1280x427) đặt sát đáy. */
+/** Tầng gia tiên: nền gỗ tối chung, dải bàn (PNG trong suốt) đặt sát đáy. Dải chuẩn 1280x427 (cỡ ảnh thờ tính theo dải chuẩn);
+ * dải nào cao hơn thì ghi `ratio` riêng trong BOTTOM_SKIN. */
 export const BOTTOM = {
   bg: require('../../assets/ban-tho/bg_tien.webp') as number,
   ratio: 427 / 1280,
@@ -114,7 +115,9 @@ export const BOTTOM = {
 
 /**
  * Dải bàn gia tiên theo tôn giáo. Toạ độ là tỉ lệ trên dải (x / rộng, y / cao); độ dài, bán kính / rộng.
- * - phat: dải cũ (lư hương vàng, đèn hoa sen, hoa sen)
+ * - phat: ảnh Khoa thiết kế (28/11/2026; hai bình sứ cắm sen, hai đèn hoa sen trên chân đồng, hai chén trà, bát hương sứ
+ *   xanh vẽ hoa sen), 1536x1024 cắt từ trên ngọn sen tới hết gờ mặt bàn như dải Công giáo, quầng đèn vẽ sẵn bị vỡ ô nên làm mịn
+ *   lại (~/looks/phat_asset.py). Dải cao hơn dải chuẩn một chút (470/1280); ảnh thờ vẫn giữ cỡ chuẩn.
  * - khong: đồ sứ như bàn thờ Ngũ tự (bình hoa, đèn lồng đỏ, bát hương sứ, chén, mâm quả)
  * - cong: ảnh Khoa thiết kế (ly trắng trong bình sứ xanh, hai nến trên chân đồng, bát sứ có thánh giá), 1536x1024 cắt từ trên
  *   ngọn hoa tới hết gờ mặt bàn, bỏ thân tủ (~/looks/cong_asset.py); thắp cả nến và hương. Hoa cao nên dải cao hơn (528/1280).
@@ -133,7 +136,7 @@ export interface BottomSkin {
   /** nến app vẽ (cháy ngắn dần), ngọn lửa cao `flame` (tỉ lệ trên bề ngang dải) */
   nen?: Nen[];
   flame?: number;
-  /** đèn: 'sen' = đèn hoa sen (quầng hồng + tia), 'long-do' = đèn lồng đỏ (quầng mềm) */
+  /** đèn: 'sen' = đèn hoa sen (ảnh đã có quầng; app thêm quầng ấm thở chậm phía sau dải), 'long-do' = đèn lồng đỏ (quầng mềm) */
   lamps: { x: number; y: number }[];
   lampR: number;
   lampStyle: 'sen' | 'long-do' | 'none';
@@ -144,10 +147,11 @@ const BAT_HUONG_SU = { x: 640 / 1280, y: 223 / 427, len: 140 / 1280, spread: 28 
 export const BOTTOM_SKIN: Record<TonGiao, BottomSkin> = {
   phat: {
     strip: require('../../assets/ban-tho/ban_tien.webp'),
-    shelfY: 338 / 427,
-    censer: { x: 640 / 1280, y: 260 / 427, len: 160 / 1280, spread: 28 / 1280 },
-    lamps: [{ x: 340 / 1280, y: 240 / 427 }, { x: 940 / 1280, y: 240 / 427 }],
-    lampR: 55 / 1280,
+    ratio: 470 / 1280,
+    shelfY: 0.7855,
+    censer: { x: 0.5, y: 0.5337, len: 0.1107, spread: 0.0221 },
+    lamps: [{ x: 0.2712, y: 0.5724 }, { x: 0.7311, y: 0.5734 }],
+    lampR: 0.095,
     lampStyle: 'sen',
   },
   khong: {

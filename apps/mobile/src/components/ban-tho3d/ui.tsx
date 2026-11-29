@@ -21,28 +21,63 @@ export function Tang({ flex, bare, children }: { flex: number; bare?: boolean; c
   );
 }
 
-export function Btn({ title, onPress, primary, dim }: { title: string; onPress: () => void; primary?: boolean; dim?: boolean }) {
+export function Btn({
+  title,
+  onPress,
+  primary,
+  dim,
+  flex = 1,
+  size = 15,
+  nhan,
+}: {
+  title: string;
+  onPress: () => void;
+  primary?: boolean;
+  dim?: boolean;
+  flex?: number;
+  size?: number;
+  /** nhãn đọc cho trình đọc màn hình, khi chữ trên nút đã rút gọn */
+  nhan?: string;
+}) {
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={{ flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? GOLD : 'transparent', borderWidth: 1.5, borderColor: primary ? GOLD : ACCENT, opacity: dim ? 0.7 : 1 }}>
-      <Text style={{ color: primary ? '#2B1810' : ACCENT, fontSize: 15, fontWeight: '700' }}>{title}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={nhan} onPress={onPress} style={{ flex, minHeight: 44, paddingHorizontal: 3, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: primary ? GOLD : 'transparent', borderWidth: 1.5, borderColor: primary ? GOLD : ACCENT, opacity: dim ? 0.7 : 1 }}>
+      <Text numberOfLines={2} style={{ color: primary ? '#2B1810' : ACCENT, fontSize: size, fontWeight: '700', textAlign: 'center' }}>{title}</Text>
     </Pressable>
   );
 }
 
-/** Thắp gì: hương, nến, hoặc cả hai (bàn gia tiên Công giáo). */
-export type CachThapBtn = 'huong' | 'nen' | 'ca-hai';
-const NHAN_THAP: Record<CachThapBtn, { idle: string; burning: string }> = {
-  huong: { idle: 'Thắp hương', burning: 'Đang thắp hương' },
-  nen: { idle: 'Thắp nến', burning: 'Nến đang cháy' },
-  'ca-hai': { idle: 'Thắp nến, hương', burning: 'Đang thắp' },
+/** Thắp gì: hương hoặc nến. */
+export type CachThapBtn = 'huong' | 'nen';
+/** Một nút thắp. Bàn gia tiên Công giáo có hai nút (nến, hương) thắp và cháy riêng; các bàn khác một nút. */
+export interface NutThap {
+  cach: CachThapBtn;
+  onPress: () => void;
+  burning: boolean;
+  ash: boolean;
+}
+const NHAN_THAP: Record<CachThapBtn, { idle: string; burning: string; lai: string }> = {
+  huong: { idle: 'Thắp hương', burning: 'Đang thắp hương', lai: 'Thắp lại hương' },
+  nen: { idle: 'Thắp nến', burning: 'Nến đang cháy', lai: 'Thắp lại nến' },
 };
 
-export const Actions = ({ thap, khan, burning, ash, khanLabel, khanPrimary, cach = 'huong' }: { thap: () => void; khan: () => void; burning: boolean; ash: boolean; khanLabel: string; khanPrimary: boolean; cach?: CachThapBtn }) => (
-  <View style={{ flexDirection: 'row', gap: 10, marginTop: 8 }}>
-    <Btn title={burning ? NHAN_THAP[cach].burning : ash ? 'Thắp lại' : NHAN_THAP[cach].idle} onPress={thap} primary dim={burning} />
-    <Btn title={khanLabel} onPress={khan} primary={khanPrimary} />
-  </View>
-);
+/**
+ * Hàng nút dưới bàn thờ: các nút thắp rồi nút khấn / cầu nguyện. Có hai nút thắp thì ba nút chia nhau đúng hàng cũ (không cao
+ * thêm, không lấn chỗ khác): chữ nhỏ hơn 1 cỡ, nhãn khi đang cháy rút gọn thành "Đang cháy", nút khấn rộng hơn chút cho vừa chữ.
+ */
+export const Actions = ({ thap, khan, khanLabel, khanPrimary }: { thap: NutThap[]; khan: () => void; khanLabel: string; khanPrimary: boolean }) => {
+  const gon = thap.length > 1;
+  const size = gon ? 14 : 15;
+  return (
+    <View style={{ flexDirection: 'row', gap: gon ? 8 : 10, marginTop: 8 }}>
+      {thap.map((t) => {
+        const n = NHAN_THAP[t.cach];
+        const title = t.burning ? (gon ? 'Đang cháy' : n.burning) : t.ash ? 'Thắp lại' : n.idle;
+        return <Btn key={t.cach} title={title} nhan={t.burning ? n.burning : t.ash ? n.lai : n.idle} onPress={t.onPress} primary dim={t.burning} size={size} />;
+      })}
+      <Btn title={khanLabel} onPress={khan} primary={khanPrimary} flex={gon ? 1.3 : 1} size={size} />
+    </View>
+  );
+};
 
 export const Chip = ({ t, on, off }: { t: string; on: () => void; off?: boolean }) => (
   <Pressable accessibilityRole="button" onPress={off ? undefined : on} style={{ height: 26, paddingHorizontal: 11, borderRadius: 13, justifyContent: 'center', backgroundColor: 'rgba(20,10,5,0.75)', borderWidth: 1, borderColor: ACCENT, opacity: off ? 0.35 : 1 }}>

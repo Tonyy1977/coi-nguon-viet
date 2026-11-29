@@ -6,9 +6,9 @@ import { Candles } from '@/components/ban-tho3d/Candles';
 import { Censer } from '@/components/ban-tho3d/Censer';
 import { Glow } from '@/components/ban-tho3d/Glow';
 import { Rays } from '@/components/ban-tho3d/Rays';
-import { LanternGlow } from '@/components/ban-tho3d/SoftGlow';
+import { LanternGlow, SoftGlow } from '@/components/ban-tho3d/SoftGlow';
 import { ThemAnhModal } from '@/components/ban-tho3d/ThemAnhModal';
-import { ACCENT, Actions, Chip, EDGE, FR, Frame, GOLD, PAD, Plinth, Tang } from '@/components/ban-tho3d/ui';
+import { ACCENT, Actions, Chip, EDGE, FR, Frame, GOLD, NutThap, PAD, Plinth, Tang } from '@/components/ban-tho3d/ui';
 import { KhanPanel } from '@/components/ban-tho/KhanPanel';
 import { Screen } from '@/components/ui';
 import { xoaAnh } from '@/lib/anh';
@@ -38,7 +38,9 @@ export default function BanThoTab() {
   const cong = dao === 'cong';
   // mỗi vị một bàn, mỗi bàn một trạng thái hương / nến
   const [litTs, setLitTs] = useState<Partial<Record<TuongId, number | null>>>({});
-  const [litB, setLitB] = useState<number | null>(null);
+  // bàn gia tiên: hương và nến (Công giáo) thắp riêng
+  const [litBh, setLitBh] = useState<number | null>(null);
+  const [litBn, setLitBn] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [khan, setKhan] = useState<null | 'phat' | 'tien'>(null);
   const [xemHet, setXemHet] = useState(false);
@@ -52,7 +54,7 @@ export default function BanThoTab() {
   };
 
   // Đồng hồ chạy mỗi giây khi có hương / nến đang cháy và đang xem tab này.
-  const anyLit = litB !== null || Object.values(litTs).some((v) => v != null);
+  const anyLit = litBh !== null || litBn !== null || Object.values(litTs).some((v) => v != null);
   useEffect(() => {
     if (!focused) return;
     setNow(Date.now());
@@ -65,21 +67,28 @@ export default function BanThoTab() {
   const hT = huongState(litT, now, nen ? NEN_MS : BURN_MS);
   // dải bàn gia tiên theo tôn giáo
   const BS = BOTTOM_SKIN[dao];
-  // bàn gia tiên: hương cháy 3 phút, nến 7 phút (cùng lúc thắp); nút "Đang thắp" theo cái cháy lâu hơn
-  const hB = huongState(litB, now, BURN_MS);
-  const hBn = huongState(litB, now, NEN_MS);
-  const cachB = BS.censer && BS.nen ? 'ca-hai' : BS.nen ? 'nen' : 'huong';
-  const hBtn = cachB === 'huong' ? hB : hBn;
+  // bàn gia tiên: hương cháy 3 phút, nến 7 phút, mỗi thứ một nút thắp riêng
+  const hB = huongState(litBh, now, BURN_MS);
+  const hBn = huongState(litBn, now, NEN_MS);
   const thapT = () => {
     const n = Date.now();
     setNow(n);
     setLitTs((s) => ({ ...s, [tuong.id]: n }));
   };
-  const thapB = () => {
+  const thapBh = () => {
     const n = Date.now();
     setNow(n);
-    setLitB(n);
+    setLitBh(n);
   };
+  const thapBn = () => {
+    const n = Date.now();
+    setNow(n);
+    setLitBn(n);
+  };
+  const nutThapB: NutThap[] = [
+    ...(BS.nen ? [{ cach: 'nen' as const, onPress: thapBn, burning: hBn.phase === 'burning', ash: hBn.phase === 'ash' }] : []),
+    ...(BS.censer ? [{ cach: 'huong' as const, onPress: thapBh, burning: hB.phase === 'burning', ash: hB.phase === 'ash' }] : []),
+  ];
 
   const giox = gioCuaAnh(bt.anhTho, state.gio, todaySolar(), 0);
   const gioList = giox.slice(0, 2);
@@ -203,11 +212,8 @@ export default function BanThoTab() {
                       </View>
                     )}
                     <Actions
-                      cach={nen ? 'nen' : 'huong'}
-                      thap={thapT}
+                      thap={[{ cach: nen ? 'nen' : 'huong', onPress: thapT, burning: hT.phase === 'burning', ash: hT.phase === 'ash' }]}
                       khan={() => moKhan(khan === 'phat' ? null : 'phat')}
-                      burning={hT.phase === 'burning'}
-                      ash={hT.phase === 'ash'}
                       khanLabel={khan === 'phat' ? (cong ? 'Xong' : 'Xong khấn') : cong ? 'Cầu nguyện' : 'Khấn'}
                       khanPrimary={khan === 'phat'}
                     />
@@ -276,31 +282,31 @@ export default function BanThoTab() {
                   {/* nền gian thờ phủ kín cả tầng */}
                   <Image source={B.bg} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, width: W, height: Hf }} />
                   {frames}
-                  {/* dải bàn (lư hương, đèn sen, hoa, mặt bàn) nằm trước ảnh thờ */}
+                  {/* đèn hoa sen: ảnh đã có quầng, app thêm quầng ấm thở chậm phía sau dải bàn (bông sen trong ảnh vẫn rõ nét) */}
+                  {focused && B.lampStyle === 'sen' && (
+                    <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: sTop, width: w, height: hs }}>
+                      {B.lamps.map((p, i) => (
+                        <SoftGlow key={i} x={p.x * w} y={p.y * hs} r={B.lampR * w} live={focused} color="#FFE3A8" edge="#FF9A50" alpha={0.5} ms={1700} delay={i * 650} min={0.55} />
+                      ))}
+                    </View>
+                  )}
+                  {/* dải bàn (bát hương, đèn, hoa, mặt bàn) nằm trước ảnh thờ */}
                   <View style={{ position: 'absolute', left: 0, top: sTop, width: w, height: hs }} pointerEvents="box-none">
                     <Image source={B.strip} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, width: w, height: hs }} />
                     {focused &&
-                      B.lamps.map((p, i) =>
-                        B.lampStyle === 'long-do' ? (
-                          <LanternGlow key={i} x={p.x * w} y={p.y * hs} r={B.lampR * w} live={focused} delay={i * 350} />
-                        ) : (
-                          <View key={i} pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0 }}>
-                            <Glow x={p.x * w} y={p.y * hs} r={B.lampR * w} color="#FFD3E2" min={0.1} max={0.36} ms={1100 + i * 300} phase={i * 400} />
-                            <Rays cx={p.x * w} cy={p.y * hs} r0={B.lampR * w * 0.5} r1={B.lampR * w * 1.75} n={12} color="#FFF0F5" alpha={0.6} width={1.5} spinMs={18000 + i * 5000} pulseMs={600 + i * 220} phase={i * 250} />
-                          </View>
-                        ),
-                      )}
+                      B.lampStyle === 'long-do' &&
+                      B.lamps.map((p, i) => <LanternGlow key={i} x={p.x * w} y={p.y * hs} r={B.lampR * w} live={focused} delay={i * 350} />)}
                     {B.nen && (
                       <Candles
                         nen={B.nen.map((n) => ({ img: n.img, x: n.x * w, y: n.y * hs, w: n.w * w, h: n.h * hs, cap: n.cap * n.h * hs, wick: n.wick * n.h * hs }))}
                         h={(B.flame ?? 0.03) * w}
                         state={hBn}
                         live={focused}
-                        onPress={thapB}
+                        onPress={thapBn}
                       />
                     )}
                     {B.censer && (
-                      <Censer live={focused} smokeColor="#F4EBDD" smokeAlpha={0.24} state={hB} cx={B.censer.x * w} cy={B.censer.y * hs} len={B.censer.len * w} spread={B.censer.spread * w} k={k} onPress={thapB} />
+                      <Censer live={focused} smokeColor="#F4EBDD" smokeAlpha={0.24} state={hB} cx={B.censer.x * w} cy={B.censer.y * hs} len={B.censer.len * w} spread={B.censer.spread * w} k={k} onPress={thapBh} />
                     )}
                   </View>
                   {gioMode && (
@@ -329,11 +335,8 @@ export default function BanThoTab() {
                   )}
                   <View style={{ position: 'absolute', left: PAD, right: PAD, bottom: PAD }}>
                     <Actions
-                      cach={cachB}
-                      thap={thapB}
+                      thap={nutThapB}
                       khan={() => moKhan(khan === 'tien' ? null : 'tien')}
-                      burning={hBtn.phase === 'burning'}
-                      ash={hBtn.phase === 'ash'}
                       khanLabel={
                         khan === 'tien'
                           ? cong ? 'Xong' : 'Xong khấn'
