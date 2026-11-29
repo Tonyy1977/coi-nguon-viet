@@ -16,7 +16,7 @@ import { tenBaiKhan } from '@/lib/vankhan';
  */
 export default function GiaDinh() {
   const { state } = useStore();
-  const dao = state.tonGiao ?? 'phat';
+  const dao = state.tonGiao ?? 'khong';
   const gio = sapXepGio(state.gio, todaySolar()).slice(0, 3);
   return (
     <Screen>

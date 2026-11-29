@@ -17,7 +17,7 @@ export default function VanKhanReader() {
   const { state, patch } = useStore();
   const [night, setNight] = useState(true);
   const rieng = id === 'rieng' ? state.vanKhanRieng.find((x) => x.id === riengId) : undefined;
-  const dao = state.tonGiao ?? 'phat';
+  const dao = state.tonGiao ?? 'khong';
   const ds = vanKhanCuaDao(dao);
   const info = ds.find((v) => v.id === id) ?? ds[0];
   const g = gioId ? state.gio.find((x) => x.id === gioId) : undefined;

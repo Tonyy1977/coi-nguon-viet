@@ -8,6 +8,7 @@ import { Glow } from '@/components/ban-tho3d/Glow';
 import { Rays } from '@/components/ban-tho3d/Rays';
 import { LanternGlow, SoftGlow } from '@/components/ban-tho3d/SoftGlow';
 import { ThemAnhModal } from '@/components/ban-tho3d/ThemAnhModal';
+import { ChonDao } from '@/components/ban-tho3d/ChonDao';
 import { ACCENT, Actions, Chip, EDGE, FR, Frame, GOLD, NutThap, PAD, Plinth, Tang } from '@/components/ban-tho3d/ui';
 import { KhanPanel } from '@/components/ban-tho/KhanPanel';
 import { Screen } from '@/components/ui';
@@ -31,7 +32,7 @@ export default function BanThoTab() {
   const insets = useSafeAreaInsets();
   const bt = state.banTho;
   // Bàn thờ trên theo tôn giáo chọn ở tab Tôn giáo: Phật giáo (Thích Ca, Quan Âm), Công giáo (Chúa, Đức Mẹ), Không (Ngũ tự)
-  const dao = state.tonGiao ?? 'phat';
+  const dao = state.tonGiao ?? 'khong';
   const dsTuong = tuongCuaDao(dao);
   const tuong = tuongHienTai(bt, dao);
   const nen = tuong.thap === 'nen';
@@ -196,6 +197,8 @@ export default function BanThoTab() {
                     ) : (
                       <Censer live={focused} smokeColor="#FFFFFF" smokeAlpha={0.4} state={hT} cx={left + T.censer.x * iw} cy={T.censer.y * hS} len={T.censer.len * hS} spread={T.censer.spread * hS} k={hS / 450} onPress={thapT} />
                     )}
+                    {/* lần đầu vào Thờ phụng: hỏi đạo một lần (người mới mặc định Ngũ tự); đổi lại ở trang Tôn giáo */}
+                    {!state.daChonDao && <ChonDao onChon={(d) => patch({ tonGiao: d, daChonDao: true })} />}
                   </View>
                   <View style={{ paddingHorizontal: PAD, paddingBottom: PAD }}>
                     <Text numberOfLines={1} style={{ textAlign: 'center', fontSize: 13, height: 18, lineHeight: 18, color: GOLD, marginTop: 4 }}>{tuong.niemHieu}</Text>

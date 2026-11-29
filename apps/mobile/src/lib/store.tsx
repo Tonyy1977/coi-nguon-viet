@@ -3,15 +3,23 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { Gio } from './gio';
 import { BAN_THO_INITIAL, BanTho } from './banTho';
 import { GiaChu, VanKhanRieng } from './vankhan';
+import { GioiTinh, NhomTuoi, tenHienThi, tenTrongPhatDuong } from './hoSo';
 import { XungHo } from './theme';
 import type { TonGiao } from './tonGiao';
 
 export interface Profile {
+  /** Nhân vật và cách xưng hô. Màn đầu suy ra từ giới tính + nhóm tuổi (hoSo.ts); đổi lại được ở trang Tôn giáo. */
   xungHo: XungHo | null;
-  /** Pháp danh hoặc tên. Trống thì hiện là "Phật tử". */
+  /** Tên hiển thị (không bắt buộc). Trống thì hiện theo xưng hô (Anh, Chị...), không gắn nhãn "Phật tử". */
   ten: string;
   hasPhoto: boolean;
   photoUri?: string;
+  gioiTinh?: GioiTinh;
+  nhomTuoi?: NhomTuoi;
+  /** Phật giáo: hiện trong Phật đường thay tên hiển thị. Nhập ở trang Tôn giáo. */
+  phapDanh?: string;
+  /** Công giáo: ghép trước tên, vd "Giuse Minh". Nhập ở trang Tôn giáo. */
+  tenThanh?: string;
 }
 
 export interface NotifPrefs {
@@ -54,8 +62,15 @@ export interface AppState {
   muted: string[];
   /** Lịch sử tham dự (riêng tư, chỉ mình thấy). Ngồi vào chỗ là điểm danh, mỗi chùa mỗi ngày một lần. */
   attendance: { date: string; templeId: string }[];
-  /** Tôn giáo chọn ở tab Tôn giáo: quyết định bàn thờ trên ở Thờ phụng, các bài khấn, và danh sách chùa / nhà thờ. */
+  /**
+   * Tôn giáo: quyết định bàn thờ trên ở Thờ phụng, các bài khấn, và danh sách chùa / nhà thờ. Người mới mặc định Ngũ tự
+   * ('khong'); lần đầu vào Thờ phụng được hỏi một lần, đổi lại ở trang Tôn giáo.
+   */
   tonGiao: TonGiao;
+  /** Đã tự chọn đạo (ở Thờ phụng hoặc trang Tôn giáo): thôi hỏi ở bàn thờ. */
+  daChonDao?: boolean;
+  /** Đã hỏi bật nhắc (lúc có ngày giỗ đầu tiên): không hỏi lại, công tắc vẫn ở mục Tôi. */
+  daHoiNhac?: boolean;
 }
 
 export type { TonGiao };
@@ -74,7 +89,7 @@ export const INITIAL: AppState = {
   kinhFont: 2,
   muted: [],
   attendance: [],
-  tonGiao: 'phat',
+  tonGiao: 'khong',
 };
 
 // Khoá riêng của Cội Nguồn Việt: không đọc/ghi chung dữ liệu với Chùa App 3D khi cùng chạy trên Expo Go.
@@ -91,7 +106,10 @@ interface Ctx {
   removeGio: (id: string) => void;
   updateGio: (id: string, g: Omit<Gio, 'id'>) => void;
   reset: () => void;
+  /** Tên hiện ở mục Tôi và các chỗ chung (hoSo.tenHienThi) */
   displayName: string;
+  /** Tên hiện trong Phật đường: pháp danh, tên, hoặc xưng hô */
+  tenPhatDuong: string;
 }
 
 const StoreCtx = createContext<Ctx | null>(null);
@@ -178,7 +196,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       removeGio,
       updateGio,
       reset,
-      displayName: state.profile.ten.trim() || 'Phật tử',
+      displayName: tenHienThi(state.profile, state.tonGiao ?? 'khong'),
+      tenPhatDuong: tenTrongPhatDuong(state.profile),
     }),
     [ready, state, patch, setProfile, toggleFollow, toggleMute, addGio, removeGio, updateGio, reset],
   );

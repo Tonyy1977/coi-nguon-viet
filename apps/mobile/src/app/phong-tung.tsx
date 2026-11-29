@@ -75,10 +75,10 @@ export default function PhongTung() {
   useKeepAwake();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const t = TEMPLES.find((x) => x.id === id) ?? TEMPLES[0];
-  const { state, patch, displayName } = useStore();
+  const { state, patch, tenPhatDuong } = useStore();
   // nhân vật của mình theo cách xưng hô đã chọn; mình luôn mặc áo gốc
   const myChar: NhanVat = state.profile.xungHo ?? 'anh';
-  const meOcc: Occupant = useMemo(() => ({ nv: myChar, look: 0, ten: displayName }), [myChar, displayName]);
+  const meOcc: Occupant = useMemo(() => ({ nv: myChar, look: 0, ten: tenPhatDuong }), [myChar, tenPhatDuong]);
   const meRef = useRef(myChar);
   meRef.current = myChar;
 

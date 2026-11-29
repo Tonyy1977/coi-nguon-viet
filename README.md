@@ -14,7 +14,7 @@ Trang chủ, Thờ phụng (bàn thờ), Tôn giáo (Phật giáo: chùa; Công 
 | `supabase/migrations/0001_init.sql` | Schema + RLS (15 bảng, 36 chính sách). Đã chạy thử trên Postgres 16. |
 | `supabase/seed.sql` | Dữ liệu mẫu GIẢ (3 chùa, 2 kinh chỗ giữ chỗ, lịch, 1 bài). |
 | `supabase/tests` | 72 kiểm tra hành vi RLS/ràng buộc. |
-| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có onboarding 3 bước, Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), trình đọc kinh, Bàn thờ. 317 test + typecheck + bundle iOS/Android đều qua. |
+| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có màn đầu một trang (giới tính, nhóm tuổi, tên), Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), trình đọc kinh, Bàn thờ. 331 test + typecheck + bundle iOS/Android đều qua. |
 | Bản mẫu giao diện | Canvas 10 màn hình (xem artifact "Chùa App: giao diện phòng tụng kinh"). |
 | Web dashboard cho chùa | Chưa làm. |
 
@@ -42,8 +42,22 @@ không có sẵn); file migration thật không bị đổi.
 - Đối tượng: người đi lễ thường xuyên; chùa Việt hải ngoại trước (thử Orange County), nhà thờ sau.
 - Chùa như "store": có trang riêng, đăng thông báo (**chỉ ảnh**, tối đa 5 ảnh/bài), giáo dân Follow.
 - Chỉ chùa đã **xác minh** (bạn duyệt tay) mới đăng bài được.
-- Không bình luận. Miễn phí hoàn toàn. Đăng nhập ẩn danh; chọn nhân vật (6: Anh, Chị, Chú, Cô, Ông, Bà; hình đại diện là ảnh nửa người cắt từ chính nhân vật 3D,
-  `assets/avatar`, tổng ~100 KB), tên tùy chọn. Không chọn màu áo: nhân vật mặc áo gốc.
+- Không bình luận. Miễn phí hoàn toàn. Đăng nhập ẩn danh; nhân vật (6: Anh, Chị, Chú, Cô, Ông, Bà; hình đại diện là ảnh nửa người cắt từ chính nhân vật 3D,
+  `assets/avatar`, tổng ~100 KB) mặc định theo giới tính + nhóm tuổi, tên tùy chọn. Không chọn màu áo: nhân vật mặc áo gốc.
+- **Màn đầu một trang** (Khoa chốt 29/11/2026, app nay đa tôn giáo): giới tính (Nam / Nữ), nhóm tuổi (Dưới 18, 18–24, 25–34,
+  35–44, 45–54, 55–64, Từ 65; theo chuẩn khảo sát, để thống kê sau này) là bắt buộc, tên hiển thị không bắt buộc; bấm **Bắt đầu**
+  là vào thẳng trang chủ. Nhân vật / xưng hô suy ra từ đó: dưới 35 Anh / Chị, 35–64 Chú / Cô, từ 65 Ông / Bà (`src/lib/hoSo.ts`),
+  hiện luôn trên màn để người dùng thấy vì sao app hỏi. Mục Tôi → **Đổi** mở lại màn này để sửa (giữ nhân vật đã tự chọn nếu
+  không đổi giới tính, tuổi; người dùng cũ chỉ có xưng hô vẫn sửa được). Không còn bước chọn chùa, bước thông báo:
+  - bàn thờ mặc định **Ngũ tự**; lần đầu vào Thờ phụng hiện "Bàn thờ theo đạo của bạn: Phật giáo · Công giáo · Giữ Ngũ tự" ngay
+    trên bàn thờ trên, chạm một lần là xong, đổi lại ở trang Tôn giáo (`ChonDao`, `daChonDao`). Lý do: người Mỹ gốc Việt khoảng
+    37% Phật giáo, 36% Kitô giáo, 23% không tôn giáo (Pew), nên mặc định nào cũng sai với phần đông nếu không hỏi;
+  - chọn nhân vật, ảnh, pháp danh (Phật đường), tên thánh (Công giáo), chùa / nhà thờ: ở trang Tôn giáo;
+  - xin quyền thông báo đúng lúc: khi đã có ngày giỗ đầu tiên hỏi "Nhắc trước 1 tuần và sáng hôm giỗ" (`HoiBatNhac`, hỏi một lần;
+    bản web chưa nhận được nhắc thì dặn cách nhận), và nút **Bật thông báo trên máy này** trong mục Tôi khi máy chưa cho phép.
+- Không gắn nhãn đạo cho người dùng: nhiều người chọn đạo hay vào chùa mà chưa chắc theo đạo. Chưa có tên thì hiện theo xưng
+  hô (Anh, Chị...), kể cả trong Phật đường (trước đây hiện "Phật tử"); pháp danh, tên thánh đều không bắt buộc. Người ảo trong
+  Phật đường chưa đặt tên cũng hiện theo xưng hô.
 - Tụng kinh online: chùa tự live (YouTube), app nhúng link + bản kinh hôm nay để lật theo.
   Hội trường ảo (Phật đường 3D): ngồi tự do, người chỉ chuyển động, chạm hiện tên. Dùng Realtime Presence, không có bảng ghế.
 - Tông giao diện ấm (kem, nâu, vàng đồng), có chế độ tối cho buổi tối.
@@ -85,7 +99,10 @@ không có sẵn); file migration thật không bị đổi.
 ## Tôn giáo và bàn thờ trên (Thờ phụng)
 
 - Tab **Tôn giáo** có 3 lựa chọn: **Phật giáo**, **Công giáo**, **Không**. Lựa chọn quyết định bàn thờ trên (trên bàn thờ gia tiên)
-  ở tab Thờ phụng, các bài khấn / cầu nguyện, và danh sách bên dưới (Phật giáo: chùa; Công giáo: nhà thờ, sắp có; Không: giới thiệu Ngũ tự).
+  ở tab Thờ phụng, các bài khấn / cầu nguyện, và danh sách bên dưới (Phật giáo: chùa; Công giáo: nhà thờ, sắp có; Không: nút gạt
+  **Chùa · Nhà thờ**, vì không theo đạo vẫn có người muốn theo dõi, dự lễ ở chùa / nhà thờ gần nhà). Người mới mặc định Không (Ngũ tự).
+- Dưới lựa chọn là dòng **Bạn trong Phật đường** (nhân vật, ảnh, pháp danh; ai xem chùa cũng có) hoặc **Tên thánh** (Công giáo),
+  mở màn `src/app/nhan-vat.tsx`.
 - Bàn thờ trên theo tôn giáo (`src/lib/banTho.ts`, mỗi đạo nhớ vị đã chọn riêng):
 
   | Tôn giáo | Vị thờ | Thắp | Hào quang | Câu dưới ảnh (tạm) |
@@ -168,7 +185,7 @@ không có sẵn); file migration thật không bị đổi.
   cửa: "Bạn đang ra cửa, chờ chút rồi chọn chỗ mới nhé."). Chưa ngồi mà bấm "Rời chỗ" -> "Bạn chưa ngồi chỗ nào."
 - "Ra ngoài" và mũi tên quay lại: đi từ trang chùa vào thì về trang chùa; mở thẳng Phật đường (link mời, trang web tải lại,
   icon ngoài màn hình chính) thì về trang chủ.
-- Nhân vật của mình theo cách xưng hô đã chọn, mặc áo gốc. Người ngồi xung quanh có thêm 3 màu áo tông lam / đà mỗi nhân vật.
+- Nhân vật của mình mặc định theo giới tính + nhóm tuổi (đổi ở trang Tôn giáo), mặc áo gốc. Người ngồi xung quanh có thêm 3 màu áo tông lam / đà mỗi nhân vật.
 - Người khác **đi trọn đường** theo cùng luật (tối đa 3 người đi cùng lúc; đông hơn thì người đến sau chờ tới lượt: người vào
   thì chỗ vẫn trống, người ra thì vẫn ngồi đó; giả lập tạm ngưng thêm người khi đã có 2 người chờ). Đi có nhường: giữ khoảng cách,
   chậm lại / đứng chờ người phía trước (kể cả avatar của mình); nhập làn thì chờ người đang đi qua; hai người (hay một vòng người)
@@ -292,7 +309,7 @@ không có sẵn); file migration thật không bị đổi.
 - Tính năng ảnh người dùng nằm sau công tắc `lib/flags.ts` (`PHOTO_UPLOAD`). **Chưa có** quét ảnh, nút báo cáo
   ảnh, trang gỡ ảnh. Chưa nên bật ở bản phát hành. Ảnh hiện chỉ lưu đường dẫn trên máy.
 - Nút Báo cáo và Chặn chỉ hiện thông báo, chưa ghi vào bảng `reports`. Xóa tài khoản mới xóa dữ liệu trên máy.
-- Lịch (tab) chưa có lưới tháng, chỉ có danh sách ngày lễ sắp tới và ngày giỗ. Hồ sơ "Đổi" quay lại onboarding.
+- Lịch (tab) chưa có lưới tháng, chỉ có danh sách ngày lễ sắp tới và ngày giỗ. Hồ sơ "Đổi" mở lại màn đầu để sửa.
 - Ngày giỗ: lưu ngày/tháng âm, tháng nhuận tính vào tháng thường, ngày 30 gặp tháng 29 ngày thì lùi về 29
   (chỉ khi tính, số lưu không đổi). Có test.
 

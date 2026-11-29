@@ -1,16 +1,24 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Avatar } from '@/components/Avatar';
 import { SapCo, coiCard } from '@/components/home/parts';
 import { Icon } from '@/components/Icon';
 import { ChuaList } from '@/components/ton-giao/ChuaList';
 import { H1, Screen } from '@/components/ui';
+import { nhanXungHo } from '@/lib/hoSo';
 import { useStore } from '@/lib/store';
 import { TON_GIAO, TonGiao } from '@/lib/tonGiao';
 import { coi, light } from '@/lib/theme';
 
 export default function TonGiaoTab() {
-  const { state, patch } = useStore();
-  const tg: TonGiao = state.tonGiao ?? 'phat';
+  const { state, patch, displayName, tenPhatDuong } = useStore();
+  const tg: TonGiao = state.tonGiao ?? 'khong';
+  const p = state.profile;
+  // Không theo đạo vẫn theo dõi, dự lễ ở chùa / nhà thờ gần nhà được (Khoa, 29/11/2026): có nút gạt Chùa · Nhà thờ
+  const [noi, setNoi] = useState<'chua' | 'nha-tho'>('chua');
+  const xemChua = tg === 'phat' || (tg === 'khong' && noi === 'chua');
+  const xemNhaTho = tg === 'cong' || (tg === 'khong' && noi === 'nha-tho');
   const chon = TON_GIAO.find((x) => x.key === tg)!;
   return (
     <Screen tab avoidKeyboard={false}>
@@ -23,7 +31,7 @@ export default function TonGiaoTab() {
               key={o.key}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              onPress={() => patch({ tonGiao: o.key })}
+              onPress={() => patch({ tonGiao: o.key, daChonDao: true })}
               style={[
                 { flex: 1, minHeight: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
                 on && {
@@ -50,7 +58,57 @@ export default function TonGiaoTab() {
         <Icon name="chevron" size={14} color={coi.link} />
       </Pressable>
 
-      {tg === 'phat' && (
+      {tg === 'khong' && (
+        <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', alignSelf: 'flex-start', marginTop: 10, padding: 3, borderRadius: 12, backgroundColor: light.chip }}>
+          {(
+            [
+              ['chua', 'Chùa'],
+              ['nha-tho', 'Nhà thờ'],
+            ] as const
+          ).map(([k, label]) => {
+            const on = noi === k;
+            return (
+              <Pressable
+                key={k}
+                accessibilityRole="radio"
+                aria-checked={on}
+                onPress={() => setNoi(k)}
+                style={[{ minHeight: 36, paddingHorizontal: 20, borderRadius: 9, alignItems: 'center', justifyContent: 'center' }, on && { backgroundColor: coi.card }]}
+              >
+                <Text style={{ fontSize: 14, fontWeight: on ? '700' : '500', color: on ? coi.ink : light.soft }}>{label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+
+      {/* nhân vật, ảnh, pháp danh khi vào Phật đường (ai vào chùa cũng có, kể cả không theo đạo); Công giáo: tên thánh */}
+      {(xemChua || tg === 'cong') && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/nhan-vat')}
+          style={({ pressed }) => [coiCard, { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingVertical: 8, paddingHorizontal: 12, opacity: pressed ? 0.85 : 1 }]}
+        >
+          {xemChua && p.xungHo && (
+            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: light.circle, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' }}>
+              <Avatar xungHo={p.xungHo} size={36} />
+            </View>
+          )}
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: coi.ink }}>{xemChua ? 'Bạn trong Phật đường' : 'Tên thánh'}</Text>
+            <Text numberOfLines={1} style={{ fontSize: 13, color: light.soft, marginTop: 1 }}>
+              {xemChua
+                ? [nhanXungHo(p.xungHo), tenPhatDuong].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ')
+                : p.tenThanh?.trim()
+                  ? displayName
+                  : 'Thêm tên thánh (không bắt buộc)'}
+            </Text>
+          </View>
+          <Icon name="chevron" size={14} color={coi.link} />
+        </Pressable>
+      )}
+
+      {xemChua && (
         <>
           <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: coi.ink, marginTop: 12 }}>
             Chùa
@@ -58,7 +116,7 @@ export default function TonGiaoTab() {
           <ChuaList />
         </>
       )}
-      {tg === 'cong' && (
+      {xemNhaTho && (
         <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>
           <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: coi.ink, marginTop: 12 }}>
             Nhà thờ
@@ -69,27 +127,6 @@ export default function TonGiaoTab() {
             items={['Tìm và theo dõi nhà thờ, giáo xứ gần bạn', 'Giờ lễ hằng ngày, Chúa Nhật và lễ trọng', 'Thông báo của giáo xứ']}
             note="Phần này đang làm."
           />
-        </ScrollView>
-      )}
-      {tg === 'khong' && (
-        <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>
-          <View style={[coiCard, { padding: 16, marginTop: 14 }]}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Icon name="incense" size={36} color={coi.orange} />
-              <Text style={{ flex: 1, fontSize: 17, fontWeight: '700', color: coi.ink }}>Thờ cúng tại gia</Text>
-            </View>
-            <Text style={{ fontSize: 15, lineHeight: 22, color: coi.ink, marginTop: 10 }}>
-              Gia đình không theo tôn giáo nào: bàn thờ trên là Ngũ tự, thờ Ngũ Vị Gia Thần (các vị thần trong nhà), chỉ có bát hương, hoa và đèn. Bàn thờ gia tiên
-              vẫn như thường.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.navigate('/ban-tho')}
-              style={{ marginTop: 14, minHeight: 46, borderRadius: 12, backgroundColor: light.accent, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Text style={{ fontSize: 15, fontWeight: '700', color: light.onAccent }}>Mở bàn thờ</Text>
-            </Pressable>
-          </View>
         </ScrollView>
       )}
     </Screen>

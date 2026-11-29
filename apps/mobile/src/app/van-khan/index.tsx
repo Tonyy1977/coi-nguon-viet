@@ -10,7 +10,7 @@ import { tenBaiKhan, vanKhanCuaDao } from '@/lib/vankhan';
 
 export default function VanKhanLibrary() {
   const { state } = useStore();
-  const dao = state.tonGiao ?? 'phat';
+  const dao = state.tonGiao ?? 'khong';
   const cong = dao === 'cong';
   const gio = sapXepGio(state.gio, todaySolar());
   const g = state.giaChu;

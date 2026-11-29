@@ -13,7 +13,7 @@ import { tenBaiKhan } from '@/lib/vankhan';
 export default function Lich() {
   const { state } = useStore();
   // Công giáo gọi là "Lời nguyện", còn lại là "Văn khấn"
-  const bai = tenBaiKhan(state.tonGiao ?? 'phat');
+  const bai = tenBaiKhan(state.tonGiao ?? 'khong');
   const today = todaySolar();
   const gio = sapXepGio(state.gio, today);
   const next = gio[0];

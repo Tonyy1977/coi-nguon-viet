@@ -1,189 +1,150 @@
-import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { CaiAppThe } from '@/components/CaiApp';
-import { StepHeader } from '@/components/Steps';
-import { Body, Btn, H1, Screen } from '@/components/ui';
-import { anhDaiDien } from '@/lib/anhDaiDien';
-import { FLAGS } from '@/lib/flags';
+import { Btn, Screen } from '@/components/ui';
+import { GIOI_TINH, GioiTinh, NHOM_TUOI, NhomTuoi, gioiTinhCua, nhanXungHo, xungHoTheo } from '@/lib/hoSo';
 import { useStore } from '@/lib/store';
-import { XUNG_HO, light } from '@/lib/theme';
+import { light, XungHo } from '@/lib/theme';
 
-export default function Step1() {
-  const { state, setProfile } = useStore();
+/**
+ * Màn đầu một trang (mẫu Khoa, 29/11/2026): giới tính, nhóm tuổi (bắt buộc) và tên hiển thị (không bắt buộc), rồi vào thẳng
+ * trang chủ. Không hỏi đạo, chùa, thông báo ở đây (app nay đa tôn giáo):
+ * - nhân vật / xưng hô suy ra từ giới tính + tuổi (hoSo.xungHoTheo), đổi lại ở trang Tôn giáo;
+ * - bàn thờ mặc định Ngũ tự, hỏi đạo một lần khi vào Thờ phụng; chùa / nhà thờ chọn ở trang Tôn giáo;
+ * - hỏi bật nhắc khi có ngày giỗ đầu tiên (HoiBatNhac).
+ * Mục Tôi → Đổi mở lại màn này để sửa (nút Lưu).
+ */
+export default function ManDau() {
+  const { state, patch } = useStore();
   const p = state.profile;
+  const dangSua = state.onboarded;
+  // dữ liệu cũ (trước màn này) chỉ có xưng hô: suy ra giới tính, nhóm tuổi để trống
+  const g0 = p.gioiTinh ?? gioiTinhCua(p.xungHo);
+  const [g, setG] = useState<GioiTinh | undefined>(g0);
+  const [t, setT] = useState<NhomTuoi | undefined>(p.nhomTuoi);
+  const [ten, setTen] = useState(p.ten);
 
-  async function pickPhoto() {
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.7,
-    });
-    if (!res.canceled && res.assets[0]) {
-      setProfile({ hasPhoto: true, photoUri: await anhDaiDien(res.assets[0].uri) });
-    }
+  // Giữ nguyên giới tính, tuổi thì giữ nhân vật đang có (có thể đã tự chọn ở trang Tôn giáo); đổi thì suy lại.
+  const doi = g !== g0 || t !== p.nhomTuoi;
+  const xh: XungHo | null = !g ? null : !doi && p.xungHo ? p.xungHo : t ? xungHoTheo(g, t) : null;
+
+  function luu() {
+    if (!g || !xh) return;
+    patch({ onboarded: true, profile: { ...p, gioiTinh: g, nhomTuoi: t ?? p.nhomTuoi, xungHo: xh, ten: ten.trim() } });
+    if (dangSua) router.back();
+    else router.replace('/');
   }
 
   return (
     <Screen avoidKeyboard={false}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 12 }}
+        contentContainerStyle={{ paddingBottom: 16, width: '100%', maxWidth: 520, alignSelf: 'center' }}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <StepHeader step={1} />
         {/* bản web: mời thêm vào màn hình chính trước khi bắt đầu (app điện thoại không hiện) */}
-        <CaiAppThe />
-        <View style={{ marginTop: 12 }}>
-          <H1>Bạn xưng hô thế nào?</H1>
-          <Body>Bắt buộc chọn 1. Bạn sẽ là nhân vật này trong Phật đường khi cùng tụng kinh.</Body>
-        </View>
+        {!dangSua && <CaiAppThe />}
 
-        <View style={{ alignSelf: 'center', marginTop: 12, width: 160, height: 160 }}>
-          <View
-            style={{
-              width: 160,
-              height: 160,
-              borderRadius: 80,
-              backgroundColor: light.circle,
-              alignItems: 'center',
-              justifyContent: 'flex-end',
-              overflow: 'hidden',
-            }}
-          >
-            {p.xungHo ? (
-              <Avatar xungHo={p.xungHo} size={126} />
-            ) : (
-              <View style={{ flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-                <Text style={{ color: light.soft, fontSize: 14, lineHeight: 20, textAlign: 'center' }}>Chọn nhân vật{'\n'}bên dưới</Text>
-              </View>
-            )}
-          </View>
-          {FLAGS.PHOTO_UPLOAD && p.hasPhoto && p.photoUri ? (
-            <Image
-              source={{ uri: p.photoUri }}
-              accessibilityLabel="Ảnh của bạn đã được thêm"
-              style={{
-                position: 'absolute',
-                right: -10,
-                bottom: 0,
-                width: 52,
-                height: 52,
-                borderRadius: 26,
-                borderWidth: 2.5,
-                borderColor: light.accent,
-              }}
-            />
-          ) : null}
-        </View>
-
-        {/* 6 nhân vật như trong Phật đường: hàng trên Anh, Chú, Ông; hàng dưới Chị, Cô, Bà */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-          {XUNG_HO.map((x) => {
-            const on = p.xungHo === x.key;
-            return (
-              <Pressable
-                key={x.key}
-                accessibilityRole="button"
-                accessibilityLabel={x.label}
-                accessibilityState={{ selected: on }}
-                onPress={() => setProfile({ xungHo: x.key })}
-                style={{
-                  flexBasis: '30%',
-                  flexGrow: 1,
-                  alignItems: 'center',
-                  paddingVertical: 8,
-                  borderRadius: 16,
-                  backgroundColor: light.card,
-                  borderWidth: 3,
-                  borderColor: on ? light.accent : 'transparent',
-                }}
-              >
-                <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: light.circle, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' }}>
-                  <Avatar xungHo={x.key} size={52} />
-                </View>
-                <Text style={{ marginTop: 4, fontSize: 14, fontWeight: '600', color: light.ink }}>{x.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {FLAGS.PHOTO_UPLOAD && (
-          <View
-            style={{
-              marginTop: 10,
-              padding: 12,
-              borderRadius: 14,
-              backgroundColor: light.card,
-              borderWidth: 1,
-              borderColor: light.hairline,
-            }}
-          >
-            <Text style={{ fontSize: 14, fontWeight: '600', color: light.ink }}>
-              Ảnh của bạn <Text style={{ fontWeight: '400', color: light.soft }}>(không bắt buộc)</Text>
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-              <Btn
-                title={p.hasPhoto ? 'Đổi ảnh' : 'Tải ảnh lên'}
-                variant="outline"
-                bg={light.fieldBorder}
-                fg={light.ink}
-                onPress={pickPhoto}
-                style={{ minHeight: 44, flexShrink: 0 }}
-              />
-              {p.hasPhoto && (
-                <Btn
-                  title="Xóa ảnh"
-                  variant="ghost"
-                  onPress={() => setProfile({ hasPhoto: false, photoUri: undefined })}
-                  style={{ minHeight: 44, flexShrink: 0 }}
-                />
-              )}
-            </View>
-            <Text style={{ fontSize: 12, lineHeight: 17, color: light.soft, marginTop: 8 }}>
-              Ảnh chỉ hiện trong khung tên khi người khác chạm vào hình của bạn, không hiện công khai.
-            </Text>
-          </View>
-        )}
-
-        <View style={{ marginTop: 10 }}>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: light.ink }}>
-            Pháp danh <Text style={{ fontWeight: '400', color: light.accentText }}>(khuyến khích)</Text>
+        <View style={{ marginTop: 12, padding: 20, borderRadius: 20, backgroundColor: '#F4EEE2' }}>
+          <Text style={{ textAlign: 'center', fontSize: 34, lineHeight: 42, fontWeight: '800', color: light.accentText }}>Cội Nguồn Việt</Text>
+          <Text style={{ textAlign: 'center', fontSize: 19, color: light.soft, marginTop: 6 }}>
+            {dangSua ? 'Sửa thông tin của bạn' : 'Chào mừng bạn!'}
           </Text>
+          <View style={{ height: 1, backgroundColor: light.hairline, marginTop: 18 }} />
+
+          <TieuDe>Giới tính của bạn</TieuDe>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {GIOI_TINH.map((o) => (
+              <O key={o.key} label={o.label} on={g === o.key} onPress={() => setG(o.key)} h={58} size={20} />
+            ))}
+          </View>
+
+          <TieuDe>Bạn thuộc nhóm tuổi nào?</TieuDe>
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+            {NHOM_TUOI.map((o) => (
+              <O key={o.key} label={o.label} on={t === o.key} onPress={() => setT(o.key)} h={52} size={18} full={o.key === '65+'} />
+            ))}
+          </View>
+
+          {/* nhân vật suy ra từ giới tính + tuổi: cho người dùng thấy ngay vì sao app hỏi */}
+          {xh && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 10, borderRadius: 14, backgroundColor: light.card }}>
+              <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: light.circle, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' }}>
+                <Avatar xungHo={xh} size={46} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontSize: 16, color: light.ink }}>
+                  Nhân vật của bạn: <Text style={{ fontWeight: '700' }}>{nhanXungHo(xh)}</Text>
+                </Text>
+                <Text style={{ fontSize: 12.5, color: light.soft, marginTop: 1 }}>Đổi được sau ở trang Tôn giáo.</Text>
+              </View>
+            </View>
+          )}
+
+          <TieuDe>Tên hiển thị</TieuDe>
           <TextInput
-            value={p.ten}
-            onChangeText={(t) => setProfile({ ten: t })}
-            placeholder="Ví dụ: Minh Tâm"
+            value={ten}
+            onChangeText={setTen}
+            placeholder="Nhập tên hoặc biệt danh của bạn"
             placeholderTextColor="#9C8E78"
             maxLength={30}
             returnKeyType="done"
+            accessibilityLabel="Tên hiển thị"
             style={{
-              marginTop: 6,
-              minHeight: 48,
+              minHeight: 54,
               paddingHorizontal: 14,
               borderWidth: 1,
               borderColor: light.fieldBorder,
               borderRadius: 12,
               backgroundColor: light.field,
               color: light.ink,
-              fontSize: 16,
+              fontSize: 17,
             }}
           />
-          <Text style={{ fontSize: 12, lineHeight: 17, color: light.soft, marginTop: 6 }}>
-            Chưa có pháp danh thì nhập tên bạn, hoặc để trống sẽ hiện là "Phật tử".
-          </Text>
+          <Text style={{ fontSize: 14, color: light.soft, marginTop: 6 }}>Không bắt buộc</Text>
+
+          <Btn title={dangSua ? 'Lưu' : 'Bắt đầu'} disabled={!xh} onPress={luu} style={{ marginTop: 18 }} />
+          {dangSua && <Btn title="Huỷ" variant="ghost" onPress={() => router.back()} style={{ minHeight: 44, marginTop: 4 }} />}
         </View>
       </ScrollView>
-
-      <Btn
-        title={p.xungHo ? 'Tiếp tục' : 'Chọn cách xưng hô để tiếp tục'}
-        disabled={!p.xungHo}
-        onPress={() => router.push('/onboarding/chon-chua')}
-      />
     </Screen>
+  );
+}
+
+function TieuDe({ children }: { children: string }) {
+  return (
+    <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '700', color: light.ink, marginTop: 20, marginBottom: 12 }}>
+      {children}
+    </Text>
+  );
+}
+
+/** Ô chọn: chọn rồi viền vàng, nền vàng nhạt. */
+function O({ label, on, onPress, h, size, full }: { label: string; on: boolean; onPress: () => void; h: number; size: number; full?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      aria-checked={on}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexBasis: full ? '100%' : '30%',
+        flexGrow: 1,
+        minHeight: h,
+        borderRadius: 12,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: on ? light.chip : light.card,
+        borderWidth: on ? 2 : 1,
+        borderColor: on ? light.accent : light.fieldBorder,
+        opacity: pressed ? 0.85 : 1,
+      })}
+    >
+      <Text style={{ fontSize: size, fontWeight: on ? '700' : '500', color: on ? light.chipText : light.ink }}>{label}</Text>
+    </Pressable>
   );
 }

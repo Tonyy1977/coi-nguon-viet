@@ -1,4 +1,5 @@
 import type { CharKey } from './phat-duong/anims';
+import { nhanXungHo } from './hoSo';
 import { SEATS_PER_SEN } from './mock';
 
 /**
@@ -25,7 +26,8 @@ export const COLS = 8; // 4 chỗ, lối đi giữa (chỉ vẽ), 4 chỗ
 export const SEATS = ROWS * COLS;
 
 // Tên mẫu. Tên có xưng hô (Bà Sáu, Ông Tám...) chỉ gán cho đúng nhân vật; pháp danh "Diệu", "Tịnh" chỉ gán cho nữ.
-const TEN_CHUNG = ['Minh Tâm', 'Thiện Nhân', 'Phật tử', 'Huệ An', 'Phật tử', 'Phước Thiện', 'Từ Tâm'];
+// Chuỗi rỗng = người chưa đặt tên: hiện theo xưng hô của nhân vật, không gắn nhãn "Phật tử" (như người dùng thật, hoSo.ts).
+const TEN_CHUNG = ['Minh Tâm', 'Thiện Nhân', '', 'Huệ An', '', 'Phước Thiện', 'Từ Tâm'];
 const TEN_NU = ['Diệu Hạnh', 'Tịnh Liên', 'Diệu Âm'];
 const TEN_RIENG: Record<NhanVat, string[]> = {
   anh: ['Anh Hai'],
@@ -56,7 +58,7 @@ export function randomPerson(rng: () => number): Occupant {
 function person(rng: () => number): Occupant {
   const nv = NHAN_VAT[Math.floor(rng() * NHAN_VAT.length)];
   const pool = [...TEN_CHUNG, ...(NU.includes(nv) ? TEN_NU : []), ...TEN_RIENG[nv]];
-  return { nv, look: Math.floor(rng() * LOOKS), ten: pool[Math.floor(rng() * pool.length)] };
+  return { nv, look: Math.floor(rng() * LOOKS), ten: pool[Math.floor(rng() * pool.length)] || nhanXungHo(nv) };
 }
 
 /** Số người ban đầu của từng Sen (mẫu): Sen 1 đầy, Sen 2 gần nửa, Sen 3 trống. */

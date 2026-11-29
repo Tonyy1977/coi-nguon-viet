@@ -20,6 +20,17 @@ export async function askPermission(): Promise<boolean> {
   return res.status === 'granted';
 }
 
+/**
+ * Quyền thông báo trên máy này: 'chua' = chưa hỏi (hỏi được), 'granted' / 'denied' = đã trả lời, 'khong-ho-tro' = máy không
+ * nhận được (chỉ có ở bản web). Dùng để chỉ hỏi bật nhắc khi còn hỏi được.
+ */
+export type TrangThaiNhac = 'chua' | 'granted' | 'denied' | 'khong-ho-tro';
+export async function trangThaiNhac(): Promise<TrangThaiNhac> {
+  const cur = await Notifications.getPermissionsAsync();
+  if (cur.status === 'granted') return 'granted';
+  return cur.status === 'undetermined' || cur.canAskAgain ? 'chua' : 'denied';
+}
+
 /** Câu dặn thêm dưới phần nhắc nhở. Trên điện thoại không cần; bản web dặn cách bật (thêm vào màn hình chính...). */
 export function ghiChuNhac(): string | null {
   return null;

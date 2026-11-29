@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Alert, ScrollView, Switch, Text, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { CaiAppDong } from '@/components/CaiApp';
 import { Body, Btn, Card, H1, Screen } from '@/components/ui';
 import { TEMPLES } from '@/lib/mock';
-import { ghiChuNhac, xoaHetNhac } from '@/lib/notify';
+import { NHOM_TUOI } from '@/lib/hoSo';
+import { askPermission, ghiChuNhac, rescheduleAll, trangThaiNhac, type TrangThaiNhac, xoaHetNhac } from '@/lib/notify';
 import { NotifPrefs, useStore } from '@/lib/store';
 import { XUNG_HO, light } from '@/lib/theme';
 
@@ -21,6 +23,23 @@ export default function Toi() {
   const followed = TEMPLES.filter((t) => state.follows.includes(t.id));
   // bản web: dặn cách nhận nhắc nếu máy này chưa nhận được (iPhone phải mở từ icon ngoài màn hình chính)
   const ghiChu = ghiChuNhac();
+  // màn đầu không còn bước thông báo: máy chưa cho phép thì có nút bật ở đây (ngoài lần hỏi khi có ngày giỗ đầu tiên)
+  const [quyen, setQuyen] = useState<TrangThaiNhac | null>(null);
+  useEffect(() => {
+    trangThaiNhac()
+      .then(setQuyen)
+      .catch(() => {});
+  }, []);
+  const batNhac = () => {
+    // gọi xin quyền ngay trong lúc bấm (Safari chỉ hỏi khi do người dùng bấm)
+    askPermission()
+      .then((ok) => {
+        setQuyen(ok ? 'granted' : 'denied');
+        if (ok) rescheduleAll(state).catch(() => 0);
+      })
+      .catch(() => {});
+  };
+  const tuoi = NHOM_TUOI.find((x) => x.key === p.nhomTuoi)?.label;
 
   function confirmDelete() {
     Alert.alert(
@@ -62,7 +81,7 @@ export default function Toi() {
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 18, fontWeight: '600', color: light.ink }}>{displayName}</Text>
-            <Body>{XUNG_HO.find((x) => x.key === p.xungHo)?.label ?? ''}</Body>
+            <Body>{[XUNG_HO.find((x) => x.key === p.xungHo)?.label, tuoi && (p.nhomTuoi === '65+' ? tuoi : `${tuoi} tuổi`)].filter(Boolean).join(' · ')}</Body>
           </View>
           <Btn
             title="Đổi"
@@ -99,6 +118,9 @@ export default function Toi() {
           </View>
         ))}
         {ghiChu && <Text style={{ marginTop: 8, fontSize: 12, lineHeight: 18, color: light.soft }}>{ghiChu}</Text>}
+        {quyen === 'chua' && (
+          <Btn title="Bật thông báo trên máy này" variant="outline" bg={light.accent} fg={light.accentText} style={{ marginTop: 10, minHeight: 46 }} onPress={batNhac} />
+        )}
 
         {followed.length > 0 && (
           <>

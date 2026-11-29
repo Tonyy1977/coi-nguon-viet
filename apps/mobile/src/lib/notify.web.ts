@@ -26,6 +26,14 @@ export function ghiChuNhac(): string | null {
   return 'Trình duyệt này chưa nhận được nhắc. Bạn mở bằng Safari hoặc Chrome rồi thêm vào màn hình chính.';
 }
 
+/** Quyền thông báo trên máy này (xem notify.ts). iPhone mở trong Safari, trình duyệt không có web push: 'khong-ho-tro'. */
+export type TrangThaiNhac = 'chua' | 'granted' | 'denied' | 'khong-ho-tro';
+export function trangThaiNhac(): Promise<TrangThaiNhac> {
+  if (!hoTro()) return Promise.resolve('khong-ho-tro');
+  const p = Notification.permission;
+  return Promise.resolve(p === 'granted' ? 'granted' : p === 'denied' ? 'denied' : 'chua');
+}
+
 export function askPermission(): Promise<boolean> {
   if (!hoTro()) return Promise.resolve(false);
   if (Notification.permission === 'granted') return Promise.resolve(true);
