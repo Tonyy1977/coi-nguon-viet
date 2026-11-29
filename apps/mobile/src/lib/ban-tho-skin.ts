@@ -118,10 +118,9 @@ export const BOTTOM = {
  * - phat: ảnh Khoa thiết kế (28/11/2026; hai bình sứ cắm sen, hai đèn hoa sen trên chân đồng, hai chén trà, bát hương sứ
  *   xanh vẽ hoa sen), 1536x1024 cắt từ trên ngọn sen tới hết gờ mặt bàn như dải Công giáo, quầng đèn vẽ sẵn bị vỡ ô nên làm mịn
  *   lại (~/looks/phat_asset.py). Dải cao hơn dải chuẩn một chút (470/1280); ảnh thờ vẫn giữ cỡ chuẩn.
- * - khong: ảnh Khoa thiết kế (bản 3, 29/11/2026; án thư, hai đèn lồng đỏ cột rồng ở hai đầu bàn, bình sứ hoa lam cắm cúc
- *   vàng, ly trắng, lan vàng, hai chén có nắp, bát hương sứ rồng cỡ như các bàn khác, mâm ngũ quả sứ). Cắt tới hết gờ mặt bàn,
- *   bỏ diềm chạm và chân bàn như các dải khác (~/looks/khong_asset.py). Bó hoa cao nên dải cao hơn dải chuẩn (582/1280);
- *   ảnh thờ vẫn giữ cỡ chuẩn.
+ * - khong: ảnh Khoa thiết kế (bản 4, 29/11/2026; án thư, hai đèn lồng đỏ cột rồng ở hai đầu bàn, bình sứ hoa lam cắm cúc
+ *   vàng, ly trắng, lan vàng (bình hạ thấp), hai chén có nắp, bát hương sứ rồng cỡ như các bàn khác, mâm ngũ quả sứ). Cắt tới hết
+ *   gờ mặt bàn, bỏ diềm chạm và chân bàn như các dải khác (~/looks/khong_asset.py); dải 497/1280, ảnh thờ giữ cỡ chuẩn.
  * - cong: ảnh Khoa thiết kế (ly trắng trong bình sứ xanh, hai nến trên chân đồng, bát sứ có thánh giá), 1536x1024 cắt từ trên
  *   ngọn hoa tới hết gờ mặt bàn, bỏ thân tủ (~/looks/cong_asset.py); thắp cả nến và hương. Hoa cao nên dải cao hơn (528/1280).
  *   Hai cây nến đã bỏ khỏi dải (sau nến là nền trong suốt), app vẽ từ ảnh `nen_tien_*.webp` và cho cháy ngắn dần.
@@ -156,10 +155,10 @@ export const BOTTOM_SKIN: Record<TonGiao, BottomSkin> = {
   },
   khong: {
     strip: require('../../assets/ban-tho/ban_tien_khong.webp'),
-    ratio: 582 / 1280,
-    shelfY: 0.7608,
-    censer: { x: 0.487, y: 0.6183, len: 170 / 1536, spread: 34 / 1536 },
-    lamps: [{ x: 0.0848, y: 0.5936 }, { x: 0.9318, y: 0.5942 }],
+    ratio: 497 / 1280,
+    shelfY: 0.7184,
+    censer: { x: 0.4825, y: 0.5849, len: 170 / 1536, spread: 34 / 1536 },
+    lamps: [{ x: 0.0857, y: 0.5254 }, { x: 0.9324, y: 0.5261 }],
     lampR: 0.031,
     lampStyle: 'long-do',
   },

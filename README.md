@@ -134,12 +134,12 @@ không có sẵn); file migration thật không bị đổi.
   trên ngọn sen tới hết gờ mặt bàn, bỏ thân tủ (`~/looks/phat_asset.py`), nên cao hơn dải chuẩn một chút: 470/1280; ảnh thờ vẫn giữ
   cỡ chuẩn. Quầng sáng vẽ sẵn quanh hai đèn sen bị vỡ ô vuông (thấy rõ trên nền gỗ tối) nên được làm mịn lại, đồ vật giữ nguyên;
   app thêm quầng ấm thở chậm phía sau dải (không còn tia sáng xoay như dải cũ).
-- Dải Không là ảnh Khoa thiết kế (bản 3, 29/11/2026; 1774 × 887 nền trong suốt, bát hương đã thu nhỏ cho cân với các bàn khác).
-  Bàn có diềm chạm hoa văn và chân bên dưới mặt bàn: cắt tới hết gờ mặt bàn (gồm bậc mỏng dưới gờ), bỏ diềm và chân như các dải
-  khác, rồi thu về bề ngang 1280 (`~/looks/khong_asset.py`). Bó hoa cao nên dải cao hơn dải chuẩn (582/1280); ảnh thờ vẫn giữ cỡ
-  chuẩn. Nén hương dài như các bàn kia.
-- Cỡ đồ thờ so với bề ngang ảnh (để thiết kế dải mới cho cân): bát hương rộng 14.8% (Phật) / 18.0% (Công giáo) / 17.0% (Không),
-  cao 12.4% / 12.6% / 12.8%; thân bình hoa rộng 8.1% / 10.0% / 8.3%, cao 13.2% / 16.7% / 18.9%; bình + hoa cao 30.6% / 35.4% / 38.4%.
+- Dải Không là ảnh Khoa thiết kế (bản 4, 29/11/2026; 1774 × 887 nền trong suốt; bát hương thu nhỏ, bình hoa hạ thấp cho cân với
+  các bàn khác). Bàn có diềm chạm hoa văn và chân bên dưới mặt bàn: cắt tới hết gờ mặt bàn (gồm bậc mỏng dưới gờ), bỏ diềm và chân
+  như các dải khác, rồi thu về bề ngang 1280 (`~/looks/khong_asset.py`): dải 497/1280, ảnh thờ giữ cỡ chuẩn, nén hương dài như các
+  bàn kia.
+- Cỡ đồ thờ so với bề ngang ảnh (để thiết kế dải mới cho cân): bát hương rộng 14.8% (Phật) / 18.0% (Công giáo) / 17.2% (Không),
+  cao 12.4% / 12.6% / 12.7%; thân bình hoa rộng 8.1% / 10.0% / 8.1%, cao 13.2% / 16.7% / 16.3%; bình + hoa cao 30.6% / 35.4% / 30.9%.
 - Khung mẫu để thiết kế (thư mục `design/`):
   - `mau-day-ban-gia-tien.png`: dải bàn gia tiên, PNG nền trong suốt 2560 x 854 (hoặc 1280 x 427). Toạ độ theo khổ 1280 x 427:
     vùng ảnh thờ x 280..1000, y 0..190 để trống; mặt bàn y 330..405, chân ảnh thờ y = 338, chân đồ vật y = 362;
