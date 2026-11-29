@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, View } from 'react-native';
 import Svg, { Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { SoftGlow } from './SoftGlow';
-import { HuongState } from '@/lib/huong';
+import { HuongState, thanNenConLai } from '@/lib/huong';
 
 /** Một ngọn lửa: hình giọt nước, lõi trắng vàng, viền cam, chập chờn nhẹ (native driver). */
 function Flame({ x, y, h, live, delay }: { x: number; y: number; h: number; live: boolean; delay: number }) {
@@ -74,18 +74,30 @@ function Flame({ x, y, h, live, delay }: { x: number; y: number; h: number; live
   );
 }
 
+/** Một cây nến trên màn hình (pt): hộp ảnh nến nguyên cây, phần đầu (vành + tim) và chân lửa tính từ đỉnh ảnh nến. */
+export interface NenTrenManHinh {
+  img: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  cap: number;
+  wick: number;
+}
+
 /**
- * Nến trên bàn thờ trên (Công giáo). Ảnh có sẵn hai cây nến chưa thắp; bấm "Thắp nến" (hoặc chạm vào nến)
- * thì app vẽ ngọn lửa trên tim. Cháy trong một thời gian rồi tắt, giống hương.
+ * Nến trên bàn thờ (Công giáo): app tự vẽ cây nến như nén hương, ảnh nền chỉ có chân nến. Bấm "Thắp nến" (hoặc chạm vào nến)
+ * thì có ngọn lửa trên tim; nến cháy ngắn dần: thân cắt bớt từ trên xuống, phần đầu có tim tụt xuống theo, ngọn lửa đi theo tim.
+ * Cháy hết thì tắt, còn mẩu nến; thắp lại là cây nến mới.
  */
 export function Candles({
-  points,
+  nen,
   h,
   state,
   live,
   onPress,
 }: {
-  points: { x: number; y: number }[];
+  nen: NenTrenManHinh[];
   /** chiều cao ngọn lửa (pt) */
   h: number;
   state: HuongState;
@@ -93,16 +105,33 @@ export function Candles({
   onPress: () => void;
 }) {
   const lit = state.phase === 'burning';
+  const conLai = thanNenConLai(state);
+  const ds = nen.map((n) => {
+    const hv = n.cap + (n.h - n.cap) * conLai; // chiều cao nến đang thấy
+    return { ...n, hv, top: n.y + n.h - hv };
+  });
   return (
     <>
-      {lit && points.map((p, i) => <Flame key={i} x={p.x} y={p.y} h={h} live={live} delay={i * 170} />)}
-      {points.map((p, i) => (
+      {ds.map((n, i) => (
+        <View key={`nen${i}`} pointerEvents="none" style={{ position: 'absolute', left: n.x, top: n.top, width: n.w, height: n.hv }}>
+          {/* thân: đoạn dưới cùng của ảnh nến (ống đều), chồng nửa điểm lên phần đầu cho khỏi hở */}
+          <View style={{ position: 'absolute', left: 0, top: n.cap - 0.5, width: n.w, height: n.hv - n.cap + 0.5, overflow: 'hidden' }}>
+            <Image source={n.img} style={{ position: 'absolute', left: 0, top: n.hv - n.cap + 0.5 - n.h, width: n.w, height: n.h }} />
+          </View>
+          {/* phần đầu: vành nến và tim */}
+          <View style={{ position: 'absolute', left: 0, top: 0, width: n.w, height: n.cap, overflow: 'hidden' }}>
+            <Image source={n.img} style={{ position: 'absolute', left: 0, top: 0, width: n.w, height: n.h }} />
+          </View>
+        </View>
+      ))}
+      {lit && ds.map((n, i) => <Flame key={i} x={n.x + n.w / 2} y={n.top + n.wick} h={h} live={live} delay={i * 170} />)}
+      {ds.map((n, i) => (
         <Pressable
           key={`tap${i}`}
           accessibilityRole="button"
           accessibilityLabel="Thắp nến"
           onPress={onPress}
-          style={{ position: 'absolute', left: p.x - h * 0.6, top: p.y - h * 1.1, width: h * 1.2, height: h * 3.2 }}
+          style={{ position: 'absolute', left: n.x + n.w / 2 - Math.max(n.w, h * 1.2) / 2, top: n.top - h * 1.1, width: Math.max(n.w, h * 1.2), height: n.hv + h * 1.1 }}
         >
           <View />
         </Pressable>

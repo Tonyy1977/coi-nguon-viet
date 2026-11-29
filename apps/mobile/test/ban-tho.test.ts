@@ -2,7 +2,7 @@ import { solarToLunar } from '@chua/lunar';
 import { describe, expect, it } from 'vitest';
 import { AnhTho, gioCuaAnh } from '../src/lib/banTho';
 import { Gio } from '../src/lib/gio';
-import { BURN_MS, huongState, stickLengths } from '../src/lib/huong';
+import { BURN_MS, MAU_NEN, NEN_MS, huongState, stickLengths, thanNenConLai } from '../src/lib/huong';
 
 describe('hương cháy', () => {
   it('chưa thắp thì nguyên, thắp rồi ngắn dần, hết thì tàn', () => {
@@ -46,5 +46,32 @@ describe('ảnh thờ liên kết ngày giỗ', () => {
   });
   it('liên kết tới ngày giỗ đã xóa thì bỏ qua, không lỗi', () => {
     expect(gioCuaAnh([anh('a1', 'khong-co')], [], today, 7)).toEqual([]);
+  });
+});
+
+describe('nến cháy ngắn dần như hương', () => {
+  it('nến 7 phút ở mọi bàn thờ, hương 3 phút', () => {
+    expect(NEN_MS).toBe(7 * 60 * 1000);
+    expect(BURN_MS).toBe(3 * 60 * 1000);
+  });
+
+  it('chưa thắp thì nguyên cây, đang cháy ngắn dần đều, cháy hết còn mẩu nến', () => {
+    expect(thanNenConLai(huongState(null, 0, NEN_MS))).toBe(1);
+    expect(thanNenConLai(huongState(0, 0, NEN_MS))).toBe(1);
+    expect(thanNenConLai(huongState(0, NEN_MS / 2, NEN_MS))).toBeCloseTo(MAU_NEN + (1 - MAU_NEN) / 2);
+    expect(thanNenConLai(huongState(0, NEN_MS, NEN_MS))).toBe(MAU_NEN);
+    expect(thanNenConLai(huongState(0, NEN_MS * 3, NEN_MS))).toBe(MAU_NEN);
+    let truoc = 1;
+    for (let t = 0; t <= NEN_MS; t += NEN_MS / 28) {
+      const v = thanNenConLai(huongState(0, t, NEN_MS));
+      expect(v).toBeLessThanOrEqual(truoc); // không bao giờ dài ra
+      truoc = v;
+    }
+  });
+
+  it('bàn gia tiên thắp nến và hương cùng lúc: phút thứ 5 hương đã tàn, nến vẫn cháy', () => {
+    const t = 5 * 60 * 1000;
+    expect(huongState(0, t, BURN_MS).phase).toBe('ash');
+    expect(huongState(0, t, NEN_MS).phase).toBe('burning');
   });
 });

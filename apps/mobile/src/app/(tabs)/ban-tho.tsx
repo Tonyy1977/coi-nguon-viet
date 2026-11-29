@@ -63,10 +63,13 @@ export default function BanThoTab() {
 
   const litT = litTs[tuong.id] ?? null;
   const hT = huongState(litT, now, nen ? NEN_MS : BURN_MS);
-  // bàn gia tiên theo tôn giáo: có bát hương thì tính giờ theo hương, chỉ có nến thì theo nến
+  // dải bàn gia tiên theo tôn giáo
   const BS = BOTTOM_SKIN[dao];
-  const hB = huongState(litB, now, BS.censer ? BURN_MS : NEN_MS);
-  const cachB = BS.censer && BS.candles ? 'ca-hai' : BS.candles ? 'nen' : 'huong';
+  // bàn gia tiên: hương cháy 3 phút, nến 7 phút (cùng lúc thắp); nút "Đang thắp" theo cái cháy lâu hơn
+  const hB = huongState(litB, now, BURN_MS);
+  const hBn = huongState(litB, now, NEN_MS);
+  const cachB = BS.censer && BS.nen ? 'ca-hai' : BS.nen ? 'nen' : 'huong';
+  const hBtn = cachB === 'huong' ? hB : hBn;
   const thapT = () => {
     const n = Date.now();
     setNow(n);
@@ -174,7 +177,13 @@ export default function BanThoTab() {
                       </>
                     )}
                     {nen ? (
-                      <Candles points={T.candles.map((c) => ({ x: left + c.x * iw, y: c.y * hS }))} h={T.flame * hS} state={hT} live={focused} onPress={thapT} />
+                      <Candles
+                        nen={(T.nen ?? []).map((n) => ({ img: n.img, x: left + n.x * iw, y: n.y * hS, w: n.w * iw, h: n.h * hS, cap: n.cap * n.h * hS, wick: n.wick * n.h * hS }))}
+                        h={T.flame * hS}
+                        state={hT}
+                        live={focused}
+                        onPress={thapT}
+                      />
                     ) : (
                       <Censer live={focused} smokeColor="#FFFFFF" smokeAlpha={0.4} state={hT} cx={left + T.censer.x * iw} cy={T.censer.y * hS} len={T.censer.len * hS} spread={T.censer.spread * hS} k={hS / 450} onPress={thapT} />
                     )}
@@ -238,7 +247,10 @@ export default function BanThoTab() {
                 const yTop = top0 + 2;
                 const GAP = 10;
                 const fw3 = (w - 2 * PAD - 2 * GAP) / 3; // đúng 3 ảnh vừa khung hình, vuốt ngang xem tiếp
-                const fhMax = Math.max(50, Math.min(0.5 * Hf, sTop + 0.58 * hs - yTop));
+                // ảnh thờ giữ cỡ như với dải bàn chuẩn (427/1280): dải cao hơn (Công giáo, hoa ly cao) chỉ che thêm phần thân ảnh, không che mặt
+                const hs0 = w * BOTTOM.ratio;
+                const sTop0 = Hf - (CTRL_BOT + PAD) - NAME - hs0;
+                const fhMax = Math.max(50, Math.min(0.5 * Hf, sTop0 + 0.58 * hs0 - yTop));
                 const fw = Math.min(fw3, fhMax * FR);
                 const fh = fw / FR;
                 const sidePad = Math.max(PAD, (w - 3 * fw - 2 * GAP) / 2);
@@ -278,8 +290,14 @@ export default function BanThoTab() {
                           </View>
                         ),
                       )}
-                    {B.candles && (
-                      <Candles points={B.candles.map((c) => ({ x: c.x * w, y: c.y * hs }))} h={(B.flame ?? 0.03) * w} state={hB} live={focused} onPress={thapB} />
+                    {B.nen && (
+                      <Candles
+                        nen={B.nen.map((n) => ({ img: n.img, x: n.x * w, y: n.y * hs, w: n.w * w, h: n.h * hs, cap: n.cap * n.h * hs, wick: n.wick * n.h * hs }))}
+                        h={(B.flame ?? 0.03) * w}
+                        state={hBn}
+                        live={focused}
+                        onPress={thapB}
+                      />
                     )}
                     {B.censer && (
                       <Censer live={focused} smokeColor="#F4EBDD" smokeAlpha={0.24} state={hB} cx={B.censer.x * w} cy={B.censer.y * hs} len={B.censer.len * w} spread={B.censer.spread * w} k={k} onPress={thapB} />
@@ -314,8 +332,8 @@ export default function BanThoTab() {
                       cach={cachB}
                       thap={thapB}
                       khan={() => moKhan(khan === 'tien' ? null : 'tien')}
-                      burning={hB.phase === 'burning'}
-                      ash={hB.phase === 'ash'}
+                      burning={hBtn.phase === 'burning'}
+                      ash={hBtn.phase === 'ash'}
                       khanLabel={
                         khan === 'tien'
                           ? cong ? 'Xong' : 'Xong khấn'

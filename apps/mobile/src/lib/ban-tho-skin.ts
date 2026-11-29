@@ -12,6 +12,23 @@ import type { TonGiao } from './tonGiao';
 const px = (x: number) => (x + 300) / 1854;
 const py = (y: number) => y / 1254;
 
+/**
+ * Một cây nến app tự vẽ (như nén hương): ảnh cây nến tách từ ảnh thiết kế, còn trong ảnh nền chỉ có chân nến.
+ * x, y, w, h: hộp ảnh nến nguyên cây (tỉ lệ trên khung, như các điểm neo khác).
+ * cap: phần đầu (vành + tim) tính từ đỉnh ảnh nến, tỉ lệ trên chiều cao nến: khi cháy, phần này tụt xuống theo;
+ *      thân bên dưới là ống đều nên cắt bớt từ trên xuống được.
+ * wick: chân ngọn lửa (giữa tim) tính từ đỉnh ảnh nến, tỉ lệ trên chiều cao nến.
+ */
+export interface Nen {
+  img: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  cap: number;
+  wick: number;
+}
+
 export interface TopSkin {
   img: number;
   /** tâm và bán kính hào quang (chỉ dùng khi vị thờ có hào quang) */
@@ -22,8 +39,8 @@ export interface TopSkin {
   lampSoft?: boolean;
   /** miệng lư / bát hương: app vẽ 3 nén hương và khói từ đây */
   censer: { x: number; y: number; len: number; spread: number };
-  /** tim nến (Công giáo); app vẽ ngọn lửa ngay trên tim, cao `flame` */
-  candles: { x: number; y: number }[];
+  /** nến (Công giáo): app vẽ cây nến, cháy ngắn dần, ngọn lửa cao `flame` (tỉ lệ trên chiều cao khung) */
+  nen?: Nen[];
   flame: number;
 }
 
@@ -33,21 +50,49 @@ const KHAM: Omit<TopSkin, 'img'> = {
   lamps: [{ x: px(90), y: py(310) }, { x: px(1162), y: py(310) }],
   lampR: 60 / 1254,
   censer: { x: px(629), y: py(1046), len: 170 / 1254, spread: 30 / 1254 },
-  candles: [{ x: px(459), y: py(886) }, { x: px(794), y: py(886) }],
   flame: 72 / 1254,
 };
 
 /**
+ * Khám Công giáo (Chúa, Đức Mẹ: ảnh Khoa thiết kế 1199x1312, chung khung gỗ vòm, đèn treo, nến, bình hoa ly). Cắt bớt thân
+ * bàn ở hàng 900 (còn tới dưới mép bàn như mẫu Phật), phóng cao 1254 rồi nối hai bên cho đủ 1854 (~/looks/cong_asset.py).
+ * Toạ độ đo trên ảnh gốc, đổi sang tỉ lệ trên khổ 1854x1254. Thắp nến (không hương): `censer` không dùng.
+ * Hai cây nến đã xoá khỏi ảnh (vẽ lại vách gỗ phía sau), tách thành ảnh riêng `nen_*.webp` để app vẽ và cho cháy ngắn dần.
+ */
+const KHAM_CONG: Omit<TopSkin, 'img' | 'halo'> = {
+  lamps: [{ x: 0.1423, y: 0.3078 }, { x: 0.8547, y: 0.3078 }],
+  lampR: 0.0644,
+  censer: { x: 0.5, y: 0.93, len: 0.13, spread: 0.024 },
+  flame: 0.04,
+};
+
+/**
  * Ảnh tầng trên theo vị thờ (đều 1854x1254 sau khi nối hai bên).
- * Chúa, Đức Mẹ: ảnh TẠM dựng lại từ khám Quan Âm (~/looks/ban_tho_tam.py), chờ Khoa thiết kế.
+ * Chúa, Đức Mẹ: ảnh Khoa thiết kế (xem KHAM_CONG). Hào quang dịu: Đức Mẹ quanh vòng sao trên đầu, Chúa sau đầu và thanh ngang.
  * Ngũ tự: ảnh Khoa thiết kế (bài vị "Ngũ Vị Gia Thần", bát hương sứ, hai đèn lồng đỏ), nối hai bên và làm nhoè 4 mép
  * (~/looks/ngutu_asset.py).
  */
 export const TOP_SKIN: Record<TuongId, TopSkin> = {
   'thich-ca': { ...KHAM, img: require('../../assets/ban-tho/top_thichca.webp') },
   'quan-am': { ...KHAM, img: require('../../assets/ban-tho/top_quanam.webp') },
-  chua: { ...KHAM, img: require('../../assets/ban-tho/top_chua.webp') },
-  'duc-me': { ...KHAM, img: require('../../assets/ban-tho/top_ducme.webp') },
+  chua: {
+    ...KHAM_CONG,
+    img: require('../../assets/ban-tho/top_chua.webp'),
+    halo: { x: 0.4985, y: 0.2667, r: 0.2333 },
+    nen: [
+      { img: require('../../assets/ban-tho/nen_chua_l.webp'), x: 0.3061, y: 0.6956, w: 0.0353, h: 0.1444, cap: 0.2923, wick: 0.0615 },
+      { img: require('../../assets/ban-tho/nen_chua_r.webp'), x: 0.6586, y: 0.6956, w: 0.0346, h: 0.1444, cap: 0.2923, wick: 0.0615 },
+    ],
+  },
+  'duc-me': {
+    ...KHAM_CONG,
+    img: require('../../assets/ban-tho/top_ducme.webp'),
+    halo: { x: 0.4947, y: 0.1833, r: 0.1667 },
+    nen: [
+      { img: require('../../assets/ban-tho/nen_ducme_l.webp'), x: 0.3069, y: 0.6967, w: 0.0346, h: 0.1444, cap: 0.2846, wick: 0.0538 },
+      { img: require('../../assets/ban-tho/nen_ducme_r.webp'), x: 0.6586, y: 0.6967, w: 0.0353, h: 0.1444, cap: 0.2846, wick: 0.0538 },
+    ],
+  },
   'ngu-tu': {
     ...KHAM,
     img: require('../../assets/ban-tho/top_ngutu.webp'),
@@ -68,21 +113,25 @@ export const BOTTOM = {
 };
 
 /**
- * Dải bàn gia tiên theo tôn giáo. Toạ độ là tỉ lệ trên dải 1280x427: x / 1280, y / 427; độ dài, bán kính / 1280.
+ * Dải bàn gia tiên theo tôn giáo. Toạ độ là tỉ lệ trên dải (x / rộng, y / cao); độ dài, bán kính / rộng.
  * - phat: dải cũ (lư hương vàng, đèn hoa sen, hoa sen)
  * - khong: đồ sứ như bàn thờ Ngũ tự (bình hoa, đèn lồng đỏ, bát hương sứ, chén, mâm quả)
- * - cong: hoa trắng, hai cây nến, bát hương sứ (thắp cả nến và hương)
- * Dải khong và cong hiện là bản TẠM dựng từ ảnh Ngũ tự (~/looks/gia_tien_strips.py), chờ Khoa thiết kế.
+ * - cong: ảnh Khoa thiết kế (ly trắng trong bình sứ xanh, hai nến trên chân đồng, bát sứ có thánh giá), 1536x1024 cắt từ trên
+ *   ngọn hoa tới hết gờ mặt bàn, bỏ thân tủ (~/looks/cong_asset.py); thắp cả nến và hương. Hoa cao nên dải cao hơn (528/1280).
+ *   Hai cây nến đã bỏ khỏi dải (sau nến là nền trong suốt), app vẽ từ ảnh `nen_tien_*.webp` và cho cháy ngắn dần.
+ * Dải khong hiện là bản TẠM dựng từ ảnh Ngũ tự (~/looks/gia_tien_strips.py), chờ Khoa thiết kế.
  * Khung mẫu để thiết kế: design/mau-day-ban-gia-tien.png (xem README).
  */
 export interface BottomSkin {
   strip: number;
+  /** cao / rộng của dải nếu khác dải chuẩn 427/1280 */
+  ratio?: number;
   /** mép sau mặt bàn: chân ảnh thờ đặt ngay trên đường này */
   shelfY: number;
   /** miệng bát hương / lư hương: app vẽ 3 nén hương và khói */
   censer?: { x: number; y: number; len: number; spread: number };
-  /** tim nến: app vẽ ngọn lửa cao `flame` */
-  candles?: { x: number; y: number }[];
+  /** nến app vẽ (cháy ngắn dần), ngọn lửa cao `flame` (tỉ lệ trên bề ngang dải) */
+  nen?: Nen[];
   flame?: number;
   /** đèn: 'sen' = đèn hoa sen (quầng hồng + tia), 'long-do' = đèn lồng đỏ (quầng mềm) */
   lamps: { x: number; y: number }[];
@@ -111,10 +160,14 @@ export const BOTTOM_SKIN: Record<TonGiao, BottomSkin> = {
   },
   cong: {
     strip: require('../../assets/ban-tho/ban_tien_cong.webp'),
-    shelfY: 338 / 427,
-    censer: BAT_HUONG_SU,
-    candles: [{ x: 340 / 1280, y: 196 / 427 }, { x: 940 / 1280, y: 196 / 427 }],
-    flame: 34 / 1280,
+    ratio: 528 / 1280,
+    shelfY: 0.831,
+    censer: { x: 0.4987, y: 0.5893, len: 0.1107, spread: 0.0221 },
+    nen: [
+      { img: require('../../assets/ban-tho/nen_tien_l.webp'), x: 0.2702, y: 0.3807, w: 0.0553, h: 0.3002, cap: 0.2105, wick: 0.0526 },
+      { img: require('../../assets/ban-tho/nen_tien_r.webp'), x: 0.6751, y: 0.3807, w: 0.0553, h: 0.3002, cap: 0.2105, wick: 0.0526 },
+    ],
+    flame: 0.0299,
     lamps: [],
     lampR: 0,
     lampStyle: 'none',

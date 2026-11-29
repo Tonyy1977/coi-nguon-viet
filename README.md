@@ -91,20 +91,25 @@ không có sẵn); file migration thật không bị đổi.
   | Tôn giáo | Vị thờ | Thắp | Hào quang | Câu dưới ảnh (tạm) |
   |---|---|---|---|---|
   | Phật giáo | Thích Ca, Quan Âm | hương | tia sáng xoay | Nam mô … (3 lần) |
-  | Công giáo | Chúa, Đức Mẹ | **nến** (app vẽ ngọn lửa trên tim nến) | sáng dịu | Lạy Chúa Giêsu… / Lạy Mẹ Maria… |
+  | Công giáo | Chúa, Đức Mẹ | **nến** (app vẽ cây nến, cháy ngắn dần) | sáng dịu | Lạy Chúa Giêsu… / Lạy Mẹ Maria… |
   | Không | Ngũ tự (thờ Ngũ Vị Gia Thần) | hương | không | Kính lạy Ngũ Vị Gia Thần… |
 
 - Nút trên bàn thờ: Công giáo là "Thắp nến" và "Cầu nguyện"; bàn gia tiên "Cầu cho ông bà" / "Cầu nguyện giỗ …".
-  Nến cháy 10 phút rồi tắt (hương 3 phút).
+  Nến cháy 7 phút ở mọi bàn có nến, hương 3 phút. Nến do app tự vẽ như nén hương (ảnh nền chỉ có chân nến): cây nến tách từ
+  ảnh thiết kế (`assets/ban-tho/nen_*.webp`), thắp lên thì ngắn dần, phần đầu có tim và ngọn lửa tụt xuống theo; cháy hết thì tắt,
+  còn mẩu nến (20% thân), bấm "Thắp lại" là cây nến mới (`Candles`, `thanNenConLai` trong `src/lib/huong.ts`).
 - Bài khấn theo tôn giáo (`src/lib/vankhan.ts`): Phật giáo giữ nguyên; Công giáo là lời nguyện (Dấu Thánh Giá, cầu cho ông bà,
   cầu nguyện ngày giỗ, kết Amen, ghi ngày dương kèm ngày âm, không cần họ tên / địa chỉ gia chủ); Không là khấn thần linh
   (Ngũ Vị Gia Thần) và khấn gia tiên, giỗ bỏ câu niệm Phật. Công giáo gọi mục này là "Lời nguyện". **Các câu chữ là bản tạm, Khoa sửa sau.**
 - **Ngũ tự** dùng ảnh Khoa thiết kế (bài vị "Ngũ Vị Gia Thần", bát hương sứ, hai đèn lồng đỏ): nối hai bên bằng khung gỗ kéo dài,
   4 mép nhoè và tối dần vào màu gỗ của tầng (`~/looks/ngutu_asset.py`). App vẽ quầng sáng mềm cho hai đèn lồng và 3 nén hương trong bát.
-- **Ảnh Chúa, Đức Mẹ hiện là ảnh tạm** dựng lại từ khám Quan Âm (`~/looks/ban_tho_tam.py`): khám trơn, đèn lồng, hai nến chưa thắp,
-  hoa trắng, thánh giá / chữ M với 12 ngôi sao.
-  Khi có ảnh thiết kế: ảnh vuông 1254 × 1254 (mình tự nối hai bên), thay `assets/ban-tho/top_chua.webp`, `top_ducme.webp`.
-  Mỗi ảnh có vị trí hiệu ứng riêng trong `src/lib/ban-tho-skin.ts` (TOP_SKIN, toạ độ trên ảnh vuông): hào quang, đèn, miệng bát hương, tim nến.
+- **Chúa, Đức Mẹ** dùng ảnh Khoa thiết kế (28/11/2026; khung gỗ vòm, hai đèn treo có thánh giá, hai chân nến đồng, hoa ly
+  trong bình sứ xanh; Chúa là thánh giá INRI với Kinh Thánh mở, Đức Mẹ đứng trên mây với vòng 12 ngôi sao). Ảnh gốc 1199 × 1312
+  cắt bớt thân bàn ở hàng 900 (còn tới dưới mép bàn như mẫu Phật), phóng cao 1254 rồi nối hai bên, mép nhoè vào màu gỗ
+  (`~/looks/cong_asset.py`). Hai ảnh chung khung nên chung vị trí nến, đèn (`KHAM_CONG` trong `src/lib/ban-tho-skin.ts`); hào quang dịu
+  riêng: Đức Mẹ quanh vòng sao, Chúa sau đầu và thanh ngang. Thay ảnh khác: sửa toạ độ ảnh gốc trong `cong_asset.py` rồi chạy lại.
+  Cây nến (cả bàn trên lẫn bàn gia tiên) đã xoá khỏi ảnh: bàn trên vẽ lại vách gỗ phía sau (lấy hai bên soi gương rồi hoà dần, vân
+  gỗ dọc liền mạch), dải gia tiên để trong suốt; cây nến tách thành `nen_*.webp` cho app vẽ và cho cháy ngắn dần.
 
 ## Bàn thờ gia tiên theo tôn giáo (Thờ phụng, tầng dưới)
 
@@ -115,11 +120,14 @@ không có sẵn); file migration thật không bị đổi.
   |---|---|---|---|
   | Phật giáo | `ban_tien.webp` (giữ y cũ) | hoa sen, đèn hoa sen, lư đồng, chén | Thắp hương |
   | Không | `ban_tien_khong.webp` | đồ sứ như Ngũ tự: bình hoa, 2 đèn lồng đỏ (app vẽ quầng sáng), 2 chén, bát hương sứ, mâm quả | Thắp hương |
-  | Công giáo | `ban_tien_cong.webp` | 2 bình hoa trắng, 2 cây nến (app vẽ lửa), bát hương sứ | Thắp nến, hương (nến 10 phút, hương 3 phút) |
+  | Công giáo | `ban_tien_cong.webp` (Khoa thiết kế) | 2 bình sứ xanh cắm ly trắng, 2 nến trên chân đồng (app vẽ nến, cháy ngắn dần), bát sứ có thánh giá (app cắm 3 nén hương) | Thắp nến, hương (cùng lúc; nến 7 phút, hương 3 phút) |
 
 - Công giáo thắp cả nến và hương ở bàn gia tiên: hướng dẫn của HĐGM Việt Nam cho phép bàn thờ tổ tiên có nến, hương, hoa,
   trái cây, ảnh người đã khuất (không đặt hồn bạch, linh vị), đặt dưới bàn thờ Chúa.
-- **Dải Không và Công giáo hiện là bản TẠM** ghép từ đồ trong ảnh Ngũ tự (`~/looks/gia_tien_strips.py`), chờ Khoa thiết kế.
+- Dải Công giáo là ảnh Khoa thiết kế (1536 × 1024 nền trong suốt), cắt từ trên ngọn hoa tới hết gờ mặt bàn, bỏ thân tủ
+  (`~/looks/cong_asset.py`). Hoa ly cao nên dải cao hơn dải chuẩn: 528/1280 thay vì 427/1280 (`ratio` trong `BOTTOM_SKIN.cong`);
+  ảnh thờ vẫn giữ cỡ như dải chuẩn (Khoa: hoa chỉ che phần thân ảnh, không che mặt).
+- **Dải Không hiện là bản TẠM** ghép từ đồ trong ảnh Ngũ tự (`~/looks/gia_tien_strips.py`), chờ Khoa thiết kế.
 - Khung mẫu để thiết kế (thư mục `design/`):
   - `mau-day-ban-gia-tien.png`: dải bàn gia tiên, PNG nền trong suốt 2560 x 854 (hoặc 1280 x 427). Toạ độ theo khổ 1280 x 427:
     vùng ảnh thờ x 280..1000, y 0..190 để trống; mặt bàn y 330..405, chân ảnh thờ y = 338, chân đồ vật y = 362;
