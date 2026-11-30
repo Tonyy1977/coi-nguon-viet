@@ -34,3 +34,15 @@ export function phatDuongCua(id: string | undefined, ds: Temple[]): Temple {
   if (id === PHAT_DUONG_ONLINE.id) return PHAT_DUONG_ONLINE;
   return ds.find((x) => x.id === id) ?? ds[0];
 }
+
+/**
+ * Nhãn nhỏ góc trên banner Đi chùa online ở trang chủ (Khoa 30/11/2026: banner thu hút): trong giờ tụng của Phật đường online
+ * (tungGio, 60 phút) là "Đang tụng kinh" (chấm nhấp nháy), còn lại báo giờ tụng. Giờ theo đồng hồ trên máy như nhắc tụng kinh.
+ */
+export function nhanChuaOnline(bayGio: Date, tungGio = PHAT_DUONG_ONLINE.tungGio ?? '20:00'): { chu: string; dang: boolean } {
+  const [h, m] = tungGio.split(':').map(Number);
+  const tre = bayGio.getHours() * 60 + bayGio.getMinutes() - (h * 60 + m);
+  return tre >= 0 && tre < 60 ? { chu: 'Đang tụng kinh', dang: true } : { chu: `Tụng kinh ${tungGio}`, dang: false };
+}
+/** Thánh đường online chưa có giờ lễ: vào lúc nào cũng được. */
+export const NHAN_LE_ONLINE = 'Mở cửa 24/24';

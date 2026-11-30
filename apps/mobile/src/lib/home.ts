@@ -183,7 +183,7 @@ export function gioPlan(W: number, ts: number, t: GioText, tight = false) {
 
 // ---------- Thông báo mới ----------
 
-export function noticePlan(W: number, ts: number, descLines: 1 | 2, tight = false, count: 2 | 3 = 3) {
+export function noticePlan(W: number, ts: number, descLines: 1 | 2, tight = false, count: 1 | 2 | 3 = 3) {
   const w = widthScale(W);
   const head = 15.5 * ts;
   const link = 13.5 * ts;
@@ -208,7 +208,7 @@ export function noticePlan(W: number, ts: number, descLines: 1 | 2, tight = fals
     chev: Math.round(17 * w),
     headH,
     rowH,
-    /** số thông báo hiện (máy rất thấp bớt còn 2 để vẫn lộ hàng Gia đình / Tộc họ / Văn hoá) */
+    /** số thông báo hiện (máy thấp bớt còn 2, Android 640 còn 1, để vẫn lộ hàng Gia đình / Tộc họ / Văn hoá) */
     count,
     // viền 1 + đệm trên 2 + đầu thẻ + các dòng + đệm dưới 2 + viền 1
     h: 2 + 2 + headH + count * rowH + 2,
@@ -217,24 +217,47 @@ export function noticePlan(W: number, ts: number, descLines: 1 | 2, tight = fals
 
 // ---------- Đi chùa online / Đi lễ online (dưới ô giỗ) ----------
 
-/** Hai nút chung một hàng dưới ô giỗ (Khoa chốt 29/11/2026): vào thẳng Phật đường online / Thánh đường online. */
+/**
+ * Hai banner chung một hàng dưới ô giỗ (Khoa chốt 29/11/2026, làm thành banner 30/11/2026): vào thẳng Phật đường online /
+ * Thánh đường online. Banner cao gấp đôi hàng nút cũ (44 → 88), nền là ảnh bàn thờ, nhãn nhỏ + nút mũi tên ở trên, tên đậm và
+ * một dòng ghi chú ở dưới.
+ */
 export const ONLINE_NUT = ['Đi chùa online', 'Đi lễ online'] as const;
-/** Khoảng giữa hai nút, như hàng Gia đình / Tộc họ / Văn hoá. */
+/** Dòng ghi chú dưới tên: việc làm được trong phòng (Phật đường không có thắp hương; thắp hương ở Bàn thờ). */
+export const ONLINE_GHI_CHU = ['Lạy Phật, tụng kinh', 'Dự lễ, cầu nguyện'] as const;
+/** Các nhãn nhỏ có thể hiện (để tính cỡ chữ vừa chỗ theo nhãn dài nhất), xem nhanChuaOnline trong online.ts. */
+export const ONLINE_NHAN = ['Tụng kinh 20:00', 'Đang tụng kinh', 'Mở cửa 24/24'] as const;
+/** Khoảng giữa hai banner, như hàng Gia đình / Tộc họ / Văn hoá. */
 export const ONLINE_GAP = 7;
 
-export function onlinePlan(W: number, ts: number, tight = false) {
+const emLon = (ds: readonly string[], bold = false) => Math.max(...ds.map((t) => emWidth(t, bold)));
+
+/**
+ * Banner cao gấp đôi hàng nút cũ: 88 (cũ 44); máy thấp 80; máy rất thấp (Android 640) gọn 64: bỏ nhãn nhỏ. Không có nút mũi
+ * tên: ảnh tượng Phật / thánh giá đặt lệch phải, góc trên trái là nhãn nhỏ, dưới trái là tên đậm và ghi chú (không che mặt tượng).
+ * Chiều cao cố định, chữ tự nhỏ lại cho vừa (tên tối đa 18 theo cỡ chữ máy).
+ */
+export function onlinePlan(W: number, ts: number, tight = false, gon = false) {
   const w = widthScale(W);
-  const icon = Math.round(22 * w);
-  const chev = Math.round(15 * w);
-  const padH = 10;
-  const iconGap = 7;
   const btnW = (W - 2 * M - ONLINE_GAP) / 2;
-  // chữ cỡ chuẩn 14.5 theo máy; nút hẹp hoặc chữ máy to quá thì thu cho vừa một dòng (theo nhãn dài nhất)
-  const avail = btnW - 2 * padH - icon - iconGap - chev - 2;
-  const label = Math.min(14.5 * ts, avail / Math.max(...ONLINE_NUT.map((t) => emWidth(t, true))));
-  // cao một dòng, không dưới 44 cho dễ chạm
-  const h = Math.max(44, lh(label) + (tight ? 18 : 22));
-  return { h, icon, chev, padH, iconGap, label, btnW };
+  const padH = Math.round(11 * w);
+  const padV = gon ? 8 : tight ? 7 : 9;
+  const full = btnW - 2 * padH;
+  // máy rộng (Pro Max) mọi thứ lớn theo bề ngang nên banner cũng cao theo, giữ đủ chỗ cho tên to
+  const h = gon ? 64 : Math.round((tight ? 80 : 88) * Math.max(1, w));
+  // nhãn nhỏ góc trên trái: chừa chấm và đệm, không lấn quá 3/4 bề ngang (để lộ hào quang / thánh giá)
+  const chipPadH = 7;
+  const dot = 6;
+  const chipRoom = full * 0.75 - 2 * chipPadH - dot - 4;
+  const chip = Math.min(10.5 * ts, chipRoom / emLon(ONLINE_NHAN, true));
+  const chipH = lh(chip) + 6;
+  const topRow = gon ? 0 : chipH;
+  // tên và ghi chú một dòng, vừa bề ngang và vừa chiều cao còn lại
+  const textW = full;
+  const note = Math.min(12.5 * ts, textW / emLon(ONLINE_GHI_CHU));
+  const conCao = h - 2 * padV - topRow - (gon ? 0 : 4) - lh(note);
+  const title = Math.min(18 * ts, textW / emLon(ONLINE_NUT, true), (conCao - 0.5) / 1.15);
+  return { h, gon, btnW, padH, padV, title, note, chip, chipPadH, chipH, dot, chipRoom, textW, topRow };
 }
 
 // ---------- Gia đình / Tộc họ / Văn hoá ----------
@@ -268,12 +291,14 @@ export interface HomeInput {
 }
 
 /** Các mức thu gọn, thử lần lượt cho tới khi hàng Gia đình / Tộc họ / Văn hoá lộ ra ở màn hình đầu tiên. */
-const LEVELS: { descLines: 1 | 2; tight: boolean; cap: number; notices: 2 | 3 }[] = [
-  { descLines: 2, tight: false, cap: FONT_CAP, notices: 3 }, // bình thường
-  { descLines: 1, tight: false, cap: FONT_CAP, notices: 3 }, // mô tả thông báo 1 dòng
-  { descLines: 1, tight: true, cap: FONT_CAP, notices: 3 }, // + khoảng đệm gọn
-  { descLines: 1, tight: true, cap: FONT_CAP, notices: 2 }, // + bớt 1 thông báo (máy thấp: iPhone SE, Android 640), giữ cỡ chữ
-  { descLines: 1, tight: true, cap: 1, notices: 2 }, // + chữ trang chủ không phóng theo máy (máy thấp, chữ rất to)
+const LEVELS: { descLines: 1 | 2; tight: boolean; cap: number; notices: 1 | 2 | 3; gon: boolean }[] = [
+  { descLines: 2, tight: false, cap: FONT_CAP, notices: 3, gon: false }, // bình thường
+  { descLines: 1, tight: false, cap: FONT_CAP, notices: 3, gon: false }, // mô tả thông báo 1 dòng
+  { descLines: 1, tight: true, cap: FONT_CAP, notices: 3, gon: false }, // + khoảng đệm gọn (banner online 80)
+  { descLines: 1, tight: true, cap: FONT_CAP, notices: 2, gon: false }, // + bớt 1 thông báo, giữ cỡ chữ
+  { descLines: 1, tight: true, cap: 1, notices: 2, gon: false }, // + chữ trang chủ không phóng theo máy (chữ rất to)
+  { descLines: 1, tight: true, cap: 1, notices: 2, gon: true }, // + banner online gọn 64 (máy rất thấp)
+  { descLines: 1, tight: true, cap: 1, notices: 1, gon: true }, // + còn 1 thông báo (Android 640)
 ];
 
 /**
@@ -289,7 +314,7 @@ export function homePlan(i: HomeInput) {
     const gap = L.tight ? 8 : GAP;
     const al = amLichPlan(i.W, ts, i.amLich, L.tight);
     const gio = gioPlan(i.W, ts, i.gio, L.tight);
-    const online = onlinePlan(i.W, ts, L.tight);
+    const online = onlinePlan(i.W, ts, L.tight, L.gon);
     const notices = noticePlan(i.W, ts, L.descLines, L.tight, L.notices);
     const tiles = tilePlan(i.W, ts);
     const tilesTop = header.total - CARD_OVERLAP + al.h + gap + gio.h + gap + online.h + gap + notices.h + gap;

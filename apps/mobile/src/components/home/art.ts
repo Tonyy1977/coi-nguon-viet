@@ -8,4 +8,7 @@ export const HOME_IMG = {
   gioRight: require('../../../assets/home/gio_right.webp'),
   chimLac: require('../../../assets/home/chim_lac.webp'),
   diSan: require('../../../assets/home/di_san.webp'),
+  // banner Đi chùa online / Đi lễ online: cắt từ ảnh bàn thờ Khoa thiết kế, nửa dưới phủ nâu (~/looks/online_banner.py)
+  onlineChua: require('../../../assets/home/online_chua.webp'),
+  onlineLe: require('../../../assets/home/online_le.webp'),
 };

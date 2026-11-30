@@ -6,6 +6,8 @@ import {
   FONT_CAP,
   GEAR_R,
   HEADER_ART,
+  ONLINE_GHI_CHU,
+  ONLINE_NHAN,
   ONLINE_NUT,
   PEEK,
   amLichPlan,
@@ -130,10 +132,10 @@ describe('ô giỗ: đủ 3 dòng, không sát mép', () => {
   });
 });
 
-describe('hàng Đi chùa online / Đi lễ online (dưới ô giỗ)', () => {
+describe('banner Đi chùa online / Đi lễ online (dưới ô giỗ)', () => {
   for (const [name, W, H, top, bot] of PHONES) {
     for (const fs of SCALES) {
-      it(`${name}, cỡ chữ ${fs}: hai nút cao từ 44, chữ vừa một dòng; máy thường vẫn đủ 3 thông báo`, () => {
+      it(`${name}, cỡ chữ ${fs}: cao gấp đôi hàng nút cũ, tên / ghi chú / nhãn vừa một dòng; máy thường vẫn đủ 3 thông báo`, () => {
         const p = homePlan({
           W,
           H,
@@ -144,15 +146,25 @@ describe('hàng Đi chùa online / Đi lễ online (dưới ô giỗ)', () => {
           gio: { title: 'Giỗ Ba', full: gioLine(toi), short: gioLine(toi, false) },
         });
         const o = p.online;
-        expect(o.h).toBeGreaterThanOrEqual(44);
+        // cao gấp đôi hàng nút cũ (88); máy thấp 80; bản gọn 64 chỉ ở máy rất thấp (iPhone SE, Android 640)
+        expect(o.h).toBe(o.gon ? 64 : Math.round((p.level >= 2 ? 80 : 88) * Math.max(1, p.w)));
+        if (o.gon) expect(H).toBeLessThan(700);
         expect(2 * o.btnW + 7).toBeCloseTo(W - 24, 5);
-        for (const t of ONLINE_NUT) expect(emWidth(t, true) * o.label).toBeLessThanOrEqual(o.btnW - 2 * o.padH - o.icon - o.iconGap - o.chev);
+        for (const t of ONLINE_NUT) expect(emWidth(t, true) * o.title).toBeLessThanOrEqual(o.textW + 1e-9);
+        for (const t of ONLINE_GHI_CHU) expect(emWidth(t) * o.note).toBeLessThanOrEqual(o.textW + 1e-9);
+        if (!o.gon) for (const t of ONLINE_NHAN) expect(emWidth(t, true) * o.chip).toBeLessThanOrEqual(o.chipRoom + 1e-9);
+        // nhãn ở trên, tên + ghi chú ở dưới: không chồng nhau, không tràn banner
+        expect(o.topRow + (o.gon ? 0 : 4) + lh(o.title, 1.15) + lh(o.note) + 2 * o.padV).toBeLessThanOrEqual(o.h);
+        // tên vẫn to hơn chữ nút cũ ở máy thường
+        if (H >= 780 && fs >= 1) expect(o.title).toBeGreaterThanOrEqual(14.5);
+        // máy thường đủ 3 thông báo; máy thấp 2; Android 640 còn 1 để vẫn lộ hàng Gia đình / Tộc họ / Văn hoá
         if (H >= 780) expect(p.notices.count).toBe(3);
-        else expect(p.notices.count).toBeGreaterThanOrEqual(2);
+        else if (H >= 700) expect(p.notices.count).toBeGreaterThanOrEqual(2);
+        else expect(p.notices.count).toBeGreaterThanOrEqual(1);
       });
     }
   }
-  it('máy của Khoa (Pro Max, chữ ~1,235): không phải thu gọn gì, chữ nút không nhỏ hơn cỡ chuẩn', () => {
+  it('máy của Khoa (Pro Max, chữ ~1,235): đủ 3 thông báo, banner cao gấp đôi trở lên, tên banner to', () => {
     const p = homePlan({
       W: 440,
       H: 956,
@@ -162,9 +174,10 @@ describe('hàng Đi chùa online / Đi lễ online (dưới ô giỗ)', () => {
       amLich: AL_TEXTS[0],
       gio: { title: 'Giỗ Ba', full: gioLine(toi), short: gioLine(toi, false) },
     });
-    expect(p.level).toBe(0);
+    expect(p.level).toBeLessThanOrEqual(1);
     expect(p.notices.count).toBe(3);
-    expect(p.online.label).toBeGreaterThanOrEqual(14.5);
+    expect(p.online.h).toBeGreaterThanOrEqual(88);
+    expect(p.online.title).toBeGreaterThanOrEqual(18);
   });
 });
 
@@ -183,23 +196,25 @@ describe('màn hình đầu tiên: lộ phần trên hàng Gia đình / Tộc h�
         });
         expect(p.tilesTop + PEEK).toBeLessThanOrEqual(p.visibleBottom);
         expect(p.tilesTop).toBeCloseTo(p.header.total - CARD_OVERLAP + p.al.h + p.gap + p.gio.h + p.gap + p.online.h + p.gap + p.notices.h + p.gap, 5);
-        // máy thường (cao từ 780) với chữ tới 1,235 không cần thu gọn quá mức 1
-        if (H >= 780 && fs <= 1.235) expect(p.level).toBeLessThanOrEqual(1);
+        // máy thường (cao từ 780) với chữ tới 1,235 không cần thu gọn quá mức 2 (vẫn đủ 3 thông báo)
+        if (H >= 780 && fs <= 1.235) expect(p.level).toBeLessThanOrEqual(2);
       });
     }
   }
-  it('máy của Khoa vẫn giữ mô tả thông báo 2 dòng', () => {
-    const p = homePlan({
-      W: 440,
-      H: 956,
-      insetTop: 62,
-      insetBottom: 34,
-      fontScale: 1.235,
-      amLich: AL_TEXTS[0],
-      gio: { title: 'Giỗ Ba', full: gioLine(toi), short: gioLine(toi, false) },
-    });
-    expect(p.notices.descLines).toBe(2);
-    expect(p.notices.title).toBeCloseTo(14.5 * 1.1 * FONT_CAP, 5);
+  it('máy của Khoa (Pro Max): chữ mặc định giữ mô tả thông báo 2 dòng; chữ ~1,235 thì 1 dòng để banner online cao gấp đôi', () => {
+    const plan = (fontScale: number) =>
+      homePlan({
+        W: 440,
+        H: 956,
+        insetTop: 62,
+        insetBottom: 34,
+        fontScale,
+        amLich: AL_TEXTS[0],
+        gio: { title: 'Giỗ Ba', full: gioLine(toi), short: gioLine(toi, false) },
+      });
+    expect(plan(1).notices.descLines).toBe(2);
+    expect(plan(1.235).notices.descLines).toBe(1);
+    expect(plan(1.235).notices.title).toBeCloseTo(14.5 * 1.1 * FONT_CAP, 5);
   });
   it('thanh tab', () => {
     expect(tabBarHeight(34)).toBe(6 + 58 + 8 + 26);

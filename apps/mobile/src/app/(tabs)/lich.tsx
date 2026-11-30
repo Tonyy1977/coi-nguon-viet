@@ -37,6 +37,8 @@ export default function Lich() {
   const [xem, setXem] = useState({ thang: homNay.month, nam: homNay.year });
   const [mo, setMo] = useState(false);
   const cuon = useRef<ScrollViewInstance>(null);
+  // vị trí mục Ngày giỗ & sự kiện gia đình trong trang, để nút "Ngày giỗ & kỷ niệm" trên đầu cuộn tới
+  const yGiaDinh = useRef(0);
 
   const leThang = useMemo(() => {
     const m = new Map<number, string[]>();
@@ -70,6 +72,8 @@ export default function Lich() {
     { ten: bai, icon: 'book-open', onPress: () => router.push('/van-khan') },
     { ten: 'Tiết khí', icon: 'sun', onPress: () => router.push({ pathname: '/tiet-khi', params: { nam: String(chon.year) } }) },
   ];
+  // nút "Ngày giỗ & kỷ niệm" cạnh tiêu đề: chữ nhỏ lại cho vừa khi máy hẹp (tiêu đề serif 26)
+  const nutGioFs = Math.min(15, (width - 32 - 12 - 26 * emWidth('Lịch âm', true) - 2 * 14 - 6) / emWidth('Ngày giỗ & kỷ niệm', true));
   // chữ ô nhỏ lại cho vừa khi máy hẹp (4 ô trên máy 320)
   const oW = (width - 32 - 10 * (oChucNang.length - 1)) / oChucNang.length;
   const oFs = Math.min(15, (oW - 10) / Math.max(...oChucNang.map((o) => emWidth(o.ten))));
@@ -77,7 +81,28 @@ export default function Lich() {
   return (
     <Screen tab>
       <ScrollView ref={cuon} contentContainerStyle={{ paddingBottom: 12 }}>
-        <H1>Lịch âm</H1>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <H1>Lịch âm</H1>
+          {/* đi tắt xuống mục Ngày giỗ & sự kiện gia đình ở cuối trang (Khoa 30/11/2026) */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Ngày giỗ và kỷ niệm: tới danh sách ở cuối trang"
+            onPress={() => cuon.current?.scrollTo({ y: Math.max(0, yGiaDinh.current - 8), animated: true })}
+            style={({ pressed }) => ({
+              minHeight: 40,
+              paddingHorizontal: 14,
+              borderRadius: 999,
+              borderWidth: 1.5,
+              borderColor: light.accent,
+              justifyContent: 'center',
+              opacity: pressed ? 0.75 : 1,
+            })}
+          >
+            <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={{ fontSize: nutGioFs, fontWeight: '600', color: light.accentText }}>
+              Ngày giỗ & kỷ niệm
+            </Text>
+          </Pressable>
+        </View>
 
         <TheNgay ngay={chon} homNay={homNay} suKien={suKienChon} onHomNay={() => xemNgay(homNay)} />
 
@@ -158,6 +183,7 @@ export default function Lich() {
           </Pressable>
         )}
 
+        <View onLayout={(e) => (yGiaDinh.current = e.nativeEvent.layout.y)}>
         <Text accessibilityRole="header" style={{ marginTop: 14, fontSize: 20, fontFamily: 'serif', fontWeight: '600', color: light.ink }}>
           Ngày giỗ & sự kiện gia đình
         </Text>
@@ -182,6 +208,7 @@ export default function Lich() {
         </View>
 
         <Btn title="+ Thêm ngày nhắc" style={{ marginTop: 14 }} onPress={() => router.push('/gio/them')} />
+        </View>
       </ScrollView>
     </Screen>
   );

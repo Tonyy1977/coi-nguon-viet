@@ -82,7 +82,8 @@ PGHOST=... PGPORT=... PGUSER=... python3 setup_db.py && python3 rls_tests.py && 
   - Thông báo: chữ nhỏ hơn bản đầu ~13%, khoảng cách gọn hơn, giữ 3 thông báo. Gia đình / Tộc họ / Văn hoá: biểu tượng
     và chữ nhỏ hơn ~20%. Banner Di sản thấp hơn ~16% (cắt mép trên/dưới), cách hàng trên rộng hơn.
   - Màn hình đầu tiên luôn lộ ít nhất 40 pt hàng Gia đình / Tộc họ / Văn hoá. Máy thấp (iPhone SE, Android 640) hoặc chữ
-    rất to thì thu gọn dần: mô tả thông báo 1 dòng → khoảng đệm gọn → chữ trang chủ không phóng theo máy.
+    rất to thì thu gọn dần: mô tả thông báo 1 dòng → khoảng đệm gọn → bớt thông báo → chữ trang chủ không phóng theo máy →
+    banner online gọn (xem mục Phật đường online).
 - Thanh tab nổi (thẻ kem bo tròn, tab đang chọn là ô vàng nhạt): Trang chủ, **Thờ phụng** (màn Bàn thờ cũ), **Tôn giáo**,
   **Lịch âm** (lịch bloc, xem mục Tab Lịch âm), Tôi. Nhãn tự thu cho vừa ô. Ở tab Thờ phụng (nền tối) nền quanh thanh tab và chữ thanh trạng thái đổi theo.
 - **Tôn giáo**: chọn Phật giáo, Công giáo hoặc Khác (lưu trên máy; chi tiết ở mục dưới). Phật giáo hiện danh sách chùa như tab
@@ -103,11 +104,19 @@ PGHOST=... PGPORT=... PGUSER=... python3 setup_db.py && python3 rls_tests.py && 
 Khoa chốt 29/11/2026: mỗi đạo có một phòng chung ai cũng vào được, không cần kết nối chùa / nhà thờ nào (lúc đầu ít chùa tham gia,
 gom người về một sảnh thì mới đông; sau này phát 24/24). Phật đường riêng của từng chùa vẫn giữ như cũ.
 
-- **Trang chủ, dưới ô giỗ:** một hàng hai nút (cao 44, như một banner 1 dòng) **Đi chùa online** (biểu tượng chùa) và **Đi lễ online**
-  (biểu tượng nhà thờ), bấm là vào thẳng phòng, không qua trang trung gian. Cỡ chữ nút tính sẵn cho vừa một dòng (`onlinePlan`
-  trong `src/lib/home.ts`, có test cho 9 cỡ máy x 6 cỡ chữ). Thêm hàng này mà vẫn giữ luật lộ ít nhất 40 điểm hàng Gia đình /
-  Tộc họ / Văn hoá ở màn hình đầu: máy thường cỡ chữ mặc định không đổi gì; chữ to thì mô tả thông báo còn 1 dòng như trước;
-  máy thấp (iPhone SE, Android 640) bớt 1 thông báo (còn 2), chữ rất to thì thêm mức chữ không phóng (`LEVELS`).
+- **Trang chủ, dưới ô giỗ:** hai **banner** chung một hàng **Đi chùa online** và **Đi lễ online** (Khoa 30/11/2026: cao gấp đôi
+  hàng nút cũ, tên đậm, có dòng ghi chú, thiết kế cho thu hút), bấm là vào thẳng phòng, không qua trang trung gian.
+  - Nền là ảnh bàn thờ Khoa thiết kế, tượng Phật Thích Ca / thánh giá đặt lệch phải để chữ không che mặt tượng, nửa dưới phủ nâu
+    cho chữ trắng đọc rõ (`assets/home/online_chua.webp`, `online_le.webp`, cắt bằng `~/looks/online_banner.py`).
+  - Góc trên trái là nhãn nhỏ: Phật đường online ghi giờ tụng "Tụng kinh 20:00", trong giờ tụng (20:00 tới trước 21:00, giờ trên
+    máy) thành "Đang tụng kinh" nền cam, chấm nhấp nháy (`nhanChuaOnline` trong `src/lib/online.ts`, xét lại mỗi 30 giây);
+    Thánh đường online ghi "Mở cửa 24/24". Dưới trái: tên đậm (tới 18 điểm) và ghi chú "Lạy Phật, tụng kinh" / "Dự lễ, cầu
+    nguyện" (Phật đường không có thắp hương; thắp hương ở Bàn thờ).
+  - Cao 88 (máy rộng như Pro Max cao theo bề ngang, 97); máy thấp 80; máy rất thấp gọn 64 (bỏ nhãn nhỏ). Cỡ chữ tính sẵn cho
+    vừa (`onlinePlan` trong `src/lib/home.ts`, có test cho 9 cỡ máy x 6 cỡ chữ).
+  - Vẫn giữ luật lộ ít nhất 40 điểm hàng Gia đình / Tộc họ / Văn hoá ở màn đầu (`LEVELS`): máy thường chữ mặc định thường phải để
+    mô tả thông báo 1 dòng (banner chiếm thêm 44 điểm); chữ to thì thêm khoảng đệm gọn; máy thấp còn 2 thông báo; máy rất thấp
+    banner gọn; Android 640 còn 1 thông báo.
 - **Phật đường online** (`/phong-tung?id=online`): y như Phật đường của chùa (cùng màn, Sen, mời bạn, kinh). Khung phát chưa có
   luồng 24/24 (nhúng link hay TikTok tính sau) nên hiện ảnh Phật đường mẫu; có link thì điền `livestreamUrl` của
   `PHAT_DUONG_ONLINE` trong `src/lib/online.ts`.
@@ -243,6 +252,8 @@ Khoa phác hoạ và chốt 29/11/2026 (thay bản có mục đổi ngày nằm 
   phải ("10 ngày", "Hôm nay"). 4 dòng đầu, có Xem thêm. Bấm một lễ thì lịch nhảy tới ngày đó.
 - **Ngày giỗ & sự kiện gia đình**: thẻ SẮP TỚI là mục gần nhất (giỗ hay sự kiện), rồi danh sách gộp; giỗ có nút Văn khấn. Nút
   **+ Thêm ngày nhắc**.
+- Cạnh tiêu đề "Lịch âm" có nút **Ngày giỗ & kỷ niệm** (Khoa 30/11/2026) đi tắt: bấm là cuộn xuống mục Ngày giỗ & sự kiện gia đình.
+  Chữ nút tự nhỏ lại cho vừa máy hẹp.
 
 **Đổi ngày** (`src/components/lich/DoiNgay.tsx`, phần tính `src/lib/doiNgay.ts`): mở sẵn chiều **Âm → Dương** (dương sang âm thì
 chạm ngày trên lịch là thấy). Nút gạt hai chiều, ba ô Ngày / Tháng / Năm, gõ tới đâu đổi tới đó; kết quả kèm thứ, can chi, cách hôm

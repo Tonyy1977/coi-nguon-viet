@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
-import { ReactNode, useRef } from 'react';
+import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Image, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CaiAppNoi } from '@/components/CaiApp';
 import { HOME_IMG } from '@/components/home/art';
 import { ThongBaoRow, coiCard } from '@/components/home/parts';
-import { Icon, IconName } from '@/components/Icon';
+import { Icon } from '@/components/Icon';
 import { sapXepGio } from '@/lib/gio';
-import { CARD_OVERLAP, CHIM_LAC_AR, DI_SAN_AR, M, ONLINE_GAP, ONLINE_NUT, gioLine, homePlan, lh, obLines } from '@/lib/home';
-import { PHAT_DUONG_ONLINE } from '@/lib/online';
+import { CARD_OVERLAP, CHIM_LAC_AR, DI_SAN_AR, M, ONLINE_GAP, ONLINE_GHI_CHU, ONLINE_NUT, gioLine, homePlan, lh, obLines } from '@/lib/home';
+import { NHAN_LE_ONLINE, PHAT_DUONG_ONLINE, nhanChuaOnline } from '@/lib/online';
 import { useStore } from '@/lib/store';
 import { thongBaoTrangChu } from '@/lib/thongBao';
 import { lunarToday, nextObservance } from '@/lib/time';
@@ -195,16 +195,27 @@ export default function Home() {
           </View>
         </Pressable>
 
-        {/* Đi chùa online · Đi lễ online: vào thẳng phòng chung, không cần kết nối chùa / nhà thờ nào (Khoa chốt 29/11/2026) */}
+        {/* Đi chùa online · Đi lễ online: vào thẳng phòng chung, không cần kết nối chùa / nhà thờ nào (Khoa chốt 29/11/2026).
+            Banner ảnh bàn thờ cho thu hút (30/11/2026). */}
         <View style={{ flexDirection: 'row', gap: ONLINE_GAP, marginHorizontal: M, marginTop: GAP }}>
-          <NutOnline
-            nhan={ONLINE_NUT[0]}
-            mo="Vào Phật đường online"
-            icon="temple"
+          <BannerOnline
+            ten={ONLINE_NUT[0]}
+            ghiChu={ONLINE_GHI_CHU[0]}
+            anh={HOME_IMG.onlineChua}
+            nhanLuc={nhanChuaOnline}
+            moTa="Vào Phật đường online"
             o={onl}
             onPress={() => router.push({ pathname: '/phong-tung', params: { id: PHAT_DUONG_ONLINE.id } })}
           />
-          <NutOnline nhan={ONLINE_NUT[1]} mo="Vào Thánh đường online" icon="church" o={onl} onPress={() => router.push('/thanh-duong')} />
+          <BannerOnline
+            ten={ONLINE_NUT[1]}
+            ghiChu={ONLINE_GHI_CHU[1]}
+            anh={HOME_IMG.onlineLe}
+            nhanLuc={nhanLe}
+            moTa="Vào Thánh đường online"
+            o={onl}
+            onPress={() => router.push('/thanh-duong')}
+          />
         </View>
 
         {/* Thông báo mới */}
@@ -334,23 +345,88 @@ function T({
 }
 
 /** Một nút của hàng Đi chùa online / Đi lễ online: biểu tượng, nhãn một dòng (cỡ tính sẵn cho vừa), mũi tên. */
-function NutOnline({ nhan, mo, icon, o, onPress }: { nhan: string; mo: string; icon: IconName; o: ReturnType<typeof homePlan>['online']; onPress: () => void }) {
+const nhanLe = () => ({ chu: NHAN_LE_ONLINE, dang: false });
+const BONG_CHU = { textShadowColor: 'rgba(0,0,0,0.55)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 };
+
+/**
+ * Banner Đi chùa online / Đi lễ online: nền ảnh bàn thờ (tượng / thánh giá lệch phải, nửa dưới phủ nâu), góc trên trái là nhãn
+ * nhỏ (giờ tụng kinh, "Đang tụng kinh" có chấm nhấp nháy, "Mở cửa 24/24"), dưới trái là tên đậm và một dòng ghi chú. Nhãn tự đổi
+ * theo giờ (xét lại mỗi 30 giây).
+ */
+function BannerOnline({ ten, ghiChu, anh, nhanLuc, moTa, o, onPress }: {
+  ten: string;
+  ghiChu: string;
+  anh: number;
+  nhanLuc: (d: Date) => { chu: string; dang: boolean };
+  moTa: string;
+  o: ReturnType<typeof homePlan>['online'];
+  onPress: () => void;
+}) {
+  const [bayGio, setBayGio] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setBayGio(new Date()), 30000);
+    return () => clearInterval(t);
+  }, []);
+  const { chu, dang } = nhanLuc(bayGio);
+  const [nhay] = useState(() => new Animated.Value(1));
+  useEffect(() => {
+    if (!dang) {
+      nhay.setValue(1);
+      return;
+    }
+    const vong = Animated.loop(
+      Animated.sequence([
+        Animated.timing(nhay, { toValue: 0.25, duration: 700, useNativeDriver: true }),
+        Animated.timing(nhay, { toValue: 1, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    vong.start();
+    return () => vong.stop();
+  }, [dang, nhay]);
+
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${nhan}. ${mo}`}
+      accessibilityLabel={`${ten}. ${ghiChu}. ${chu}. ${moTa}`}
       onPress={onPress}
-      style={({ pressed }) => [
-        coiCard,
-        { flex: 1, height: o.h, flexDirection: 'row', alignItems: 'center', paddingHorizontal: o.padH },
-        pressed && { opacity: 0.85 },
-      ]}
+      style={({ pressed }) => [{ flex: 1, height: o.h, borderRadius: 16, overflow: 'hidden', backgroundColor: '#2A170A' }, pressed && { opacity: 0.88 }]}
     >
-      <Icon name={icon} size={o.icon} color={coi.orange} />
-      <T size={o.label} bold style={{ flex: 1, marginLeft: o.iconGap }}>
-        {nhan}
-      </T>
-      <Icon name="chevron" size={o.chev} color={coi.link} />
+      <Image source={anh} fadeDuration={0} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }} />
+      {o.gon ? (
+        // bản gọn (máy rất thấp): phủ tối cả banner, không có nhãn nhỏ, tên + ghi chú ở dưới như bản thường
+        <>
+          <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(28,14,4,0.4)' }} />
+          <View style={{ position: 'absolute', left: o.padH, right: o.padH, bottom: o.padV }}>
+            <T size={o.title} lhr={1.15} bold color="#FFFFFF" style={BONG_CHU}>
+              {ten}
+            </T>
+            <T size={o.note} color="#FBEBD2" style={BONG_CHU}>
+              {ghiChu}
+            </T>
+          </View>
+        </>
+      ) : (
+        <>
+          <View style={{ position: 'absolute', top: o.padV, left: o.padH, height: o.topRow, flexDirection: 'row', alignItems: 'center' }}>
+            <View
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, height: o.chipH, paddingHorizontal: o.chipPadH, borderRadius: 999, backgroundColor: dang ? '#C2410C' : 'rgba(28,14,4,0.62)' }}
+            >
+              <Animated.View style={{ width: o.dot, height: o.dot, borderRadius: o.dot / 2, backgroundColor: dang ? '#FFFFFF' : '#F6C453', opacity: nhay }} />
+              <T size={o.chip} bold color="#FFF7EC">
+                {chu}
+              </T>
+            </View>
+          </View>
+          <View style={{ position: 'absolute', left: o.padH, right: o.padH, bottom: o.padV }}>
+            <T size={o.title} lhr={1.15} bold color="#FFFFFF" style={BONG_CHU}>
+              {ten}
+            </T>
+            <T size={o.note} color="#FBEBD2" style={BONG_CHU}>
+              {ghiChu}
+            </T>
+          </View>
+        </>
+      )}
     </Pressable>
   );
 }
