@@ -123,6 +123,15 @@ export interface GioCuaAnh {
   conLai: number;
 }
 
+/**
+ * Ngày giỗ đã nhập mà chưa gắn với ảnh thờ nào (Khoa 30/11/2026): thêm ảnh thì chọn từ đây để điền sẵn và gắn ảnh vào đúng
+ * ngày giỗ đó, không phải gõ lại, không sinh ra ngày giỗ trùng. Giữ thứ tự như trong mục Ngày giỗ.
+ */
+export function gioChuaCoAnh(anh: AnhTho[], gio: Gio[]): Gio[] {
+  const daGan = new Set(anh.map((a) => a.gioId).filter((x): x is string => !!x));
+  return gio.filter((g) => !daGan.has(g.id));
+}
+
 /** Các ảnh thờ có ngày giỗ trong vòng `trong` ngày tới (0 = chỉ hôm nay), gần nhất trước. */
 export function gioCuaAnh(anh: AnhTho[], gio: Gio[], today: SolarDate, trong = 0): GioCuaAnh[] {
   const out: GioCuaAnh[] = [];

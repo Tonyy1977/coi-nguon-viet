@@ -6,6 +6,7 @@ import { useStore } from '@/lib/store';
 import { type LoaiSuKien, type SuKien, soNgayThangDuong, tieuDeSuKien } from '@/lib/suKien';
 import { light } from '@/lib/theme';
 import { ChonChu, Chips, kieuForm as s } from './ChonSo';
+import { KEO_CAT_BAN_PHIM } from '@/components/banPhim';
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 const ngayDen = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
@@ -64,7 +65,7 @@ export function FormSuKien({ loai, existing }: { loai: LoaiSuKien; existing?: Su
 
   return (
     <>
-      <ScrollView style={{ marginTop: 8 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag">
+      <ScrollView style={{ marginTop: 8 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode={KEO_CAT_BAN_PHIM}>
         <Text style={[s.label, { marginTop: 6 }]}>{c.ten}</Text>
         <TextInput
           value={ten}

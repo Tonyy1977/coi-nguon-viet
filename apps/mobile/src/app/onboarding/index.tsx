@@ -7,6 +7,7 @@ import { Btn, Screen } from '@/components/ui';
 import { GIOI_TINH, GioiTinh, NHOM_TUOI, NhomTuoi, gioiTinhCua, nhanXungHo, xungHoTheo } from '@/lib/hoSo';
 import { useStore } from '@/lib/store';
 import { light, XungHo } from '@/lib/theme';
+import { KEO_CAT_BAN_PHIM } from '@/components/banPhim';
 
 /**
  * Màn đầu một trang (mẫu Khoa, 29/11/2026): giới tính, nhóm tuổi (bắt buộc) và tên hiển thị (không bắt buộc), rồi vào thẳng
@@ -38,13 +39,13 @@ export default function ManDau() {
   }
 
   return (
-    <Screen avoidKeyboard={false}>
+    <Screen avoidKeyboard="scroll">
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 16, width: '100%', maxWidth: 520, alignSelf: 'center' }}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
+        keyboardDismissMode={KEO_CAT_BAN_PHIM}
       >
         {/* bản web: mời thêm vào màn hình chính trước khi bắt đầu (app điện thoại không hiện) */}
         {!dangSua && <CaiAppThe />}

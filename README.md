@@ -111,7 +111,9 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
   - Góc trên trái là nhãn nhỏ: Phật đường online ghi giờ tụng "Tụng kinh 20:00", trong giờ tụng (20:00 tới trước 21:00, giờ trên
     máy) thành "Đang tụng kinh" nền cam, chấm nhấp nháy (`nhanChuaOnline` trong `src/lib/online.ts`, xét lại mỗi 30 giây);
     Thánh đường online ghi "Mở cửa 24/24". Dưới trái: tên đậm (tới 18 điểm) và ghi chú "Lạy Phật, tụng kinh" / "Dự lễ, cầu
-    nguyện" (Phật đường không có thắp hương; thắp hương ở Bàn thờ).
+    nguyện".
+  - Mũi tên › ở cạnh phải, giữa chiều cao, như thẻ ngày giỗ phía trên (Khoa 30/11/2026); thêm một vệt tối lệch xuống 1 điểm cho
+    mũi tên nổi trên mọi chỗ của ảnh. Tên banner tính cỡ chữ trong phần chừa mũi tên (`titleW`), không chạm mũi tên.
   - Cao 88 (máy rộng như Pro Max cao theo bề ngang, 97); máy thấp 80; máy rất thấp gọn 64 (bỏ nhãn nhỏ). Cỡ chữ tính sẵn cho
     vừa (`onlinePlan` trong `src/lib/home.ts`, có test cho 9 cỡ máy x 6 cỡ chữ).
   - Vẫn giữ luật lộ ít nhất 40 điểm hàng Gia đình / Tộc họ / Văn hoá ở màn đầu (`LEVELS`): máy thường chữ mặc định thường phải để
@@ -290,6 +292,13 @@ hàng chọn Giỗ · Sinh nhật · Kỷ niệm cưới · Khác.
   không hiện hàng chọn loại.
 - Nhắc như giỗ: trước 1 tuần lúc 9:00 ("Còn 1 tuần nữa là sinh nhật Má") và 7:00 sáng hôm đó ("Hôm nay sinh nhật Má", "Tròn 60
   tuổi"); bấm vào mở tab Lịch âm. Hộp hỏi bật nhắc cũng hiện khi mới có sự kiện (chưa có giỗ).
+- **Xưng hô khi khấn** (Khoa 30/11/2026): thêm **Em**, **Tôi** (Con, Cháu, Em, Tôi) ở Thông tin gia chủ (mặc định) và ở từng ngày
+  giỗ; câu hướng dẫn ở Thông tin gia chủ: "Khi khấn ông bà, tổ tiên, người đã khuất bạn xưng là". Bài điền theo xưng đã chọn
+  ("Em kính lạy…", "Tín chủ tôi là…", "Chúng tôi lễ bạc…"); trước Phật luôn xưng "con", cả câu lạy chư Phật đầu bài giỗ (trước đây
+  câu này theo xưng của ngày giỗ).
+- **Thêm ảnh thờ, lấy từ Ngày giỗ** (Khoa 30/11/2026): người đã nhập ở Ngày giỗ mà chưa có ảnh thì hiện thành nút "Ông nội · giỗ
+  12/3" trong hộp thêm ảnh; chọn là điền sẵn tên, tên húy, năm sinh, ngày giỗ, năm mất, lưu thì ảnh gắn vào đúng ngày giỗ đó
+  (giữ nhắc nhở, xưng hô đã chọn), không tạo ngày giỗ trùng; chọn lại lần nữa là bỏ chọn (`gioChuaCoAnh` trong `src/lib/banTho.ts`).
 
 Mã: `src/app/(tabs)/lich.tsx`, `src/components/lich/`, `src/lib/lichThang.ts` (ô lịch tháng, chấm giỗ / sự kiện, tiết đang là, ca
 dao), `src/lib/ngayLe.ts`, `src/lib/suKien.ts`. Test: `test/lich-thang.test.ts`, `test/ngay-le.test.ts`, `test/su-kien.test.ts`,
@@ -377,6 +386,20 @@ App chưa nối Supabase (dữ liệu vẫn trên máy); migration này chuẩn 
   cửa: "Bạn đang ra cửa, chờ chút rồi chọn chỗ mới nhé."). Chưa ngồi mà bấm "Rời chỗ" -> "Bạn chưa ngồi chỗ nào."
 - "Ra ngoài" và mũi tên quay lại: đi từ trang chùa vào thì về trang chùa; mở thẳng Phật đường (link mời, trang web tải lại,
   icon ngoài màn hình chính) thì về trang chủ.
+- **Đỉnh hương và nút Thắp hương** (Khoa chốt 30/11/2026): đỉnh hương đồng hai quai rồng, ba chân sư tử (ảnh Khoa gửi, bỏ làn
+  khói có sẵn để khói chỉ hiện khi thắp, `~/looks/dinh_huong.py` -> `assets/hall/dinh.webp`) đứng giữa lối, chân trên nửa trong
+  thảm lạy, thân che chân bậc thềm, đầu rồng cao hơn bậc trên cùng (vị trí, độ to theo hình mẫu Khoa gửi; `DINH` trong
+  `src/components/phat-duong/art.ts`). Chạm vào đỉnh là chạm xuống thảm lạy (đỉnh không nhận chạm). Người lạy trên thảm vẽ
+  đè lên đỉnh (đứng trước đỉnh).
+  - Nút **Thắp hương** đầu hàng nút chân trang (nền vàng): bấm là cháy ngay 3 nén (không đi lên), cháy 3 phút như bàn thờ
+    (nén ngắn dần, đầu hương lóe, khói bay; vẽ bằng `Censer` của bàn thờ, nén mảnh hơn, hạt khói to hơn cho liền dải). Đang cháy
+    thì nút ghi thời gian còn lại "Còn 2:41", bấm thì nhắc còn mấy phút; cháy hết thì "Thắp lại".
+  - Hương của ai người nấy thấy: chỉ trên máy, không gửi cho người khác; người trong sảnh (giả lập) không thắp. Nhớ lúc thắp theo
+    từng phòng trong lúc app còn mở (ra ngoài rồi vào lại trong 3 phút vẫn thấy hương đang cháy); đồng hồ đếm chạy riêng trong nút
+    và nén hương, không vẽ lại cả sảnh mỗi giây.
+  - Hai tab **Phật đường / Kinh** (và Thánh đường / Bài đọc): tab đang xem nằm trên cùng (`zIndex`). Trên web, chữ trong tab ẩn
+    vẫn nhận chạm dù lớp ngoài `pointerEvents none`: máy nhỏ (iPhone SE) chữ "Trang trước" của tab Kinh nằm đúng chỗ nút chân
+    trang của sảnh, bấm "Mời bạn" thành lật trang kinh.
 - Nhân vật của mình mặc định theo giới tính + nhóm tuổi (đổi ở trang Tôn giáo), mặc áo gốc. Người ngồi xung quanh có thêm 3 màu áo tông lam / đà mỗi nhân vật.
 - Người khác **đi trọn đường** theo cùng luật (tối đa 3 người đi cùng lúc; đông hơn thì người đến sau chờ tới lượt: người vào
   thì chỗ vẫn trống, người ra thì vẫn ngồi đó; giả lập tạm ngưng thêm người khi đã có 2 người chờ). Đi có nhường: giữ khoảng cách,
@@ -475,6 +498,22 @@ App chưa nối Supabase (dữ liệu vẫn trên máy); migration này chuẩn 
   chép link và báo "Đã chép link mời".
 - Mở thẳng một màn thì trang chủ vẫn nằm dưới (`unstable_settings.anchor = '(tabs)'` trong `src/app/_layout.tsx`): nút quay
   lại và "Ra ngoài" về được trang chủ. App trên điện thoại cũng vậy khi mở bằng link mời.
+- **Bàn phím không che ô đang gõ** (Khoa 30/11/2026), mọi màn có ô gõ: thêm / sửa ngày giỗ, sự kiện, Thông tin gia chủ, soạn văn
+  khấn, thêm ảnh thờ, thêm chùa, bước đầu, đổi nhân vật, Đổi ngày, tìm chùa. Cùng một cách cho iOS, Android, web: màn (`Screen` trong
+  `src/components/ui.tsx`) và hộp thêm ảnh thờ đo xem bàn phím che mất bao nhiêu ở đáy rồi chừa đúng chừng đó, nên ô cuối form và
+  nút Lưu nằm ngay trên bàn phím (`useBanPhimChe`; phép tính chung `src/lib/banPhim.ts`, có bài thử `test/ban-phim.test.ts`).
+  - iOS / Android (`src/components/banPhim.ts`): như KeyboardAvoidingView (đo khung trong cửa sổ, so mép trên bàn phím; iOS chạy
+    cùng nhịp bàn phím) nhưng chỉ trả con số: KeyboardAvoidingView kiểu `padding` đè mất lề dưới sẵn có của màn (chỗ thanh home)
+    nên trước đây trên iOS mọi màn mất lề dưới. App Expo vẽ tràn viền trên Android nên cửa sổ không tự co khi bàn phím mở
+    (docs.expo.dev/guides/keyboard-handling): trước đây Android không né gì. Màn có ScrollView tự né trên iOS
+    (`automaticallyAdjustKeyboardInsets`) dùng `avoidKeyboard="scroll"`: iOS để ScrollView lo, Android và web chừa lề.
+  - Web (`src/components/banPhim.web.ts`): trình duyệt di động không co trang khi bàn phím mở, chỉ làm nhỏ vùng nhìn thấy
+    (`visualViewport`); Safari chưa hỗ trợ `interactive-widget=resizes-content`. Đang gõ thì chừa lề dưới theo vùng thấy (cả khi
+    Safari đã tự đẩy trang lên), bàn phím mở xong mà ô còn bị che thì cuộn khung cuộn gần nhất cho ô lên, chừa 24 điểm; rời ô là
+    thôi (không tin cỡ vùng thấy Safari báo sau khi bàn phím đóng).
+  - Web không cất bàn phím khi cuộn (`KEO_CAT_BAN_PHIM`): react-native-web coi mọi lần cuộn là kéo (`keyboardDismissMode
+    on-drag`), cả lúc trình duyệt tự cuộn tới ô vừa chạm, nên ô bị bỏ chọn ngay, gõ được một chữ là mất. iOS / Android vẫn kéo là
+    cất bàn phím.
 - Sửa nhỏ cho web mà điện thoại không đổi: nút ảnh ở bước đầu `flex: 0` -> `flexShrink: 0` (trên web `flex: 0` làm nút co
   lại, chữ xuống từng dòng); ba ô ngày / tháng / năm mất trong màn thêm ảnh thờ thêm `minWidth: 0` (ô nhập trên web có bề
   ngang tối thiểu nên bị tràn).

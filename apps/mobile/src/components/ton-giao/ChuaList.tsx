@@ -7,6 +7,7 @@ import { searchTemples } from '@/lib/search';
 import { useStore } from '@/lib/store';
 import { light } from '@/lib/theme';
 import { hoiHuyKetNoi } from './hoiHuyKetNoi';
+import { KEO_CAT_BAN_PHIM } from '@/components/banPhim';
 
 /** Danh sách chùa (trước là tab Chùa), nay nằm trong tab Tôn giáo khi chọn Phật giáo. */
 export function ChuaList() {
@@ -59,7 +60,7 @@ export function ChuaList() {
     <ScrollView
       contentContainerStyle={{ gap: 8, paddingTop: 12, paddingBottom: 16 }}
       keyboardShouldPersistTaps="handled"
-      keyboardDismissMode="on-drag"
+      keyboardDismissMode={KEO_CAT_BAN_PHIM}
       automaticallyAdjustKeyboardInsets
     >
       <Text style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.5, color: light.soft }}>ĐÃ KẾT NỐI</Text>

@@ -47,6 +47,23 @@ describe('văn khấn tự điền', () => {
     const b = fillVanKhan('gio', { giaChu, lunar: ram, nguoiMat: 'Bà ngoại', xung: 'cháu' }).paragraphs.join('\n');
     expect(b).toContain('Cháu kính lạy');
   });
+  it('xưng "em", "tôi" (Khoa thêm 30/11/2026): cả câu kính lạy, tín chủ và "chúng ..."', () => {
+    const a = fillVanKhan('gia-tien', { giaChu: { ...giaChu, xung: 'em' }, lunar: ram }).paragraphs.join('\n');
+    expect(a).toContain('Em kính lạy Tổ tiên');
+    expect(a).toContain('Tín chủ em là Nguyễn Văn An');
+    expect(a).toContain('Chúng em lễ bạc tâm thành');
+    const b = fillVanKhan('gio', { giaChu, lunar: ram, nguoiMat: 'Anh Hai', xung: 'tôi' }).paragraphs.join('\n');
+    expect(b).toContain('Tôi kính lạy Tổ tiên nội ngoại, hương linh Anh Hai.');
+    expect(b).toContain('Tín chủ tôi là');
+    expect(b).toContain('Chúng tôi lễ bạc tâm thành');
+  });
+  it('bài giỗ: câu lạy chư Phật luôn xưng "con", câu lạy người mất theo xưng đã chọn', () => {
+    for (const xung of ['cháu', 'em', 'tôi'] as const) {
+      const t = fillVanKhan('gio', { giaChu, lunar: ram, nguoiMat: 'Bà ngoại', xung }).paragraphs;
+      expect(t[1]).toBe('Con kính lạy chín phương Trời, mười phương chư Phật, chư Phật mười phương.');
+      expect(t[2].startsWith(`${xung.charAt(0).toUpperCase()}${xung.slice(1)} kính lạy Tổ tiên`)).toBe(true);
+    }
+  });
   it('bài lễ Phật luôn xưng "con" với Phật', () => {
     const t = fillVanKhan('le-phat', { giaChu: { ...giaChu, xung: 'cháu' }, lunar: ram }).paragraphs;
     expect(t[1]).toBe('Con kính lạy mười phương chư Phật, chư Bồ Tát, chư Hiền Thánh Tăng.');

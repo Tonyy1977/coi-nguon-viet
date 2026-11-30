@@ -9,6 +9,8 @@ import type { Gio } from '@/lib/gio';
 import { useStore } from '@/lib/store';
 import { LOAI_SU_KIEN, type LoaiSuKien } from '@/lib/suKien';
 import { light } from '@/lib/theme';
+import { XUNG, tenXung, type Xung } from '@/lib/vankhan';
+import { KEO_CAT_BAN_PHIM } from '@/components/banPhim';
 
 const DAYS = Array.from({ length: 30 }, (_, i) => i + 1);
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -31,7 +33,7 @@ export default function ThemNgayNhac() {
   const tieuDe = gioCu || skCu ? TIEU_DE_SUA[loai] : coDinh === 'gio' ? 'Thêm ngày giỗ' : 'Thêm ngày nhắc';
 
   return (
-    <Screen avoidKeyboard={false}>
+    <Screen avoidKeyboard="scroll">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Quay lại"
@@ -55,7 +57,7 @@ function FormGio({ existing }: { existing?: Gio }) {
   const [ngay, setNgay] = useState(existing?.ngay ?? 1);
   const [thang, setThang] = useState(existing?.thang ?? 1);
   const [tenDayDu, setTenDayDu] = useState(existing?.tenDayDu ?? '');
-  const [xung, setXung] = useState<'' | 'con' | 'cháu'>(existing?.xung ?? '');
+  const [xung, setXung] = useState<'' | Xung>(existing?.xung ?? '');
   const [nam, setNam] = useState(existing?.namMat ? String(existing.namMat) : '');
   const [truoc3, setTruoc3] = useState(existing?.nhacTruoc ?? true);
   const [sang, setSang] = useState(existing?.nhacSang ?? true);
@@ -98,7 +100,7 @@ function FormGio({ existing }: { existing?: Gio }) {
 
   return (
     <>
-      <ScrollView style={{ marginTop: 8 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag">
+      <ScrollView style={{ marginTop: 8 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode={KEO_CAT_BAN_PHIM}>
         <Text style={[s.label, { marginTop: 6 }]}>Gọi là gì</Text>
         <TextInput
           value={ten}
@@ -126,7 +128,7 @@ function FormGio({ existing }: { existing?: Gio }) {
           Khi khấn, bạn xưng là <Text style={{ fontWeight: '400', color: light.soft }}>(không chọn thì theo mặc định của bạn)</Text>
         </Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-          {(['con', 'cháu'] as const).map((v) => {
+          {XUNG.map((v) => {
             const on = xung === v;
             return (
               <Pressable
@@ -135,9 +137,8 @@ function FormGio({ existing }: { existing?: Gio }) {
                 accessibilityState={{ selected: on }}
                 onPress={() => setXung(on ? '' : v)}
                 style={{
-                  minWidth: 80,
+                  flex: 1,
                   height: 48,
-                  paddingHorizontal: 16,
                   borderRadius: 12,
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -146,9 +147,7 @@ function FormGio({ existing }: { existing?: Gio }) {
                   borderColor: on ? light.accent : light.fieldBorder,
                 }}
               >
-                <Text style={{ fontSize: 16, fontWeight: on ? '600' : '400', color: on ? light.onAccent : light.ink }}>
-                  {v === 'con' ? 'Con' : 'Cháu'}
-                </Text>
+                <Text style={{ fontSize: 16, fontWeight: on ? '600' : '400', color: on ? light.onAccent : light.ink }}>{tenXung(v)}</Text>
               </Pressable>
             );
           })}

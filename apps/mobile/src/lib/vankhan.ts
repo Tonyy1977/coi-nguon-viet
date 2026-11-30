@@ -6,7 +6,11 @@ import type { TonGiao } from './tonGiao';
  * thầy duyệt. Mỗi chùa, mỗi vùng có thể khác một chút: nên nhờ thầy ở chùa xem lại trước khi dùng rộng rãi.
  */
 
-export type Xung = 'con' | 'cháu';
+export type Xung = 'con' | 'cháu' | 'em' | 'tôi';
+/** Các cách xưng khi khấn ông bà, tổ tiên, người đã khuất, theo thứ tự hiện trên màn hình. Trước Phật luôn xưng "con". */
+export const XUNG: readonly Xung[] = ['con', 'cháu', 'em', 'tôi'];
+/** Chữ hiện trên nút chọn xưng hô: viết hoa chữ đầu. */
+export const tenXung = (x: Xung) => x.charAt(0).toUpperCase() + x.slice(1);
 
 /** Thông tin gia chủ: nhập một lần, dùng cho mọi bài. Chỉ lưu trên máy. */
 export interface GiaChu {
@@ -316,7 +320,8 @@ export function fillVanKhan(id: VanKhanId, ctx: VanKhanCtx): VanKhanDoc {
     missing,
     paragraphs: [
       amen,
-      `${X} kính lạy chín phương Trời, mười phương chư Phật, chư Phật mười phương.`,
+      // trước Phật luôn xưng "con", dù khấn người đã khuất xưng gì
+      'Con kính lạy chín phương Trời, mười phương chư Phật, chư Phật mười phương.',
       `${X} kính lạy Tổ tiên nội ngoại, hương linh ${nguoi}.`,
       `${ngayText}, nhằm ${lan} của ${nguoi}${thongTin ? ` (${thongTin})` : ''}.`,
       `${tinChu}, cùng toàn thể gia quyến thành tâm sắm sửa hương hoa, trà quả, cơm canh, lễ vật, dâng lên trước án.`,

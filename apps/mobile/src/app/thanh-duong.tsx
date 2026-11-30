@@ -521,7 +521,8 @@ export default function ThanhDuong() {
       <View style={{ flex: 1 }}>
         <View
           pointerEvents={tab === 'hall' ? 'auto' : 'none'}
-          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: tab === 'hall' ? 1 : 0 }}
+          // tab đang xem nằm trên cùng: trên web, chữ trong tab ẩn vẫn nhận chạm dù lớp ngoài pointerEvents none
+          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: tab === 'hall' ? 1 : 0, zIndex: tab === 'hall' ? 1 : 0 }}
         >
           <View
             style={{ flex: 1, overflow: 'hidden', backgroundColor: C.bg }}
@@ -696,7 +697,7 @@ export default function ThanhDuong() {
           <Text style={{ textAlign: 'center', color: C.soft, fontSize: 12, lineHeight: 16, paddingBottom: 6, opacity: !mySeat && !busy ? 1 : 0 }}>Chạm một chỗ trống để vào nhà thờ</Text>
         </View>
 
-        <View pointerEvents={tab === 'doc' ? 'auto' : 'none'} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: tab === 'doc' ? 1 : 0 }}>
+        <View pointerEvents={tab === 'doc' ? 'auto' : 'none'} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: tab === 'doc' ? 1 : 0, zIndex: tab === 'doc' ? 1 : 0 }}>
           <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
             {[
               ['Bài đọc 1', 'Nội dung bài đọc trong ngày, lấy theo lịch phụng vụ.'],

@@ -16,6 +16,8 @@ export const HALL_IMG = {
   shadow: require('../../../assets/hall/shadow.png') as number, // bóng chân người đang đi
   // trang trí phía trên sảnh (bậc thềm phát sáng, đèn lồng, chậu sen) do Khoa thiết kế; mép trên mờ vào nền tối, mép dưới mờ vào sàn gỗ
   decor: require('../../../assets/hall/decor.webp') as number,
+  // đỉnh hương đồng hai quai rồng, ba chân sư tử do Khoa gửi (30/11/2026); nền trong, có bóng đổ (looks/dinh_huong.py)
+  dinh: require('../../../assets/hall/dinh.webp') as number,
 };
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -31,6 +33,13 @@ export const CARPET = { w: 99, top: 40, wTop: 82, wBot: 90.2 };
 export const MAT_IMG = { w: 274, h: 64 };
 export const CHAMP = '#D8C08E'; // vàng champagne của chỉ viền
 export const HAIR = Math.max(1, Math.round(0.7 * PixelRatio.get())) / PixelRatio.get(); // chỉ viền ~0.7pt, tròn theo điểm ảnh
+/**
+ * Đỉnh hương giữa sảnh, đặt theo hình mẫu Khoa gửi 30/11/2026: giữa lối, chân đứng trên nửa trong thảm lạy, thân che chân bậc
+ * thềm, đầu rồng cao hơn bậc trên cùng. Ảnh rộng 100,6 cao 81,7 (điểm thiết kế; thân từ đầu rồng trái tới đầu rồng phải rộng 100);
+ * chân trước chạm sàn ở (ax, footY) trong ảnh, đặt ở oy + dy (mép trong thảm lạy ở oy + 10); gốc nén hương giữa miệng đỉnh ở
+ * (ax, mouthY), sát mép trong vành trước. Nén hương dài len, cách nhau spread.
+ */
+export const DINH = { w: 100.6, h: 81.7, ax: 50.1, footY: 79.5, mouthY: 16.7, dy: 27, len: 34, spread: 4.5 };
 /** Ảnh bồ đoàn; chỗ đặt chân cách mép trên ảnh 13 (mặt nệm từ chân - 7 tới chân + 6, thành nệm tới chân + 10). */
 export const CUSH = { w: 52, h: 31, dy: 13 };
 /** Vòng đánh dấu chỗ ngồi (tâm thấp hơn chỗ đặt chân 1.5). */

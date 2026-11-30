@@ -12,7 +12,9 @@ import { Actor, Play, S, SEATED_G, resetShot, seatedImg } from '@/components/pha
 import { CrowdWalker, FADE_STEPS, G, GroupId, WalkerApi, ZBox, walkerSet } from '@/components/phat-duong/CrowdWalker';
 import { ARRIVE, Track, advance, dirAt, lengthOf, pointAt, track } from '@/lib/phat-duong/traffic';
 import { CROWD } from '@/lib/phat-duong/crowd';
-import { CARPET, CUSH, FLOOR_BG, FLOOR_H, FLOOR_W, HALL_IMG, KINH, LIGHT_EXT, LIGHT_H, MAT_IMG, RING } from '@/components/phat-duong/art';
+import { CARPET, CUSH, DINH, FLOOR_BG, FLOOR_H, FLOOR_W, HALL_IMG, KINH, LIGHT_EXT, LIGHT_H, MAT_IMG, RING } from '@/components/phat-duong/art';
+import { Censer } from '@/components/ban-tho3d/Censer';
+import { BURN_MS, huongState } from '@/lib/huong';
 import { TEMPLES } from '@/lib/mock';
 import { phatDuongCua } from '@/lib/online';
 import { AX, AY, Anim, CH, CHARS, CW } from '@/lib/phat-duong/anims';
@@ -72,12 +74,87 @@ type WalkerRT = {
 };
 const HEAD = 50; // đỉnh đầu người ngồi cao hơn chỗ đặt chân chừng này (điểm thiết kế): khung tên hiện ngay trên
 
+/**
+ * Hương trên đỉnh (Khoa chốt 30/11/2026): bấm Thắp hương ở chân trang là cháy ngay 3 nén, cháy 3 phút (như bàn thờ), hết thì
+ * bấm thắp lại. Hương của ai người nấy thấy: chỉ lưu trên máy, không gửi cho người khác; người trong sảnh (giả lập) không thắp.
+ * Nhớ lúc thắp theo từng phòng trong lúc app còn mở: ra ngoài rồi vào lại trong 3 phút vẫn thấy hương đang cháy.
+ */
+const HUONG_PHONG = new Map<string, number>();
+
+/** Đồng hồ cho hương đang cháy: chạy mỗi giây tới lúc tàn rồi thôi. Để riêng trong từng phần nhỏ, không vẽ lại cả sảnh mỗi giây. */
+function useDongHoHuong(litAt: number | null) {
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (litAt === null) return;
+    let id: ReturnType<typeof setInterval> | undefined;
+    const tick = () => {
+      const n = Date.now();
+      setNow(n);
+      if (n - litAt >= BURN_MS && id) clearInterval(id);
+    };
+    const t0 = setTimeout(tick, 0);
+    id = setInterval(tick, 1000);
+    return () => {
+      clearTimeout(t0);
+      clearInterval(id);
+    };
+  }, [litAt]);
+  // vừa thắp, đồng hồ chưa kịp chạy: coi như mới thắp
+  return litAt === null ? 0 : Math.max(now, litAt);
+}
+
+/** Ba nén hương cắm giữa miệng đỉnh (toạ độ sảnh, điểm thiết kế): ngắn dần, đầu hương đỏ lóe, khói bay lên. */
+function HuongTrenDinh({ litAt, cx, cy, live }: { litAt: number | null; cx: number; cy: number; live: boolean }) {
+  const now = useDongHoHuong(litAt);
+  if (litAt === null) return null;
+  const st = huongState(litAt, now);
+  if (st.phase !== 'burning') return null;
+  // nén mảnh (k 0,45: thân ~1,1 điểm màn hình), khói hạt to hơn cho liền thành dải như hình mẫu
+  return <Censer state={st} cx={cx} cy={cy} len={DINH.len} spread={DINH.spread} k={0.45} smokeK={0.95} smokeColor="#F4EBDD" smokeAlpha={0.24} smokeH={56} live={live} />;
+}
+
+/** Nút Thắp hương ở chân trang: chưa thắp / cháy hết thì thắp, đang cháy thì hiện thời gian còn lại. */
+function NutThapHuong({ litAt, onThap, onDangChay }: { litAt: number | null; onThap: () => void; onDangChay: (conMs: number) => void }) {
+  const now = useDongHoHuong(litAt);
+  const st = huongState(litAt, now);
+  const dang = st.phase === 'burning';
+  const con = litAt === null ? 0 : Math.max(0, litAt + BURN_MS - now);
+  const giay = Math.ceil(con / 1000);
+  const nhan = dang ? `Còn ${Math.floor(giay / 60)}:${String(giay % 60).padStart(2, '0')}` : st.phase === 'ash' ? 'Thắp lại' : 'Thắp hương';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={dang ? `Hương đang cháy, còn ${Math.ceil(con / 60000)} phút` : st.phase === 'ash' ? 'Thắp lại hương' : 'Thắp hương'}
+      onPress={() => (dang ? onDangChay(con) : onThap())}
+      style={{
+        flex: 1,
+        minHeight: 56,
+        borderRadius: 14,
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 4,
+        backgroundColor: dang ? dark.surface2 : dark.accent,
+      }}
+    >
+      <Icon name="incense" size={22} color={dang ? dark.accent : dark.onAccent} />
+      <Text style={{ fontSize: 11, fontWeight: '600', color: dang ? dark.accent : dark.onAccent, fontVariant: ['tabular-nums'] }}>{nhan}</Text>
+    </Pressable>
+  );
+}
+
 export default function PhongTung() {
   useKeepAwake();
   const { id } = useLocalSearchParams<{ id?: string }>();
   // id 'online' là Phật đường online (phòng chung, src/lib/online.ts); còn lại là Phật đường của chùa
   const t = phatDuongCua(id, TEMPLES);
   const { state, patch, tenPhatDuong } = useStore();
+  // hương của mình trên đỉnh: lúc thắp (null: chưa thắp)
+  const [huongLuc, setHuongLuc] = useState<number | null>(() => HUONG_PHONG.get(t.id) ?? null);
+  const thapHuong = () => {
+    const n = Date.now();
+    HUONG_PHONG.set(t.id, n);
+    setHuongLuc(n);
+  };
   // nhân vật của mình theo cách xưng hô đã chọn; mình luôn mặc áo gốc
   const myChar: NhanVat = state.profile.xungHo ?? 'anh';
   const meOcc: Occupant = useMemo(() => ({ nv: myChar, look: 0, ten: tenPhatDuong }), [myChar, tenPhatDuong]);
@@ -1137,7 +1214,9 @@ export default function PhongTung() {
           pointerEvents={tab === 'hall' ? 'auto' : 'none'}
           accessibilityElementsHidden={tab !== 'hall'}
           importantForAccessibility={tab === 'hall' ? 'auto' : 'no-hide-descendants'}
-          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: tab === 'hall' ? 1 : 0 }}
+          // tab đang xem nằm trên cùng (zIndex): trên web, chữ trong tab ẩn vẫn nhận chạm dù lớp ngoài pointerEvents none
+          // (máy nhỏ: chữ "Trang trước" của tab Kinh nằm đúng chỗ nút chân trang của sảnh)
+          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: tab === 'hall' ? 1 : 0, zIndex: tab === 'hall' ? 1 : 0 }}
         >
           {/* Sân khấu: nền tối -> sàn gỗ -> ảnh trang trí -> thảm, nệm lạy, người -> hàng nút Sen, khung tên */}
           <View
@@ -1176,6 +1255,11 @@ export default function PhongTung() {
                 <Image source={HALL_IMG.carpet} fadeDuration={0} resizeMode="stretch" style={{ position: 'absolute', left: L.ax - CARPET.w / 2, top: L.oy + CARPET.top, width: CARPET.w, height: roomH - L.oy - CARPET.top }} />
                 {/* thảm lạy chữ nhật 5 chỗ: 2 chỗ trái cho khối trái, 2 chỗ phải cho khối phải, chỗ giữa dành cho mình */}
                 <Image source={HALL_IMG.mat} fadeDuration={0} style={{ position: 'absolute', left: L.ax - MAT_IMG.w / 2, top: L.oy, width: MAT_IMG.w, height: MAT_IMG.h }} />
+                {/* đỉnh hương giữa lối, chân trên nửa trong thảm lạy, che chân bậc thềm; chạm xuyên qua xuống thảm lạy */}
+                <View pointerEvents="none" style={{ position: 'absolute', left: L.ax - DINH.ax, top: L.oy + DINH.dy - DINH.footY, width: DINH.w, height: DINH.h }}>
+                  <Image source={HALL_IMG.dinh} fadeDuration={0} accessibilityLabel="Đỉnh hương" style={{ width: DINH.w, height: DINH.h }} />
+                </View>
+                <HuongTrenDinh litAt={huongLuc} cx={L.ax} cy={L.oy + DINH.dy - DINH.footY + DINH.mouthY} live={tab === 'hall'} />
                 <Pressable accessibilityRole="button" accessibilityLabel="Thảm lạy Phật" onPress={() => void layPhat()} style={{ position: 'absolute', left: L.ax - MAT_IMG.w / 2 + 12, top: L.oy + 5, width: MAT_IMG.w - 24, height: 50 }} />
                 {Array.from({ length: ROWS }, (_, r) =>
                   Array.from({ length: COLS }, (_, c) => {
@@ -1347,6 +1431,11 @@ export default function PhongTung() {
               borderTopColor: '#2F261C',
             }}
           >
+            <NutThapHuong
+              litAt={huongLuc}
+              onThap={thapHuong}
+              onDangChay={(con) => showHint(`Hương đang cháy, còn khoảng ${Math.max(1, Math.ceil(con / 60000))} phút. Cháy hết thì thắp lại.`)}
+            />
             {[
               { label: 'Mời bạn', icon: 'share' as const, onPress: () => setSheet(true), primary: false },
               { label: 'Rời chỗ', icon: 'user' as const, onPress: () => void leaveSeat(), primary: false },
@@ -1376,7 +1465,7 @@ export default function PhongTung() {
           pointerEvents={tab === 'kinh' ? 'auto' : 'none'}
           accessibilityElementsHidden={tab !== 'kinh'}
           importantForAccessibility={tab === 'kinh' ? 'auto' : 'no-hide-descendants'}
-          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: tab === 'kinh' ? 1 : 0 }}
+          style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, opacity: tab === 'kinh' ? 1 : 0, zIndex: tab === 'kinh' ? 1 : 0 }}
         >
           <KinhView id={t.tungKinh} />
         </View>

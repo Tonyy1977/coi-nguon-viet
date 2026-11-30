@@ -6,6 +6,7 @@ import {
   lunarToSolar,
   solarToLunar,
 } from '@chua/lunar';
+import type { Xung } from './vankhan';
 
 /** Một ngày giỗ do người dùng tự ghi. Lưu ngày/tháng âm, không lưu ngày dương. */
 export interface Gio {
@@ -25,7 +26,7 @@ export interface Gio {
   /** Họ tên đầy đủ để điền vào văn khấn. Không bắt buộc. */
   tenDayDu?: string;
   /** Xưng hô với người này trong văn khấn, nếu khác mặc định. */
-  xung?: 'con' | 'cháu';
+  xung?: Xung;
 }
 
 /**

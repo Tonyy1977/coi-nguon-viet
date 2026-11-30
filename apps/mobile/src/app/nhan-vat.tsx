@@ -29,7 +29,7 @@ export default function NhanVat() {
   }
 
   return (
-    <Screen avoidKeyboard={false}>
+    <Screen avoidKeyboard="scroll">
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 16 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
         {cong ? (
           <>

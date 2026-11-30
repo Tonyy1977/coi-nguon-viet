@@ -1,6 +1,6 @@
 import { solarToLunar } from '@chua/lunar';
 import { describe, expect, it } from 'vitest';
-import { AnhTho, BAN_DUOI, BAN_RIENG_TOA_DO, banDuoiCuaDao, banDuoiHienTai, gioCuaAnh, laBanDuoi } from '../src/lib/banTho';
+import { AnhTho, BAN_DUOI, BAN_RIENG_TOA_DO, banDuoiCuaDao, banDuoiHienTai, gioCuaAnh, gioChuaCoAnh, laBanDuoi } from '../src/lib/banTho';
 import { Gio } from '../src/lib/gio';
 import { BURN_MS, MAU_NEN, NEN_MS, huongState, stickLengths, thanNenConLai } from '../src/lib/huong';
 
@@ -43,6 +43,13 @@ describe('ảnh thờ liên kết ngày giỗ', () => {
     const list = [gio('ma', l.day, l.month)];
     const r = gioCuaAnh([anh('a1', 'ma')], list, today, 7);
     expect(r).toHaveLength(1);
+  });
+  it('thêm ảnh: chỉ gợi ý ngày giỗ chưa có ảnh, giữ thứ tự đã nhập', () => {
+    const ds: Gio[] = ['g1', 'g2', 'g3'].map((id, i) => ({ id, ten: `Người ${i + 1}`, ngay: i + 1, thang: 1, nhacTruoc: true, nhacSang: true }));
+    const anh: AnhTho[] = [{ id: 'a1', ten: 'Người 2', gioId: 'g2' }, { id: 'a2', ten: 'Ảnh cũ chưa gắn' }];
+    expect(gioChuaCoAnh(anh, ds).map((g) => g.id)).toEqual(['g1', 'g3']);
+    expect(gioChuaCoAnh([], ds)).toHaveLength(3);
+    expect(gioChuaCoAnh(anh, [])).toEqual([]);
   });
   it('liên kết tới ngày giỗ đã xóa thì bỏ qua, không lỗi', () => {
     expect(gioCuaAnh([anh('a1', 'khong-co')], [], today, 7)).toEqual([]);

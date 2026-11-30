@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon';
 import { Body, Btn, H1, Screen } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { light } from '@/lib/theme';
+import { KEO_CAT_BAN_PHIM } from '@/components/banPhim';
 
 /** Chùa chưa có trên app: người dùng để lại tên chùa để được báo khi chùa tham gia. */
 export default function MoiChua() {
@@ -42,7 +43,7 @@ export default function MoiChua() {
       ) : (
         <>
           <Body style={{ marginTop: 4 }}>Chùa chưa đưa thông tin lên app nên chưa tìm thấy. Cho mình biết chùa của bạn, mình sẽ mời chùa tham gia.</Body>
-          <ScrollView style={{ marginTop: 10 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag">
+          <ScrollView style={{ marginTop: 10 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode={KEO_CAT_BAN_PHIM}>
             <Text style={s.label}>Tên chùa</Text>
             <TextInput value={ten} onChangeText={setTen} placeholder="Ví dụ: Chùa Liên Hoa" placeholderTextColor="#9C8E78" maxLength={60} style={s.input} />
             <Text style={[s.label, { marginTop: 14 }]}>Thành phố</Text>

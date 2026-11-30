@@ -252,12 +252,16 @@ export function onlinePlan(W: number, ts: number, tight = false, gon = false) {
   const chip = Math.min(10.5 * ts, chipRoom / emLon(ONLINE_NHAN, true));
   const chipH = lh(chip) + 6;
   const topRow = gon ? 0 : chipH;
-  // tên và ghi chú một dòng, vừa bề ngang và vừa chiều cao còn lại
+  // mũi tên › ở cạnh phải, giữa chiều cao như thẻ ngày giỗ phía trên (Khoa 30/11/2026)
+  const chev = Math.round(18 * w);
+  const chevR = 8;
+  // tên và ghi chú một dòng, vừa bề ngang và vừa chiều cao còn lại; tên (ngang tầm mũi tên) chừa chỗ cho mũi tên
   const textW = full;
+  const titleW = btnW - padH - (chevR + chev + 4);
   const note = Math.min(12.5 * ts, textW / emLon(ONLINE_GHI_CHU));
   const conCao = h - 2 * padV - topRow - (gon ? 0 : 4) - lh(note);
-  const title = Math.min(18 * ts, textW / emLon(ONLINE_NUT, true), (conCao - 0.5) / 1.15);
-  return { h, gon, btnW, padH, padV, title, note, chip, chipPadH, chipH, dot, chipRoom, textW, topRow };
+  const title = Math.min(18 * ts, titleW / emLon(ONLINE_NUT, true), (conCao - 0.5) / 1.15);
+  return { h, gon, btnW, padH, padV, title, note, chip, chipPadH, chipH, dot, chipRoom, textW, titleW, chev, chevR, topRow };
 }
 
 // ---------- Gia đình / Tộc họ / Văn hoá ----------

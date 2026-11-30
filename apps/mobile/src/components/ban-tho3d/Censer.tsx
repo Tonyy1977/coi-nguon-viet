@@ -87,8 +87,8 @@ function Wisp({ x, y, h, k, color, alpha, phase }: { x: number; y: number; h: nu
   );
 }
 
-/** Ba nén hương vẽ bằng code đặt giữa miệng lư. (cx, cy) là gốc nén, theo pixel. */
-export function Censer({ state, cx, cy, len, spread, k, onPress, smokeColor = '#EFE6D6', smokeAlpha = 0.28, smokeH, live = true }: { state: HuongState; cx: number; cy: number; len: number; spread: number; k: number; onPress: () => void; smokeColor?: string; smokeAlpha?: number; smokeH?: number; live?: boolean }) {
+/** Ba nén hương vẽ bằng code đặt giữa miệng lư. (cx, cy) là gốc nén, theo pixel. Không có onPress thì chỉ để xem (Phật đường thắp bằng nút). */
+export function Censer({ state, cx, cy, len, spread, k, onPress, smokeColor = '#EFE6D6', smokeAlpha = 0.28, smokeH, smokeK, live = true }: { state: HuongState; cx: number; cy: number; len: number; spread: number; k: number; onPress?: () => void; smokeColor?: string; smokeAlpha?: number; smokeH?: number; /** cỡ hạt khói, mặc định theo k (nén mảnh mà khói vẫn liền thành dải) */ smokeK?: number; live?: boolean }) {
   const lengths = state.phase === 'ash' ? [0, 0, 0] : stickLengths(state.left);
   const burning = state.phase === 'burning';
   const xs = [-spread, 0, spread];
@@ -104,8 +104,8 @@ export function Censer({ state, cx, cy, len, spread, k, onPress, smokeColor = '#
           </View>
         );
       })}
-      {burning && live && lengths.map((l, i) => (l > 0.01 ? <Wisp key={i} x={cx + xs[i]} y={cy - l * len - 4 * k} h={sh} k={k} color={smokeColor} alpha={smokeAlpha} phase={i * 0.37} /> : null))}
-      <Pressable accessibilityRole="button" accessibilityLabel="Thắp hương" onPress={onPress} style={{ position: 'absolute', left: cx - 45 * k, top: cy - len - 10 * k, width: 90 * k, height: len + 40 * k }} />
+      {burning && live && lengths.map((l, i) => (l > 0.01 ? <Wisp key={i} x={cx + xs[i]} y={cy - l * len - 4 * k} h={sh} k={smokeK ?? k} color={smokeColor} alpha={smokeAlpha} phase={i * 0.37} /> : null))}
+      {onPress && <Pressable accessibilityRole="button" accessibilityLabel="Thắp hương" onPress={onPress} style={{ position: 'absolute', left: cx - 45 * k, top: cy - len - 10 * k, width: 90 * k, height: len + 40 * k }} />}
     </>
   );
 }

@@ -427,6 +427,15 @@ function BannerOnline({ ten, ghiChu, anh, nhanLuc, moTa, o, onPress }: {
           </View>
         </>
       )}
+      {/* mũi tên › cạnh phải như thẻ ngày giỗ phía trên; vệt tối lệch xuống 1 điểm cho nổi trên mọi chỗ của ảnh */}
+      <View pointerEvents="none" style={{ position: 'absolute', right: o.chevR, top: 0, bottom: 0, justifyContent: 'center' }}>
+        <View>
+          <View style={{ position: 'absolute', left: 0, top: 1 }}>
+            <Icon name="chevron" size={o.chev} color="rgba(0,0,0,0.55)" />
+          </View>
+          <Icon name="chevron" size={o.chev} color="#FFF7EC" />
+        </View>
+      </View>
     </Pressable>
   );
 }

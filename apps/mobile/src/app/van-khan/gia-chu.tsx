@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon';
 import { Body, Btn, H1, Screen } from '@/components/ui';
 import { useStore } from '@/lib/store';
 import { light } from '@/lib/theme';
+import { XUNG, tenXung } from '@/lib/vankhan';
 
 export default function GiaChuForm() {
   const { state, patch } = useStore();
@@ -41,9 +42,9 @@ export default function GiaChuForm() {
           style={[s.input, { minHeight: 70, paddingTop: 14, textAlignVertical: 'top' }]}
         />
 
-        <Text style={[s.label, { marginTop: 14 }]}>Khi khấn ông bà, tổ tiên, bạn xưng là</Text>
+        <Text style={[s.label, { marginTop: 14 }]}>Khi khấn ông bà, tổ tiên, người đã khuất bạn xưng là</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>
-          {(['con', 'cháu'] as const).map((v) => {
+          {XUNG.map((v) => {
             const on = xung === v;
             return (
               <Pressable
@@ -52,7 +53,7 @@ export default function GiaChuForm() {
                 accessibilityState={{ selected: on }}
                 onPress={() => setXung(v)}
                 style={{
-                  minWidth: 90,
+                  flex: 1,
                   height: 48,
                   borderRadius: 12,
                   alignItems: 'center',
@@ -62,15 +63,13 @@ export default function GiaChuForm() {
                   borderColor: on ? light.accent : light.fieldBorder,
                 }}
               >
-                <Text style={{ fontSize: 16, fontWeight: on ? '600' : '400', color: on ? light.onAccent : light.ink }}>
-                  {v === 'con' ? 'Con' : 'Cháu'}
-                </Text>
+                <Text style={{ fontSize: 16, fontWeight: on ? '600' : '400', color: on ? light.onAccent : light.ink }}>{tenXung(v)}</Text>
               </Pressable>
             );
           })}
         </View>
         <Body style={{ marginTop: 8, fontSize: 12 }}>
-          Trước Phật luôn xưng "con". Mỗi ngày giỗ có thể chọn xưng khác riêng.
+          Trước Phật luôn xưng “con”. Mỗi ngày giỗ có thể chọn xưng khác riêng.
         </Body>
       </ScrollView>
 

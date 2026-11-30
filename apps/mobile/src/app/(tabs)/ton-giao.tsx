@@ -41,7 +41,7 @@ export default function TonGiaoTab() {
   }
   const chon = TON_GIAO.find((x) => x.key === tg)!;
   return (
-    <Screen tab avoidKeyboard={false}>
+    <Screen tab avoidKeyboard="scroll">
       <H1>Tôn giáo</H1>
       <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', marginTop: 10, padding: 3, borderRadius: 14, backgroundColor: light.chip }}>
         {TON_GIAO.map((o) => {
