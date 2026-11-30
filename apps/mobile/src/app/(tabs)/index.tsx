@@ -427,8 +427,8 @@ function BannerOnline({ ten, ghiChu, anh, nhanLuc, moTa, o, onPress }: {
           </View>
         </>
       )}
-      {/* mũi tên › cạnh phải như thẻ ngày giỗ phía trên; vệt tối lệch xuống 1 điểm cho nổi trên mọi chỗ của ảnh */}
-      <View pointerEvents="none" style={{ position: 'absolute', right: o.chevR, top: 0, bottom: 0, justifyContent: 'center' }}>
+      {/* mũi tên › ở góc phải dưới, ngang dòng ghi chú, trên nền nâu đậm; vệt tối lệch xuống 1 điểm cho nổi thêm */}
+      <View pointerEvents="none" style={{ position: 'absolute', right: o.chevR, bottom: o.chevBottom }}>
         <View>
           <View style={{ position: 'absolute', left: 0, top: 1 }}>
             <Icon name="chevron" size={o.chev} color="rgba(0,0,0,0.55)" />

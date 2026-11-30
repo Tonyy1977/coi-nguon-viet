@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, Pressable, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, View } from 'react-native';
 import { HuongState, stickLengths } from '@/lib/huong';
 
 const N = 22; // số hạt khói trên mỗi làn
+/**
+ * Vòng lặp chỉ gồm một Animated.timing: trên web không được bật useNativeDriver. React Native Web không có bộ chạy native nhưng
+ * Animated.loop vẫn hỏi theo cấu hình (useNativeDriver: true) nên giao cho "vòng lặp native", bản JS chạy đúng một vòng rồi
+ * dừng: khói đứng hình sau chừng 5 đến 12 giây (Khoa báo 30/11/2026). Vòng lặp Animated.sequence không bị.
+ */
+const LOOP_NATIVE = Platform.OS !== 'web';
 const STEPS = 20;
 const PERIOD = 5200;
 
@@ -40,8 +46,8 @@ function Wisp({ x, y, h, k, color, alpha, phase }: { x: number; y: number; h: nu
   useEffect(() => {
     t.setValue(0);
     w.setValue(0);
-    const l1 = Animated.loop(Animated.timing(t, { toValue: 1, duration: PERIOD, easing: Easing.linear, useNativeDriver: true }));
-    const l2 = Animated.loop(Animated.timing(w, { toValue: 1, duration: 9000 + phase * 4000, easing: Easing.linear, useNativeDriver: true }));
+    const l1 = Animated.loop(Animated.timing(t, { toValue: 1, duration: PERIOD, easing: Easing.linear, useNativeDriver: LOOP_NATIVE }));
+    const l2 = Animated.loop(Animated.timing(w, { toValue: 1, duration: 9000 + phase * 4000, easing: Easing.linear, useNativeDriver: LOOP_NATIVE }));
     l1.start();
     l2.start();
     return () => { l1.stop(); l2.stop(); };

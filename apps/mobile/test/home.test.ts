@@ -150,11 +150,13 @@ describe('banner Đi chùa online / Đi lễ online (dưới ô giỗ)', () => {
         expect(o.h).toBe(o.gon ? 64 : Math.round((p.level >= 2 ? 80 : 88) * Math.max(1, p.w)));
         if (o.gon) expect(H).toBeLessThan(700);
         expect(2 * o.btnW + 7).toBeCloseTo(W - 24, 5);
-        for (const t of ONLINE_NUT) expect(emWidth(t, true) * o.title).toBeLessThanOrEqual(o.titleW + 1e-9);
-        // tên không chạm mũi tên › ở cạnh phải
-        expect(o.padH + o.titleW + 4).toBeLessThanOrEqual(o.btnW - o.chevR - o.chev + 1e-9);
+        for (const t of ONLINE_NUT) expect(emWidth(t, true) * o.title).toBeLessThanOrEqual(o.textW + 1e-9);
+        for (const t of ONLINE_GHI_CHU) expect(emWidth(t) * o.note).toBeLessThanOrEqual(o.noteW + 1e-9);
+        // mũi tên › ở góc phải dưới: ngang dòng ghi chú, ghi chú không chạm mũi tên, mũi tên không lọt ra ngoài đáy banner
+        expect(o.padH + o.noteW + 4).toBeLessThanOrEqual(o.btnW - o.chevR - o.chev + 1e-9);
+        expect(o.chevBottom + o.chev / 2).toBeCloseTo(o.padV + lh(o.note) / 2, 5);
+        expect(o.chevBottom).toBeGreaterThanOrEqual(o.padV - 3);
         expect(o.chev).toBeGreaterThanOrEqual(15);
-        for (const t of ONLINE_GHI_CHU) expect(emWidth(t) * o.note).toBeLessThanOrEqual(o.textW + 1e-9);
         if (!o.gon) for (const t of ONLINE_NHAN) expect(emWidth(t, true) * o.chip).toBeLessThanOrEqual(o.chipRoom + 1e-9);
         // nhãn ở trên, tên + ghi chú ở dưới: không chồng nhau, không tràn banner
         expect(o.topRow + (o.gon ? 0 : 4) + lh(o.title, 1.15) + lh(o.note) + 2 * o.padV).toBeLessThanOrEqual(o.h);

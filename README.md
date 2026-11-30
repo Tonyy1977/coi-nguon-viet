@@ -112,8 +112,9 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
     máy) thành "Đang tụng kinh" nền cam, chấm nhấp nháy (`nhanChuaOnline` trong `src/lib/online.ts`, xét lại mỗi 30 giây);
     Thánh đường online ghi "Mở cửa 24/24". Dưới trái: tên đậm (tới 18 điểm) và ghi chú "Lạy Phật, tụng kinh" / "Dự lễ, cầu
     nguyện".
-  - Mũi tên › ở cạnh phải, giữa chiều cao, như thẻ ngày giỗ phía trên (Khoa 30/11/2026); thêm một vệt tối lệch xuống 1 điểm cho
-    mũi tên nổi trên mọi chỗ của ảnh. Tên banner tính cỡ chữ trong phần chừa mũi tên (`titleW`), không chạm mũi tên.
+  - Mũi tên › ở góc phải dưới, ngang dòng ghi chú, trên nền nâu đậm của ảnh cho rõ (Khoa 30/11/2026, lúc đầu để giữa cạnh phải
+    như thẻ ngày giỗ nhưng lẫn vào tượng); thêm một vệt tối lệch xuống 1 điểm cho nổi. Ghi chú tính cỡ chữ trong phần chừa mũi
+    tên (`noteW`, `chevBottom` trong `onlinePlan`), không chạm mũi tên.
   - Cao 88 (máy rộng như Pro Max cao theo bề ngang, 97); máy thấp 80; máy rất thấp gọn 64 (bỏ nhãn nhỏ). Cỡ chữ tính sẵn cho
     vừa (`onlinePlan` trong `src/lib/home.ts`, có test cho 9 cỡ máy x 6 cỡ chữ).
   - Vẫn giữ luật lộ ít nhất 40 điểm hàng Gia đình / Tộc họ / Văn hoá ở màn đầu (`LEVELS`): máy thường chữ mặc định thường phải để
@@ -203,6 +204,12 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
 
 ## Bàn thờ gia tiên theo tôn giáo (Thờ phụng, tầng dưới)
 
+- **Chạm một ảnh thờ** (Khoa 30/11/2026): hiện các nút ‹ Trước, Sau ›, Sửa, Xóa và dưới đó nút **Thay hình** (ảnh chưa có
+  hình: **Thêm hình**). Thay hình: điện thoại hỏi chọn thư viện hay chụp, web mở thẳng ô chọn ảnh (trình duyệt tự cho chụp),
+  lưu luôn vào ảnh đó, không qua hộp sửa (`layAnh` trong `src/components/ban-tho3d/layAnh.ts`, dùng chung với hộp thêm / sửa).
+  - Thứ tự lớp: chưa chọn ảnh thì tên trong khung nằm dưới hương khói (như thật). Đang chọn thì tên ảnh đó và các nút vẽ ở lớp
+    trên cùng, trên dải bàn và hương khói (tên chạy theo khi cuộn hàng ảnh), bỏ chọn là về như cũ. Trước đây nén hương vẽ đè lên
+    nút "Sau ›", "Sửa", và vùng chạm thắp hương nằm đè lên các nút đó.
 - Đồ thờ trên bàn gia tiên đổi theo lựa chọn ở tab Tôn giáo (`BOTTOM_SKIN` trong `src/lib/ban-tho-skin.ts`).
   Ảnh thờ, tên, ngày giỗ, bài khấn giữ nguyên; chỉ đổi dải đồ thờ và hiệu ứng.
 
@@ -480,6 +487,9 @@ App chưa nối Supabase (dữ liệu vẫn trên máy); migration này chuẩn 
   - `src/components/StatusBar.web.tsx`: màu thanh trạng thái theo màn đang hiện (thẻ `theme-color`): màn tối (Phật đường, tab
     Thờ phụng, văn khấn nền tối) nền tối, còn lại nền kem.
   - `src/components/YouTubeFrame.web.tsx`: khung phát trực tiếp dùng iframe (WebView không chạy trên web).
+  - Khói hương (`Censer`) và tia sáng quay (`Rays`): vòng lặp chỉ gồm một `Animated.timing` tắt `useNativeDriver` trên web.
+    react-native-web không có bộ chạy native nhưng `Animated.loop` vẫn hỏi theo cấu hình nên giao cho "vòng lặp native", bản JS
+    chạy đúng một vòng rồi dừng: khói đứng hình sau 5 đến 12 giây (Khoa báo 30/11/2026). Vòng lặp `Animated.sequence` không bị.
   - `src/lib/anh.web.ts`: ảnh thờ thu nhỏ (cạnh dài 800) rồi cất trong bộ nhớ trình duyệt (chừng 5 MB mỗi trang, vài chục
     ảnh; đầy thì báo "Chưa lưu được ảnh"). Bản điện thoại `anh.ts` chép ảnh vào thư mục của app như cũ.
   - `src/lib/anhDaiDien.web.ts`: ảnh đại diện ở bước đầu thu nhỏ còn 320 (để nguyên ảnh gốc vài MB thì bộ nhớ trình duyệt

@@ -94,7 +94,14 @@ export const Plinth = ({ w, h }: { w: number; h: number }) => (
 );
 
 /** Khung ảnh thờ bằng gỗ. giox = hôm nay giỗ (viền vàng sáng). sel = đang chọn (viền hồng sen). */
-export const Frame = ({ w, h, a, sel, giox, onPress }: { w: number; h: number; a: AnhTho; giox?: boolean; sel?: boolean; onPress?: () => void }) => {
+/** Khoảng từ mép ngoài khung ảnh thờ vào tới lòng ảnh (viền + đệm gỗ + chỉ tối): tên người nằm ở đáy lòng ảnh. */
+export const vaoLongAnh = (w: number, sel?: boolean, giox?: boolean) => (sel || giox ? 2 : 1) + Math.max(3, w / 18) + 1.5;
+/** Chữ tên người ở đáy ảnh thờ (trong khung, hoặc vẽ lại phía trên hương khói khi đang chọn ảnh). */
+export const kieuTenAnh = (w: number) =>
+  ({ color: '#fff', fontSize: Math.max(10, w / 8), textAlign: 'center', paddingBottom: 3, paddingTop: 10, textShadowColor: '#000', textShadowRadius: 4 }) as const;
+
+/** Khung ảnh thờ. anTen: không vẽ tên trong khung (bàn thờ vẽ tên ở lớp trên cùng, trên hương khói, khi đang chọn ảnh này). */
+export const Frame = ({ w, h, a, sel, giox, anTen, onPress }: { w: number; h: number; a: AnhTho; giox?: boolean; sel?: boolean; anTen?: boolean; onPress?: () => void }) => {
   const b = Math.max(3, w / 18);
   const uri = anhUri(a.tep);
   return (
@@ -109,7 +116,11 @@ export const Frame = ({ w, h, a, sel, giox, onPress }: { w: number; h: number; a
               <View style={{ width: w * 0.62, height: w * 0.4, marginTop: 4, borderTopLeftRadius: w * 0.31, borderTopRightRadius: w * 0.31, backgroundColor: '#6B5A44' }} />
             </>
           )}
-          <Text numberOfLines={1} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, color: '#fff', fontSize: Math.max(10, w / 8), textAlign: 'center', paddingBottom: 3, paddingTop: 10, textShadowColor: '#000', textShadowRadius: 4 }}>{a.ten}</Text>
+          {!anTen && (
+            <Text numberOfLines={1} style={[{ position: 'absolute', left: 0, right: 0, bottom: 0 }, kieuTenAnh(w)]}>
+              {a.ten}
+            </Text>
+          )}
         </View>
       </View>
     </Pressable>

@@ -1,6 +1,6 @@
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
-import { Alert, Image, LayoutAnimation, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Animated, Image, LayoutAnimation, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Candles } from '@/components/ban-tho3d/Candles';
 import { Censer } from '@/components/ban-tho3d/Censer';
@@ -8,12 +8,13 @@ import { Glow } from '@/components/ban-tho3d/Glow';
 import { Rays } from '@/components/ban-tho3d/Rays';
 import { LanternGlow, SoftGlow } from '@/components/ban-tho3d/SoftGlow';
 import { ThemAnhModal } from '@/components/ban-tho3d/ThemAnhModal';
+import { layAnh } from '@/components/ban-tho3d/layAnh';
 import { ChonDao } from '@/components/ban-tho3d/ChonDao';
 import { HoiNhacBan } from '@/components/ban-tho3d/HoiNhacBan';
-import { ACCENT, Actions, Chip, EDGE, FR, Frame, GOLD, NutThap, PAD, Plinth, Tang } from '@/components/ban-tho3d/ui';
+import { ACCENT, Actions, Chip, EDGE, FR, Frame, GOLD, NutThap, PAD, Plinth, Tang, kieuTenAnh, vaoLongAnh } from '@/components/ban-tho3d/ui';
 import { KhanPanel } from '@/components/ban-tho/KhanPanel';
 import { Screen } from '@/components/ui';
-import { xoaAnh } from '@/lib/anh';
+import { anhUri, luuAnh, xoaAnh } from '@/lib/anh';
 import { BAN_RIENG_SKIN, BOTTOM, BOTTOM_SKIN, TOP, TOP_SKIN } from '@/lib/ban-tho-skin';
 import { AnhTho, BanDuoi, BanRieng, MAX_ANH_THO, TuongId, banDuoiCuaDao, banDuoiHienTai, chonTuong, gioCuaAnh, laBanDuoi, tuongCuaDao, tuongHienTai } from '@/lib/banTho';
 import { BURN_MS, NEN_MS, huongState } from '@/lib/huong';
@@ -50,6 +51,8 @@ export default function BanThoTab() {
   const [sel, setSel] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState<null | 'them' | 'sua'>(null);
+  /** độ cuộn ngang của hàng ảnh thờ: tên ảnh đang chọn vẽ ở lớp trên cùng phải chạy theo khung ảnh */
+  const [cuonX] = useState(() => new Animated.Value(0));
   // bàn dưới: Gia tiên, Thần Tài, Ông Táo (Công giáo chỉ có Gia tiên). Bàn Thần Tài / Ông Táo thắp hương riêng từng bàn.
   const dsDuoi = banDuoiCuaDao(dao);
   const coChonDuoi = dsDuoi.length > 1;
@@ -155,6 +158,32 @@ export default function BanThoTab() {
     const n = [...bt.anhTho];
     [n[i], n[j]] = [n[j], n[i]];
     setAnh(n);
+  };
+  /**
+   * Thay hình (khung còn trống: Thêm hình) ngay trên bàn thờ (Khoa 30/11/2026: thêm ảnh thờ lúc chưa có hình thì khung trống, có
+   * hình rồi không biết thêm vào đâu). Điện thoại hỏi chọn thư viện hay chụp; web mở thẳng ô chọn ảnh (trình duyệt tự cho chụp).
+   */
+  const thayHinh = (a: AnhTho) => {
+    const lam = async (camera: boolean) => {
+      const uri = await layAnh(camera);
+      if (!uri) return;
+      try {
+        const tep = await luuAnh(uri, a.id);
+        xoaAnh(a.tep);
+        setAnh(bt.anhTho.map((x) => (x.id === a.id ? { ...x, tep } : x)));
+      } catch {
+        Alert.alert('Chưa lưu được ảnh', 'Bạn thử chọn lại ảnh.');
+      }
+    };
+    if (Platform.OS === 'web') {
+      void lam(false);
+      return;
+    }
+    Alert.alert(anhUri(a.tep) ? 'Thay hình' : 'Thêm hình', a.ten, [
+      { text: 'Chọn từ thư viện', onPress: () => void lam(false) },
+      { text: 'Chụp ảnh', onPress: () => void lam(true) },
+      { text: 'Hủy', style: 'cancel' },
+    ]);
   };
   const xoa = (a: AnhTho) =>
     Alert.alert('Gỡ ảnh thờ này?', `Ảnh thờ "${a.ten}" sẽ bị xóa khỏi máy của bạn. Ngày giỗ vẫn giữ trong mục Ngày giỗ.`, [
@@ -319,6 +348,8 @@ export default function BanThoTab() {
               const top0 = 34;
               const ph = 12 * k;
               let frames: ReactNode;
+              /** lớp trên cùng, trên dải bàn và hương khói: tên ảnh đang chọn và các nút sửa (Khoa 30/11/2026) */
+              let tren: ReactNode = null;
               if (gioMode) {
                 const Hp = Math.max(60, Math.min(0.9 * ((W - 2 * PAD - 8 - 12 * (gioList.length - 1)) / gioList.length) / FR, edgeY - top0 - ph - 2));
                 frames = (
@@ -344,20 +375,49 @@ export default function BanThoTab() {
                 const sidePad = Math.max(PAD, (w - 3 * fw - 2 * GAP) / 2);
                 const si = selAnh ? bt.anhTho.findIndex((x) => x.id === selAnh.id) : -1;
                 frames = (
-                  <>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={fw + GAP} decelerationRate="fast" style={{ position: 'absolute', left: 0, right: 0, top: yTop, height: fh + 10 }} contentContainerStyle={{ minWidth: w, justifyContent: 'center', alignItems: 'flex-start', gap: GAP, paddingHorizontal: sidePad }}>
-                      {bt.anhTho.map((a) => <Frame key={a.id} w={fw} h={fh} a={a} giox={laGio(a)} sel={a.id === sel} onPress={() => setSel(a.id === sel ? null : a.id)} />)}
-                    </ScrollView>
-                    {selAnh && (
-                      <View style={{ position: 'absolute', left: 0, right: 0, top: yTop + fh + 12, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
-                        <Chip t="‹ Trước" off={si <= 0} on={() => move(selAnh.id, -1)} />
-                        <Chip t="Sau ›" off={si >= bt.anhTho.length - 1} on={() => move(selAnh.id, 1)} />
-                        <Chip t="Sửa" on={() => setModal('sua')} />
-                        <Chip t="Xóa" on={() => xoa(selAnh)} />
-                      </View>
-                    )}
-                  </>
+                  <Animated.ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    snapToInterval={fw + GAP}
+                    decelerationRate="fast"
+                    onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: cuonX } } }], { useNativeDriver: Platform.OS !== 'web' })}
+                    scrollEventThrottle={16}
+                    style={{ position: 'absolute', left: 0, right: 0, top: yTop, height: fh + 10 }}
+                    contentContainerStyle={{ minWidth: w, justifyContent: 'center', alignItems: 'flex-start', gap: GAP, paddingHorizontal: sidePad }}
+                  >
+                    {bt.anhTho.map((a) => (
+                      <Frame key={a.id} w={fw} h={fh} a={a} giox={laGio(a)} sel={a.id === sel} anTen={a.id === sel} onPress={() => setSel(a.id === sel ? null : a.id)} />
+                    ))}
+                  </Animated.ScrollView>
                 );
+                if (selAnh && si >= 0) {
+                  // chưa chọn ảnh: tên nằm trong khung, dưới hương khói. Đang chọn: tên ảnh đó và các nút nằm trên hương khói cho dễ
+                  // thấy, dễ bấm (nén hương không che nút, bấm nút không thắp nhầm hương); bỏ chọn là về như cũ
+                  const hang = bt.anhTho.length * fw + (bt.anhTho.length - 1) * GAP;
+                  const x0 = Math.max(sidePad, (w - hang) / 2) + si * (fw + GAP); // ít ảnh thì hàng ảnh nằm giữa
+                  const vao = vaoLongAnh(fw, true, laGio(selAnh));
+                  tren = (
+                    <>
+                      <Animated.View
+                        pointerEvents="none"
+                        style={{ position: 'absolute', left: x0 + vao, top: yTop, width: fw - 2 * vao, height: fh - vao, transform: [{ translateX: Animated.multiply(cuonX, -1) }] }}
+                      >
+                        <Text numberOfLines={1} style={[{ position: 'absolute', left: 0, right: 0, bottom: 0 }, kieuTenAnh(fw)]}>
+                          {selAnh.ten}
+                        </Text>
+                      </Animated.View>
+                      <View style={{ position: 'absolute', left: 0, right: 0, top: yTop + fh + 12, alignItems: 'center', gap: 6 }} pointerEvents="box-none">
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+                          <Chip t="‹ Trước" off={si <= 0} on={() => move(selAnh.id, -1)} />
+                          <Chip t="Sau ›" off={si >= bt.anhTho.length - 1} on={() => move(selAnh.id, 1)} />
+                          <Chip t="Sửa" on={() => setModal('sua')} />
+                          <Chip t="Xóa" on={() => xoa(selAnh)} />
+                        </View>
+                        <Chip t={anhUri(selAnh.tep) ? 'Thay hình' : 'Thêm hình'} on={() => thayHinh(selAnh)} />
+                      </View>
+                    </>
+                  );
+                }
               }
               return (
                 <>
@@ -391,6 +451,7 @@ export default function BanThoTab() {
                       <Censer live={focused} smokeColor="#F4EBDD" smokeAlpha={0.24} state={hB} cx={B.censer.x * w} cy={B.censer.y * hs} len={B.censer.len * w} spread={B.censer.spread * w} k={k} onPress={thapBh} />
                     )}
                   </View>
+                  {tren}
                   {NAME > 0 && (
                     <View style={{ position: 'absolute', left: PAD, right: PAD, top: sTop + hs, height: NAME, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
                       <Text numberOfLines={1} style={{ color: GOLD, fontSize: 15, fontWeight: '700', flexShrink: 1 }}>Hôm nay giỗ {gioTen}</Text>

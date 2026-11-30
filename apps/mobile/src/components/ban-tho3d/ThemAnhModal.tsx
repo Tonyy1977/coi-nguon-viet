@@ -1,4 +1,3 @@
-import * as ImagePicker from 'expo-image-picker';
 import { useRef, useState } from 'react';
 import { Alert, Image, Modal, ScrollView, Text, TextInput, View, type ViewInstance } from 'react-native';
 import { useBanPhimChe } from '@/components/banPhim';
@@ -7,6 +6,7 @@ import { anhUri, luuAnh, xoaAnh } from '@/lib/anh';
 import { AnhTho, gioChuaCoAnh } from '@/lib/banTho';
 import { Gio } from '@/lib/gio';
 import { useStore } from '@/lib/store';
+import { layAnh } from './layAnh';
 import { ACCENT, Btn, EDGE, GOLD } from './ui';
 
 const IN = { backgroundColor: '#150E0B', color: '#F3E7D3', borderWidth: 1, borderColor: EDGE, borderRadius: 10, paddingHorizontal: 12, height: 44, fontSize: 16 } as const;
@@ -74,20 +74,8 @@ export function ThemAnhModal({ open, onClose, init }: { open: boolean; onClose: 
   }
 
   async function chon(camera: boolean) {
-    try {
-      if (camera) {
-        const p = await ImagePicker.requestCameraPermissionsAsync();
-        if (!p.granted) {
-          Alert.alert('Chưa cho dùng máy ảnh', 'Bạn có thể chọn ảnh từ thư viện thay thế.');
-          return;
-        }
-      }
-      const opts = { mediaTypes: ['images' as const], allowsEditing: true, aspect: [3, 4] as [number, number], quality: 0.7 };
-      const r = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-      if (!r.canceled && r.assets[0]) setMoi(r.assets[0].uri);
-    } catch {
-      Alert.alert('Không lấy được ảnh', 'Bạn thử lại hoặc chọn ảnh khác.');
-    }
+    const uri = await layAnh(camera);
+    if (uri) setMoi(uri);
   }
 
   async function save() {

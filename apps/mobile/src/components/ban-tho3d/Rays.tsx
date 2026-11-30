@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import { Animated, Easing, View, Platform } from 'react-native';
 
 /** Tia sáng tỏa quanh một điểm. spin > 0: cả chùm quay chậm. Hai nhóm tia (chẵn/lẻ) nhấp nháy lệch pha. */
 export function Rays({ cx, cy, r0, r1, n = 12, color, alpha = 0.5, width = 2, spinMs = 0, pulseMs = 1400, phase = 0, from = 0, to = 360, varied = false }: {
@@ -10,7 +10,8 @@ export function Rays({ cx, cy, r0, r1, n = 12, color, alpha = 0.5, width = 2, sp
   useEffect(() => {
     const loops: Animated.CompositeAnimation[] = [];
     if (spinMs > 0) {
-      const l = Animated.loop(Animated.timing(spin, { toValue: 1, duration: spinMs, easing: Easing.linear, useNativeDriver: true }));
+      // web: useNativeDriver tắt, không thì Animated.loop chỉ quay một vòng rồi dừng (xem LOOP_NATIVE trong Censer.tsx)
+      const l = Animated.loop(Animated.timing(spin, { toValue: 1, duration: spinMs, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }));
       l.start();
       loops.push(l);
     }
