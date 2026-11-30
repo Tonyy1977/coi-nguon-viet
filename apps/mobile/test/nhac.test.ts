@@ -38,6 +38,29 @@ describe('lichNhac', () => {
     expect(lichNhac(st({}), now).mot).toEqual([]);
   });
 
+  it('ngày lễ theo tôn giáo: Công giáo không nhắc mùng 1, Rằm, lễ Phật; nhắc lễ Công giáo', () => {
+    const bat = { mung1Ram: true, ngayVia: true, tungToi: false, chua: false, thanTai: false, ongTao: false };
+    const tieuDe = (tonGiao: string) => lichNhac(st({ notif: bat, tonGiao } as Partial<AppState>), now).mot.map((n) => `${ngayGio(n.when)} ${n.title}`);
+    expect(tieuDe('cong')).toEqual([
+      '21/11/2026 19:00 Mai là Lễ Chúa Kitô Vua',
+      '23/11/2026 19:00 Mai là Các Thánh Tử Đạo Việt Nam',
+      '28/11/2026 19:00 Mai là Chúa nhật I Mùa Vọng',
+      '7/12/2026 19:00 Mai là Đức Mẹ Vô Nhiễm Nguyên Tội',
+      '24/12/2026 19:00 Mai là Lễ Giáng Sinh',
+      '26/12/2026 19:00 Mai là Lễ Thánh Gia Thất',
+      '31/12/2026 19:00 Mai là Thánh Maria, Đức Mẹ Chúa Trời',
+      '2/1/2027 19:00 Mai là Lễ Chúa Hiển Linh',
+    ]);
+    const phat = tieuDe('phat');
+    expect(phat).toContain('22/12/2026 19:00 Mai là Rằm');
+    expect(phat).toContain('24/12/2026 19:00 Mai là Vía Phật A Di Đà');
+    expect(phat.some((t) => t.includes('Giáng Sinh'))).toBe(false);
+    // Khác thấy cả hai
+    const khac = tieuDe('khong');
+    expect(khac).toContain('24/12/2026 19:00 Mai là Lễ Giáng Sinh');
+    expect(khac).toContain('24/12/2026 19:00 Mai là Vía Phật A Di Đà');
+  });
+
   it('tụng kinh tối: 15 phút trước giờ tụng của chùa đang theo dõi, chùa tắt chuông thì thôi', () => {
     const notif = { mung1Ram: false, ngayVia: false, tungToi: true, chua: false, thanTai: false, ongTao: false };
     const { hangNgay } = lichNhac(st({ notif, follows: ['an-lac'] }), now); // An Lạc tụng 20:00

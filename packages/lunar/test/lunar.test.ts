@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CHI,
+  TIET_KHI,
   addDays,
+  canChiNgay,
   canChiYear,
+  gioHoangDao,
+  tietKhi,
+  tietKhiTrongNam,
   daysInLunarMonth,
   jdFromSolar,
   lunarToSolar,
@@ -180,5 +186,37 @@ describe('ngày lễ', () => {
     const list = upcomingObservances(s(2025, 8, 1), 60);
     const vuLan = list.find((x) => x.observances.some((o) => o.id === 'vu-lan'));
     expect(vuLan?.solar).toEqual(s(2025, 9, 6));
+  });
+});
+
+describe('Can Chi ngày, giờ hoàng đạo, tiết khí (đối chiếu lịch vạn niên đã in)', () => {
+  const ngay = (day: number, month: number, year: number) => ({ day, month, year });
+  const ten = (ds: number[]) => ds.map((i) => CHI[i]).join(' ');
+  it('Can Chi ngày', () => {
+    expect(canChiNgay(ngay(1, 1, 2000))).toBe('Mậu Ngọ');
+    expect(canChiNgay(ngay(17, 2, 2026))).toBe('Nhâm Tuất'); // mùng 1 Tết Bính Ngọ
+    expect(canChiNgay(ngay(29, 11, 2026))).toBe('Đinh Mùi');
+  });
+  it('giờ hoàng đạo theo chi của ngày', () => {
+    expect(ten(gioHoangDao(ngay(17, 2, 2026)))).toBe('Dần Thìn Tỵ Thân Dậu Hợi'); // ngày Tuất
+    expect(ten(gioHoangDao(ngay(29, 11, 2026)))).toBe('Dần Mão Tỵ Thân Tuất Hợi'); // ngày Mùi
+    expect(ten(gioHoangDao(ngay(1, 1, 2000)))).toBe('Tý Sửu Mão Ngọ Thân Dậu'); // ngày Ngọ
+    // ngày nào cũng đúng 6 giờ
+    for (let i = 0; i < 12; i += 1) expect(gioHoangDao(addDays(ngay(1, 1, 2026), i))).toHaveLength(6);
+  });
+  it('24 tiết khí năm 2026 theo giờ Việt Nam', () => {
+    const ds = tietKhiTrongNam(2026).map((t) => `${t.ten} ${t.batDau.day}/${t.batDau.month}`);
+    expect(ds).toEqual([
+      'Tiểu Hàn 5/1', 'Đại Hàn 20/1', 'Lập Xuân 4/2', 'Vũ Thủy 18/2', 'Kinh Trập 5/3', 'Xuân Phân 20/3',
+      'Thanh Minh 5/4', 'Cốc Vũ 20/4', 'Lập Hạ 5/5', 'Tiểu Mãn 21/5', 'Mang Chủng 5/6', 'Hạ Chí 21/6',
+      'Tiểu Thử 7/7', 'Đại Thử 23/7', 'Lập Thu 7/8', 'Xử Thử 23/8', 'Bạch Lộ 7/9', 'Thu Phân 23/9',
+      'Hàn Lộ 8/10', 'Sương Giáng 23/10', 'Lập Đông 7/11', 'Tiểu Tuyết 22/11', 'Đại Tuyết 7/12', 'Đông Chí 22/12',
+    ]);
+  });
+  it('tiết của từng ngày: ngày tiết bắt đầu đã là tiết mới', () => {
+    expect(TIET_KHI[tietKhi(ngay(21, 11, 2026))]).toBe('Lập Đông');
+    expect(TIET_KHI[tietKhi(ngay(22, 11, 2026))]).toBe('Tiểu Tuyết');
+    expect(TIET_KHI[tietKhi(ngay(29, 11, 2026))]).toBe('Tiểu Tuyết');
+    for (const y of [2025, 2027, 2030]) expect(tietKhiTrongNam(y)).toHaveLength(24);
   });
 });

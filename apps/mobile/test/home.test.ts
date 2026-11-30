@@ -222,6 +222,14 @@ describe('chữ trong ô Âm lịch và ô giỗ', () => {
     const { lunar, canChi } = lunarToday(now);
     expect([lunar.day, lunar.month, canChi]).toEqual([17, 10, 'Bính Ngọ']);
     expect(obLines(nextObservance(now))).toEqual(['Mùng 1 tháng 11:', 'còn 14 ngày (9/12)']);
+    // theo tôn giáo: Công giáo thấy lễ Công giáo, tên dài được rút gọn
+    expect(obLines(nextObservance(now, 'cong'))).toEqual(['Mùa Vọng:', 'còn 4 ngày (29/11)']);
+    expect(obLines(nextObservance(new Date(2026, 9, 30, 9, 0), 'cong'))).toEqual(['Lễ Các Thánh:', 'còn 2 ngày (1/11)']);
+    expect(obLines(nextObservance(new Date(2026, 10, 1, 9, 0), 'cong'))).toEqual(['Hôm nay là', 'Lễ Các Thánh']);
+    expect(obLines(nextObservance(new Date(2026, 10, 2, 9, 0), 'cong'))).toEqual(['Hôm nay là', 'Lễ Các Linh Hồn']);
+    // sau 15/8 lễ Công giáo kế tiếp là 1/11, ở giữa có Trung Thu (lễ chung): vẫn tìm ra, không bỏ trống ô
+    expect(obLines(nextObservance(new Date(2026, 7, 16, 9, 0), 'cong'))).toEqual(['Tết Trung Thu:', 'còn 40 ngày (25/9)']);
+    expect(obLines(nextObservance(new Date(2026, 8, 26, 9, 0), 'cong'))).toEqual(['Lễ Các Thánh:', 'còn 36 ngày (1/11)']);
   });
   it('hôm nay, ngày mai, tên lễ dài được rút gọn', () => {
     const base = { solar: { day: 23, month: 11, year: 2026 }, lunar: { month: 10 }, observances: [{ kind: 'monthly', nameVi: 'Rằm' }] };

@@ -115,6 +115,11 @@ function sunLongitude(jdn: number): number {
   return L;
 }
 
+/** Ngày bắt đầu tiết khí: kinh độ Mặt Trời lúc hết ngày (nửa đêm sang ngày sau) theo múi giờ tz, chia 24 cung 15°. */
+function sunLongitudeTerm(dayNumber: number, tz: number): number {
+  return floor((sunLongitude(dayNumber + 0.5 - tz / 24) / PI) * 12);
+}
+
 /** Chỉ số cung (0..11) của Mặt Trời vào nửa đêm ngày dayNumber theo múi giờ tz. */
 function sunLongitudeSector(dayNumber: number, tz: number): number {
   return floor((sunLongitude(dayNumber - 0.5 - tz / 24) / PI) * 6);
@@ -258,8 +263,8 @@ export function addDays(date: SolarDate, n: number): SolarDate {
   return solarFromJd(jdFromSolar(date.day, date.month, date.year) + n);
 }
 
-const CAN = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'];
-const CHI = [
+export const CAN = ['Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ', 'Canh', 'Tân', 'Nhâm', 'Quý'];
+export const CHI = [
   'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ',
   'Ngọ', 'Mùi', 'Thân', 'Dậu', 'Tuất', 'Hợi',
 ];
@@ -284,4 +289,49 @@ export function daysInLunarMonth(
   }
   const thirty = lunarToSolar({ day: 30, month, year, leap }, tz);
   return thirty ? 30 : 29;
+}
+
+/** Can Chi của ngày dương, ví dụ 1/1/2000 -> "Mậu Ngọ". Ngày Can Chi chạy liên tục 60 ngày một vòng, không phụ thuộc múi giờ. */
+export function canChiNgay(d: SolarDate): string {
+  const jd = jdFromSolar(d.day, d.month, d.year);
+  return `${CAN[(jd + 9) % 10]} ${CHI[(jd + 1) % 12]}`;
+}
+
+/**
+ * Giờ hoàng đạo của một ngày: 6 trong 12 giờ (chỉ số trong CHI, 0 = giờ Tý 23:00–1:00), theo chi của ngày.
+ * Ngày Tý, Ngọ: Tý Sửu Mão Ngọ Thân Dậu; Sửu, Mùi: Dần Mão Tỵ Thân Tuất Hợi; Dần, Thân: Tý Sửu Thìn Tỵ Mùi Tuất;
+ * Mão, Dậu: Tý Dần Mão Ngọ Mùi Dậu; Thìn, Tuất: Dần Thìn Tỵ Thân Dậu Hợi; Tỵ, Hợi: Sửu Thìn Ngọ Mùi Tuất Hợi.
+ */
+const GIO_HOANG_DAO = ['110100101100', '001101001011', '110011010010', '101100110100', '001011001101', '010010110011'];
+export function gioHoangDao(d: SolarDate): number[] {
+  const chiNgay = (jdFromSolar(d.day, d.month, d.year) + 1) % 12;
+  const mau = GIO_HOANG_DAO[chiNgay % 6];
+  return [...mau].flatMap((c, i) => (c === '1' ? [i] : []));
+}
+
+/** 24 tiết khí theo kinh độ Mặt Trời, chỉ số 0 = Xuân phân (0°), mỗi tiết 15°. */
+export const TIET_KHI = [
+  'Xuân Phân', 'Thanh Minh', 'Cốc Vũ', 'Lập Hạ', 'Tiểu Mãn', 'Mang Chủng',
+  'Hạ Chí', 'Tiểu Thử', 'Đại Thử', 'Lập Thu', 'Xử Thử', 'Bạch Lộ',
+  'Thu Phân', 'Hàn Lộ', 'Sương Giáng', 'Lập Đông', 'Tiểu Tuyết', 'Đại Tuyết',
+  'Đông Chí', 'Tiểu Hàn', 'Đại Hàn', 'Lập Xuân', 'Vũ Thủy', 'Kinh Trập',
+];
+
+/** Tiết khí của một ngày (chỉ số trong TIET_KHI). Ngày tiết bắt đầu đã tính là tiết mới, theo giờ Việt Nam. */
+export function tietKhi(d: SolarDate, tz: number = VN_TZ): number {
+  return sunLongitudeTerm(jdFromSolar(d.day, d.month, d.year), tz);
+}
+
+/** Các tiết khí bắt đầu trong một năm dương (24 tiết, theo thứ tự ngày, từ Tiểu Hàn đầu tháng 1). */
+export function tietKhiTrongNam(year: number, tz: number = VN_TZ): { index: number; ten: string; batDau: SolarDate }[] {
+  const out: { index: number; ten: string; batDau: SolarDate }[] = [];
+  const dau = jdFromSolar(1, 1, year);
+  const cuoi = jdFromSolar(31, 12, year);
+  let truoc = sunLongitudeTerm(dau - 1, tz);
+  for (let jd = dau; jd <= cuoi; jd += 1) {
+    const t = sunLongitudeTerm(jd, tz);
+    if (t !== truoc) out.push({ index: t, ten: TIET_KHI[t], batDau: solarFromJd(jd) });
+    truoc = t;
+  }
+  return out;
 }

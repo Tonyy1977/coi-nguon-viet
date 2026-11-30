@@ -23,7 +23,9 @@ export type IconName =
   | 'gear'
   | 'megaphone'
   | 'people'
-  | 'house-heart';
+  | 'house-heart'
+  | 'clock'
+  | 'sun';
 
 /** Bánh răng 8 răng, có lỗ ở giữa (tô kín). */
 const GEAR = (() => {
@@ -55,6 +57,22 @@ export function Icon({ name, size = 22, color = '#000' }: { name: IconName; size
       )}
       {name === 'temple' && <Path d="M3 10l9-6 9 6M5 10v9h14v-9M9 19v-5h6v5" {...common} />}
       {name === 'church' && <Path d="M12 2.5v4.2M10.2 4.3h3.6M6.5 21v-9.2L12 7.6l5.5 4.2V21M3.5 21h17M10 21v-3.6a2 2 0 014 0V21" {...common} strokeWidth={1.8} />}
+      {name === 'clock' && (
+        <>
+          <Circle cx={12} cy={12} r={8.5} {...common} strokeWidth={1.8} />
+          <Path d="M12 7.5V12l3 2" {...common} strokeWidth={1.8} />
+        </>
+      )}
+      {name === 'sun' && (
+        <>
+          <Circle cx={12} cy={12} r={3.6} {...common} strokeWidth={1.8} />
+          <Path
+            d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M5.6 18.4l1.6-1.6M16.8 7.2l1.6-1.6"
+            {...common}
+            strokeWidth={1.8}
+          />
+        </>
+      )}
       {name === 'calendar' && (
         <>
           <Rect x={4} y={5} width={16} height={15} rx={2} {...common} />

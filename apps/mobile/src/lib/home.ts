@@ -315,6 +315,22 @@ const TEN_NGAN: Record<string, string> = {
   'quan-am-thanh-dao': 'Vía Quan Âm',
   'quan-am-xuat-gia': 'Vía Quan Âm',
   'thuong-nguyen': 'Rằm tháng Giêng',
+  // lễ Công giáo (ngayLe.ts)
+  'me-thien-chua': 'Lễ Mẹ Thiên Chúa',
+  'hien-linh': 'Lễ Hiển Linh',
+  'kinh-nho-to-tien': 'Kính nhớ Tổ tiên',
+  giuse: 'Lễ Thánh Giuse',
+  'le-la': 'Lễ Lá',
+  'hien-xuong': 'Lễ Hiện Xuống',
+  'minh-mau-thanh': 'Lễ Mình Máu Thánh',
+  'phero-phaolo': 'Lễ Phêrô Phaolô',
+  'cac-thanh': 'Lễ Các Thánh',
+  'cac-dang': 'Lễ Các Linh Hồn',
+  'kito-vua': 'Lễ Kitô Vua',
+  'tu-dao-vn': 'Lễ Tử Đạo Việt Nam',
+  'mua-vong': 'Mùa Vọng',
+  'vo-nhiem': 'Đức Mẹ Vô Nhiễm',
+  'thanh-gia': 'Lễ Thánh Gia',
 };
 
 /** Tên ngày lễ: lễ hằng tháng ghi kèm tháng âm ("Mùng 1 tháng 11"). */

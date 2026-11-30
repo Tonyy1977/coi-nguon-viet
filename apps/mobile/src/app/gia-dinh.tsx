@@ -28,7 +28,7 @@ export default function GiaDinh() {
             <Text accessibilityRole="header" style={{ flex: 1, marginLeft: 10, fontSize: 17, fontWeight: '700', color: coi.ink }}>
               Ngày giỗ
             </Text>
-            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push('/gio/them')} style={{ minHeight: 44, justifyContent: 'center' }}>
+            <Pressable accessibilityRole="button" hitSlop={8} onPress={() => router.push({ pathname: '/gio/them', params: { loai: 'gio' } })} style={{ minHeight: 44, justifyContent: 'center' }}>
               <Text style={{ fontSize: 15, fontWeight: '600', color: coi.link }}>+ Thêm</Text>
             </Pressable>
           </View>

@@ -10,12 +10,12 @@ Trang chủ, Thờ phụng (bàn thờ), Tôn giáo (Phật giáo: chùa; Công 
 
 | Phần | Trạng thái |
 |---|---|
-| `packages/lunar` | Lịch âm Việt (UTC+7), ngày lễ Phật giáo, 31 test. Xong. |
+| `packages/lunar` | Lịch âm Việt (UTC+7), ngày lễ Phật giáo, tiết khí, can chi ngày, giờ hoàng đạo, 35 test. Xong. |
 | `supabase/migrations/0001_init.sql` | Schema + RLS (15 bảng, 36 chính sách). Đã chạy thử trên Postgres 16. |
 | `supabase/migrations/0002_ho_so_ton_giao.sql` | Hồ sơ theo màn đầu mới (giới tính, nhóm tuổi, xưng hô, pháp danh, tên thánh), tôn giáo + `da_chon_dao`, view thống kê và hàm cho quản trị viên (xem mục **Hồ sơ, tôn giáo và thống kê trong database**). |
 | `supabase/seed.sql` | Dữ liệu mẫu GIẢ (3 chùa, 2 kinh chỗ giữ chỗ, lịch, 1 bài). |
 | `supabase/tests` | 72 kiểm tra hành vi RLS/ràng buộc + 26 kiểm tra hồ sơ, tôn giáo, thống kê. |
-| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có màn đầu một trang (giới tính, nhóm tuổi, tên), Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), **Phật đường online** và **Thánh đường online** (phòng chung, vào từ trang chủ), trình đọc kinh, Bàn thờ (bàn dưới chọn Gia tiên · Thần Tài · Ông Táo), đổi ngày âm dương ở tab Lịch âm. 421 test + typecheck + bundle iOS/Android đều qua. |
+| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có màn đầu một trang (giới tính, nhóm tuổi, tên), Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), **Phật đường online** và **Thánh đường online** (phòng chung, vào từ trang chủ), trình đọc kinh, Bàn thờ (bàn dưới chọn Gia tiên · Thần Tài · Ông Táo), tab Lịch âm kiểu lịch bloc (lịch tháng, đổi ngày, giờ đẹp, tiết khí, ngày lễ theo tôn giáo, giỗ và sự kiện gia đình). 441 test + typecheck + bundle iOS/Android đều qua. |
 | Bản mẫu giao diện | Canvas 10 màn hình (xem artifact "Chùa App: giao diện phòng tụng kinh"). |
 | Web dashboard cho chùa | Chưa làm. |
 
@@ -84,7 +84,7 @@ PGHOST=... PGPORT=... PGUSER=... python3 setup_db.py && python3 rls_tests.py && 
   - Màn hình đầu tiên luôn lộ ít nhất 40 pt hàng Gia đình / Tộc họ / Văn hoá. Máy thấp (iPhone SE, Android 640) hoặc chữ
     rất to thì thu gọn dần: mô tả thông báo 1 dòng → khoảng đệm gọn → chữ trang chủ không phóng theo máy.
 - Thanh tab nổi (thẻ kem bo tròn, tab đang chọn là ô vàng nhạt): Trang chủ, **Thờ phụng** (màn Bàn thờ cũ), **Tôn giáo**,
-  **Lịch âm** (màn Lịch cũ), Tôi. Nhãn tự thu cho vừa ô. Ở tab Thờ phụng (nền tối) nền quanh thanh tab và chữ thanh trạng thái đổi theo.
+  **Lịch âm** (lịch bloc, xem mục Tab Lịch âm), Tôi. Nhãn tự thu cho vừa ô. Ở tab Thờ phụng (nền tối) nền quanh thanh tab và chữ thanh trạng thái đổi theo.
 - **Tôn giáo**: chọn Phật giáo, Công giáo hoặc Khác (lưu trên máy; chi tiết ở mục dưới). Phật giáo hiện danh sách chùa như tab
   Chùa cũ (vào chùa → Vào Phật đường); Công giáo hiện trang Nhà thờ "Sắp có"; Khác có nút gạt Chùa · Nhà thờ.
 - Trang mới: **Gia đình** (gom ngày giỗ, bàn thờ, văn khấn đã có + cây gia phả sắp có), **Tộc họ** và **Văn hoá** (sắp có),
@@ -225,24 +225,65 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
     tâm hào quang (627, 255); đèn treo (90, 310), (1162, 310).
   - Đặt đồ khác vị trí mẫu cũng được: khi có ảnh, đo lại toạ độ và ghi vào `BOTTOM_SKIN` / `TOP_SKIN`.
 
-## Đổi ngày âm dương (trên cùng tab Lịch âm)
+## Tab Lịch âm (lịch bloc, lịch tháng, ngày lễ theo tôn giáo, sự kiện gia đình)
 
-Khoa chốt 29/11/2026: mục đổi lịch âm sang dương và ngược lại, nằm trên cùng tab Lịch âm (ngay dưới tiêu đề, trên Ngày lễ sắp tới).
+Khoa phác hoạ và chốt 29/11/2026 (thay bản có mục đổi ngày nằm trên cùng làm cùng ngày). Từ trên xuống:
 
-- Nút gạt **Dương → Âm · Âm → Dương**, ba ô số Ngày / Tháng / Năm, mở ra là ngày hôm nay. Gõ tới đâu đổi tới đó (không có nút Đổi).
-  Kết quả: Dương → Âm ra "21 tháng 10 năm Bính Ngọ" kèm thứ; Âm → Dương ra "Chủ Nhật, 29/11/2026"; dòng nhỏ dưới ghi cách hôm nay
-  (hôm nay, ngày mai, còn 27 ngày, 3 ngày trước). Lịch âm tính theo giờ Việt Nam như cả app; năm từ 1900 đến 2100.
-- Đổi chiều thì kết quả đang có thành ngày nhập của chiều kia (đổi qua đổi lại không mất ngày). Nút **Hôm nay** ở đầu mục (chỉ hiện
-  khi đang xem ngày khác) đưa về hôm nay.
-- **Tháng nhuận:** chỉ hỏi khi đổi âm sang dương và năm âm đó nhuận đúng tháng đang nhập (vd. năm Ất Tỵ 2025 có hai tháng 6), có
-  công tắc "Tháng 6 nhuận". Ô Năm ghi kèm can chi khi nhập âm lịch ("Năm · Ất Tỵ").
-- Ngày không có thì báo ngay dưới ô: 31/4, 29/2 năm không nhuận ("Ngày này không có trong lịch dương"), ngày 30 của tháng âm thiếu
-  ("Tháng 6 nhuận năm Ất Tỵ chỉ có 29 ngày"), thiếu ô, năm ngoài khoảng.
-- Ô số: chạm vào là bôi đen số cũ để gõ đè; gõ xong ô ngày, ô tháng thì tự sang ô sau (đủ 2 số, hoặc số đầu không thể thêm số nữa,
-  vd. gõ 5 ở ô ngày là ngày 5; gõ lại đúng số đang có cũng nhảy).
-- Mục này đẩy phần Ngày lễ và Ngày giỗ xuống: máy thường màn đầu còn thấy 3 ngày lễ và đầu thẻ giỗ sắp tới.
-- Mã: `src/components/lich/DoiNgay.tsx`, phần tính `src/lib/doiNgay.ts` (dùng `solarToLunar`, `lunarToSolar` của `packages/lunar`).
-  Test: `test/doi-ngay.test.ts` (Tết 2026, 2027, tháng 6 nhuận Ất Tỵ, ngày không có, đổi qua đổi lại cả năm 2026 ra đúng ngày cũ).
+- **Thẻ ngày** kiểu lịch bloc (`src/components/lich/TheNgay.tsx`): "CHỦ NHẬT · THÁNG 11/2026", số dương to, "Ngày 21 tháng 10 âm
+  lịch", "Năm Bính Ngọ · Tiết Tiểu Tuyết", lễ / giỗ / sự kiện của ngày đó (nếu có), rồi một câu ca dao, tục ngữ về cội nguồn,
+  gia đình (49 câu dân gian, mỗi ngày một câu theo ngày Julian, `CA_DAO` trong `src/lib/lichThang.ts`).
+- **Lịch tháng** (`LichThang.tsx`): tuần bắt đầu thứ Hai, số dương to và số âm nhỏ (mùng 1 ghi kèm tháng "1/10", tháng nhuận
+  "1/6N"), Chủ nhật màu gạch, mùng 1 và Rằm nền vàng nhạt, hôm nay nền vàng đậm. Chấm dưới số: vàng là ngày lễ (theo tôn giáo),
+  nâu đỏ là giỗ / sự kiện gia đình. **Chạm một ngày thì thẻ ngày đổi sang ngày đó**, có nút Hôm nay (cạnh số to) để về. Mũi tên
+  đổi tháng.
+- **4 ô**: Đổi ngày (`/doi-ngay`) · Giờ đẹp (`/gio-dep`, ngày đang chọn) · Văn khấn (Công giáo là Lời nguyện) · Tiết khí
+  (`/tiet-khi`). **Công giáo không có ô Giờ đẹp** (giáo lý Công giáo, số 2116, bác bỏ bói toán, xem điềm). Chữ trong ô tự nhỏ lại
+  cho vừa máy hẹp. Bỏ nút Văn khấn ở góc trên vì đã có ô.
+- **Ngày lễ sắp tới**: 90 ngày tới theo tôn giáo, mỗi dòng có thứ ("T4, 09/12/2026", lễ âm lịch thêm ngày âm) và đếm ngược bên
+  phải ("10 ngày", "Hôm nay"). 4 dòng đầu, có Xem thêm. Bấm một lễ thì lịch nhảy tới ngày đó.
+- **Ngày giỗ & sự kiện gia đình**: thẻ SẮP TỚI là mục gần nhất (giỗ hay sự kiện), rồi danh sách gộp; giỗ có nút Văn khấn. Nút
+  **+ Thêm ngày nhắc**.
+
+**Đổi ngày** (`src/components/lich/DoiNgay.tsx`, phần tính `src/lib/doiNgay.ts`): mở sẵn chiều **Âm → Dương** (dương sang âm thì
+chạm ngày trên lịch là thấy). Nút gạt hai chiều, ba ô Ngày / Tháng / Năm, gõ tới đâu đổi tới đó; kết quả kèm thứ, can chi, cách hôm
+nay. Đổi chiều thì kết quả thành ngày nhập của chiều kia. Tháng nhuận chỉ hỏi khi năm âm đó nhuận đúng tháng đang nhập (năm Ất Tỵ 2025
+có hai tháng 6). Báo ngày không có (31/4, 29/2 năm không nhuận, ngày 30 của tháng thiếu), thiếu ô, năm ngoài 1900–2100. Ô số bôi đen
+khi chạm, gõ xong ô ngày, ô tháng thì tự sang ô sau (cả khi gõ lại đúng số đang có).
+
+**Giờ đẹp** (`src/app/gio-dep.tsx`): 6 giờ hoàng đạo của ngày theo chi của ngày (bảng truyền thống, `gioHoangDao` trong
+`packages/lunar`), các giờ còn lại, can chi ngày; mũi tên đổi ngày. Ghi rõ "để tham khảo". Đã đối chiếu: 17/2/2026 ngày Nhâm Tuất
+(Dần, Thìn, Tỵ, Thân, Dậu, Hợi), 29/11/2026 ngày Đinh Mùi (Dần, Mão, Tỵ, Thân, Tuất, Hợi).
+
+**Tiết khí** (`src/app/tiet-khi.tsx`): thẻ "Đang là tiết" (ngày bắt đầu, tiết sau) rồi 24 tiết của năm, ngày bắt đầu theo giờ
+Việt Nam và nghĩa (Tiểu Tuyết: tuyết nhỏ...). Tính theo kinh độ Mặt Trời (`tietKhi`, `tietKhiTrongNam` trong `packages/lunar`), ngày
+tiết bắt đầu đã tính là tiết mới; cả 24 ngày năm 2026 khớp lịch đã in.
+
+**Ngày lễ theo tôn giáo** (`src/lib/ngayLe.ts`): Phật giáo thấy lễ Phật (kể cả mùng 1, Rằm) và lễ chung; Công giáo thấy lễ Công giáo
+và lễ chung; Khác thấy cả hai.
+- Lễ chung: Tết Nguyên Đán, Giỗ Tổ Hùng Vương (10/3 âm), Tết Trung Thu (15/8 âm).
+- Lễ Công giáo theo lịch Phụng vụ Việt Nam: Mẹ Thiên Chúa, Hiển Linh (Chúa nhật 2–8/1), mồng Hai Tết kính nhớ Tổ tiên và Ông bà Cha
+  mẹ, Lễ Tro, Thánh Giuse, Truyền Tin, Lễ Lá, Thứ Sáu Tuần Thánh, Phục Sinh, Thăng Thiên (Chúa nhật VII Phục Sinh), Hiện Xuống, Mình
+  Máu Thánh Chúa (Chúa nhật sau Chúa Ba Ngôi), Phêrô Phaolô, Đức Mẹ Lên Trời, Các Thánh, Cầu cho các tín hữu đã qua đời, Chúa Kitô Vua,
+  Các Thánh Tử Đạo Việt Nam (24/11), Chúa nhật I Mùa Vọng, Vô Nhiễm Nguyên Tội, Giáng Sinh, Thánh Gia Thất. Ngày Phục Sinh tính theo
+  công thức; lễ dời ngày theo luật phụng vụ (Giuse, Truyền Tin rơi vào Tuần Thánh / Chúa nhật Mùa Chay; Vô Nhiễm rơi vào Chúa nhật).
+  Cả năm 2026 khớp lịch Phụng vụ Việt Nam trên gcatholic.org.
+- Mùng 1 / Rằm trùng lễ âm lịch lớn (Tết, Vu Lan, Trung Thu...) thì danh sách chỉ ghi lễ lớn.
+- Cùng lọc ở: ô Âm lịch hôm nay trên Trang chủ (tên lễ Công giáo dài có tên ngắn), nhắc ngày lễ 19:00 tối hôm trước. Mục Tôi của
+  Công giáo: "Ngày lễ lớn", không có "Mùng 1 và Rằm". Trang chùa vẫn dùng lễ Phật giáo.
+
+**Sự kiện gia đình** (`src/lib/suKien.ts`, form `src/components/lich/FormSuKien.tsx`): màn **Thêm ngày nhắc** (`/gio/them`) có
+hàng chọn Giỗ · Sinh nhật · Kỷ niệm cưới · Khác.
+- Giỗ như cũ (âm lịch, văn khấn, ảnh thờ). Sinh nhật, Kỷ niệm cưới chọn **ngày dương**; Khác tự đặt tên, chọn âm hay dương. Năm
+  không bắt buộc: có thì ghi "tròn 60 tuổi", "36 năm", "lần thứ 7". Sinh 29/2 thì năm không nhuận tính 28/2.
+- Lưu riêng ở `suKien` (giỗ vẫn ở `gio`). Mở từ chỗ chỉ dành cho giỗ (Gia đình, ô giỗ Trang chủ: `?loai=gio`) hoặc sửa một mục thì
+  không hiện hàng chọn loại.
+- Nhắc như giỗ: trước 1 tuần lúc 9:00 ("Còn 1 tuần nữa là sinh nhật Má") và 7:00 sáng hôm đó ("Hôm nay sinh nhật Má", "Tròn 60
+  tuổi"); bấm vào mở tab Lịch âm. Hộp hỏi bật nhắc cũng hiện khi mới có sự kiện (chưa có giỗ).
+
+Mã: `src/app/(tabs)/lich.tsx`, `src/components/lich/`, `src/lib/lichThang.ts` (ô lịch tháng, chấm giỗ / sự kiện, tiết đang là, ca
+dao), `src/lib/ngayLe.ts`, `src/lib/suKien.ts`. Test: `test/lich-thang.test.ts`, `test/ngay-le.test.ts`, `test/su-kien.test.ts`,
+`test/doi-ngay.test.ts`, thêm ở `test/nhac.test.ts`, `test/home.test.ts`; `packages/lunar/test/lunar.test.ts` (tiết khí 2026, can
+chi ngày, giờ hoàng đạo).
 
 ## Bàn Thần Tài và bàn Ông Táo (Thờ phụng, tầng dưới)
 
@@ -434,6 +475,8 @@ App chưa nối Supabase (dữ liệu vẫn trên máy); migration này chuẩn 
 
 **App Expo (bản dữ liệu giả)**
 
+- Lịch Công giáo: lễ Các Thánh Tử Đạo Việt Nam ghi ngày 24/11 (ngày lễ trọng), nhiều giáo xứ mừng bên ngoài vào Chúa nhật trước đó;
+  lễ trùng nhau hiếm gặp (vd. mồng Hai Tết trùng Lễ Tro năm 2026) thì app ghi cả hai. Giờ hoàng đạo là lịch truyền thống, để tham khảo.
 - Cần thử kỹ trên máy thật: bố cục các màn, thông báo cục bộ, nhúng YouTube, giữ màn hình sáng.
 - Phật đường 3D: bộ khung hình ~32 MB nằm sẵn trong app, thêm ~31 MB khung người xung quanh theo màu áo (đi, lạy, bái, ngồi).
 - Avatar của mình không nhường ai (người khác nhường mình): đi sau một người đi chậm trên cùng làn thì có lúc đi xuyên qua.

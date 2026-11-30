@@ -2,54 +2,54 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { Icon } from '@/components/Icon';
+import { ChonChu, Chips, kieuForm as s } from '@/components/lich/ChonSo';
+import { FormSuKien } from '@/components/lich/FormSuKien';
 import { Body, Btn, H1, Screen } from '@/components/ui';
+import type { Gio } from '@/lib/gio';
 import { useStore } from '@/lib/store';
+import { LOAI_SU_KIEN, type LoaiSuKien } from '@/lib/suKien';
 import { light } from '@/lib/theme';
 
 const DAYS = Array.from({ length: 30 }, (_, i) => i + 1);
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-function Chips({ values, value, onPick, label, fmt = String }: {
-  values: number[];
-  value: number;
-  onPick: (n: number) => void;
-  label: string;
-  fmt?: (n: number) => string;
-}) {
+type Loai = 'gio' | LoaiSuKien;
+const LOAI: { key: Loai; ten: string }[] = [{ key: 'gio', ten: 'Giỗ' }, ...LOAI_SU_KIEN];
+const TIEU_DE_SUA: Record<Loai, string> = { gio: 'Sửa ngày giỗ', 'sinh-nhat': 'Sửa sinh nhật', cuoi: 'Sửa kỷ niệm cưới', khac: 'Sửa ngày nhắc' };
+
+/**
+ * Thêm ngày nhắc (Khoa chốt 29/11/2026): Giỗ (âm lịch, như cũ) · Sinh nhật · Kỷ niệm cưới (dương lịch) · Khác (tự đặt tên, âm hay
+ * dương). Mở từ chỗ chỉ dành cho giỗ (`loai=gio`) hoặc sửa một mục có sẵn thì không hiện hàng chọn loại.
+ */
+export default function ThemNgayNhac() {
+  const { id, loai: loaiMo } = useLocalSearchParams<{ id?: string; loai?: string }>();
+  const { state } = useStore();
+  const gioCu = id ? state.gio.find((g) => g.id === id) : undefined;
+  const skCu = id ? state.suKien.find((e) => e.id === id) : undefined;
+  const coDinh: Loai | null = gioCu ? 'gio' : skCu ? skCu.loai : loaiMo === 'gio' ? 'gio' : null;
+  const [loai, setLoai] = useState<Loai>(coDinh ?? 'gio');
+  const tieuDe = gioCu || skCu ? TIEU_DE_SUA[loai] : coDinh === 'gio' ? 'Thêm ngày giỗ' : 'Thêm ngày nhắc';
+
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
-      {values.map((n) => {
-        const on = n === value;
-        return (
-          <Pressable
-            key={n}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            onPress={() => onPick(n)}
-            style={{
-              minWidth: 48,
-              height: 48,
-              paddingHorizontal: 12,
-              borderRadius: 12,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: on ? light.accent : light.field,
-              borderWidth: 1,
-              borderColor: on ? light.accent : light.fieldBorder,
-            }}
-          >
-            <Text style={{ fontSize: 16, fontWeight: on ? '600' : '400', color: on ? light.onAccent : light.ink }}>{fmt(n)}</Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    <Screen avoidKeyboard={false}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Quay lại"
+        onPress={() => router.back()}
+        style={{ width: 44, height: 44, justifyContent: 'center', marginLeft: -8 }}
+      >
+        <Icon name="back" size={24} color={light.ink} />
+      </Pressable>
+      <H1>{tieuDe}</H1>
+      {!coDinh && <ChonChu ds={LOAI} value={loai} onPick={setLoai} nhan="Loại ngày nhắc" />}
+      {loai === 'gio' ? <FormGio existing={gioCu} /> : <FormSuKien key={loai} loai={loai} existing={skCu} />}
+    </Screen>
   );
 }
 
-export default function ThemGio() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
-  const { state, addGio, updateGio, removeGio } = useStore();
-  const existing = id ? state.gio.find((g) => g.id === id) : undefined;
+/** Form ngày giỗ (như cũ): ngày tháng âm, họ tên và xưng hô để điền văn khấn, năm mất để đếm giỗ lần thứ mấy. */
+function FormGio({ existing }: { existing?: Gio }) {
+  const { addGio, updateGio, removeGio } = useStore();
 
   const [ten, setTen] = useState(existing?.ten ?? '');
   const [ngay, setNgay] = useState(existing?.ngay ?? 1);
@@ -97,21 +97,12 @@ export default function ThemGio() {
   }
 
   return (
-    <Screen avoidKeyboard={false}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Quay lại"
-        onPress={() => router.back()}
-        style={{ width: 44, height: 44, justifyContent: 'center', marginLeft: -8 }}
-      >
-        <Icon name="back" size={24} color={light.ink} />
-      </Pressable>
-      <H1>{existing ? 'Sửa ngày giỗ' : 'Thêm ngày giỗ'}</H1>
-
+    <>
       <ScrollView style={{ marginTop: 8 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets keyboardDismissMode="on-drag">
-        <Text style={s.label}>Gọi là gì</Text>
+        <Text style={[s.label, { marginTop: 6 }]}>Gọi là gì</Text>
         <TextInput
           value={ten}
+          accessibilityLabel="Gọi là gì"
           onChangeText={setTen}
           placeholder="Ví dụ: Ông nội, Má"
           placeholderTextColor="#9C8E78"
@@ -216,29 +207,7 @@ export default function ThemGio() {
           <Btn title="Hủy" variant="ghost" onPress={() => router.back()} style={{ minHeight: 44 }} />
         )}
       </View>
-    </Screen>
+    </>
   );
 }
 
-const s = {
-  label: { fontSize: 14, fontWeight: '600' as const, color: light.ink },
-  input: {
-    marginTop: 6,
-    minHeight: 52,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: light.fieldBorder,
-    borderRadius: 12,
-    backgroundColor: light.field,
-    color: light.ink,
-    fontSize: 16,
-  },
-  row: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: light.hairline,
-  },
-};

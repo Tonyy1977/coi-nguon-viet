@@ -29,7 +29,7 @@ export default function Home() {
   const fontScale = useFontScale();
 
   const { solar, lunar, canChi } = lunarToday();
-  const ob = obLines(nextObservance());
+  const ob = obLines(nextObservance(undefined, state.tonGiao ?? 'khong'));
   const gio = sapXepGio(state.gio, solar)[0];
   const title = `Ngày ${lunar.day} tháng ${lunar.month}${lunar.leap ? ' nhuận' : ''}`;
   const nam = `Năm ${canChi}`;
@@ -149,7 +149,7 @@ export default function Home() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={gio ? `Ngày giỗ sắp tới: ${gioTitle}, ${gioFull}` : 'Thêm ngày giỗ'}
-          onPress={() => router.push(gio ? '/lich' : '/gio/them')}
+          onPress={() => (gio ? router.push('/lich') : router.push({ pathname: '/gio/them', params: { loai: 'gio' } }))}
           style={({ pressed }) => [{ marginHorizontal: M, marginTop: GAP, borderRadius: 18 }, shadow, pressed && { opacity: 0.9 }]}
         >
           <View style={{ height: gp.h, borderRadius: 18, overflow: 'hidden', backgroundColor: GIO_TOP }}>

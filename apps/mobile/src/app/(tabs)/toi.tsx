@@ -16,6 +16,8 @@ const ROWS: { key: keyof NotifPrefs; title: string }[] = [
   { key: 'tungToi', title: 'Tụng kinh buổi tối' },
   { key: 'chua', title: 'Thông báo từ chùa đã kết nối' },
 ];
+/** Công giáo: lễ theo lịch Công giáo (ngayLe.ts), không có mùng 1, Rằm. */
+const ROWS_CONG: { key: keyof NotifPrefs; title: string }[] = [{ key: 'ngayVia', title: 'Ngày lễ lớn' }, ...ROWS.slice(2)];
 /** Nhắc của bàn Thần Tài, Ông Táo (mặc định tắt, hỏi khi mở bàn lần đầu). Công giáo không có hai bàn này nên không hiện. */
 const ROWS_BAN: { key: keyof NotifPrefs; title: string }[] = [
   { key: 'thanTai', title: 'Cúng Thần Tài (mùng 2, 16, vía Thần Tài)' },
@@ -101,7 +103,7 @@ export default function Toi() {
         <Text style={{ marginTop: 20, fontSize: 12, fontWeight: '600', letterSpacing: 0.5, color: light.soft }}>
           THÔNG BÁO
         </Text>
-        {(state.tonGiao === 'cong' ? ROWS : [...ROWS.slice(0, 2), ...ROWS_BAN, ...ROWS.slice(2)]).map((r) => (
+        {(state.tonGiao === 'cong' ? ROWS_CONG : [...ROWS.slice(0, 2), ...ROWS_BAN, ...ROWS.slice(2)]).map((r) => (
           <View
             key={r.key}
             style={{

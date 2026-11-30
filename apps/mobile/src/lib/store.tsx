@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Gio } from './gio';
+import type { SuKien } from './suKien';
 import { BAN_THO_INITIAL, BanTho } from './banTho';
 import { GiaChu, VanKhanRieng } from './vankhan';
 import { GioiTinh, NhomTuoi, tenHienThi, tenTrongPhatDuong } from './hoSo';
@@ -51,6 +52,8 @@ export interface AppState {
   follows: string[];
   notif: NotifPrefs;
   gio: Gio[];
+  /** Sinh nhật, kỷ niệm cưới, sự kiện khác (suKien.ts). Chỉ lưu trên máy. */
+  suKien: SuKien[];
   /** Thông tin gia chủ cho văn khấn, nhập một lần. Chỉ lưu trên máy. */
   giaChu: GiaChu;
   /** Bài văn khấn người dùng tự soạn. Chỉ lưu trên máy. */
@@ -87,6 +90,7 @@ export const INITIAL: AppState = {
   follows: [],
   notif: { mung1Ram: true, ngayVia: true, tungToi: true, chua: true, thanTai: false, ongTao: false },
   gio: [],
+  suKien: [],
   giaChu: { hoTen: '', diaChi: '', xung: 'con' },
   vanKhanRieng: [],
   banTho: BAN_THO_INITIAL,
@@ -111,6 +115,9 @@ interface Ctx {
   addGio: (g: Omit<Gio, 'id'>) => void;
   removeGio: (id: string) => void;
   updateGio: (id: string, g: Omit<Gio, 'id'>) => void;
+  addSuKien: (e: Omit<SuKien, 'id'>) => void;
+  updateSuKien: (id: string, e: Omit<SuKien, 'id'>) => void;
+  removeSuKien: (id: string) => void;
   reset: () => void;
   /** Tên hiện ở mục Tôi và các chỗ chung (hoSo.tenHienThi) */
   displayName: string;
@@ -188,6 +195,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setState((s) => ({ ...s, gio: s.gio.map((x) => (x.id === id ? { ...g, id } : x)) })),
     [],
   );
+  const addSuKien = useCallback(
+    (e: Omit<SuKien, 'id'>) => setState((s) => ({ ...s, suKien: [...s.suKien, { ...e, id: `e${Date.now()}${s.suKien.length}` }] })),
+    [],
+  );
+  const updateSuKien = useCallback(
+    (id: string, e: Omit<SuKien, 'id'>) => setState((s) => ({ ...s, suKien: s.suKien.map((x) => (x.id === id ? { ...e, id } : x)) })),
+    [],
+  );
+  const removeSuKien = useCallback((id: string) => setState((s) => ({ ...s, suKien: s.suKien.filter((x) => x.id !== id) })), []);
   const reset = useCallback(() => setState(INITIAL), []);
 
   const value = useMemo<Ctx>(
@@ -201,11 +217,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       addGio,
       removeGio,
       updateGio,
+      addSuKien,
+      updateSuKien,
+      removeSuKien,
       reset,
       displayName: tenHienThi(state.profile, state.tonGiao ?? 'khong'),
       tenPhatDuong: tenTrongPhatDuong(state.profile, state.tonGiao ?? 'khong'),
     }),
-    [ready, state, patch, setProfile, toggleFollow, toggleMute, addGio, removeGio, updateGio, reset],
+    [ready, state, patch, setProfile, toggleFollow, toggleMute, addGio, removeGio, updateGio, addSuKien, updateSuKien, removeSuKien, reset],
   );
 
   return <StoreCtx.Provider value={value}>{children}</StoreCtx.Provider>;

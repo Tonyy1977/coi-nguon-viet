@@ -18,7 +18,8 @@ export function HoiBatNhac() {
   const { state, patch } = useStore();
   const insets = useSafeAreaInsets();
   const [tt, setTt] = useState<TrangThaiNhac | null>(null);
-  const can = state.onboarded && !state.daHoiNhac && state.gio.length > 0;
+  const can = state.onboarded && !state.daHoiNhac && state.gio.length + (state.suKien?.length ?? 0) > 0;
+  const coGio = state.gio.length > 0;
 
   useEffect(() => {
     if (!can) return;
@@ -53,9 +54,9 @@ export function HoiBatNhac() {
     <Modal visible={hien} transparent animationType="fade" onRequestClose={dong}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(28,23,18,0.45)' }}>
         <View style={{ margin: 12, marginBottom: 12 + insets.bottom, padding: 18, borderRadius: 20, backgroundColor: coi.card, gap: 8 }}>
-          <Text style={{ fontSize: 19, fontWeight: '700', color: coi.ink }}>Nhắc ngày giỗ</Text>
+          <Text style={{ fontSize: 19, fontWeight: '700', color: coi.ink }}>{coGio ? 'Nhắc ngày giỗ' : 'Nhắc ngày quan trọng'}</Text>
           <Text style={{ fontSize: 15, lineHeight: 22, color: coi.soft }}>
-            {dan ?? 'App nhắc trước 1 tuần và sáng hôm giỗ. Bật thông báo để không quên nhé?'}
+            {dan ?? `App nhắc trước 1 tuần và sáng hôm ${coGio ? 'giỗ' : 'đó'}. Bật thông báo để không quên nhé?`}
           </Text>
           {dan ? (
             <Nut chu="Đã hiểu" chinh onPress={dong} />

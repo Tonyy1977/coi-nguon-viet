@@ -7,10 +7,10 @@ import { useStore } from '@/lib/store';
 
 export default function TabsLayout() {
   const { state } = useStore();
-  // Đặt lại nhắc nhở trên máy mỗi khi cài đặt, chùa theo dõi hoặc ngày giỗ đổi.
+  // Đặt lại nhắc nhở trên máy mỗi khi cài đặt, chùa theo dõi, ngày giỗ hoặc sự kiện gia đình đổi.
   useEffect(() => {
     if (state.onboarded) rescheduleAll(state).catch(() => {});
-  }, [state.onboarded, state.notif, state.follows, state.muted, state.gio, state.tonGiao]);
+  }, [state.onboarded, state.notif, state.follows, state.muted, state.gio, state.suKien, state.tonGiao]);
   if (!state.onboarded) return <Redirect href="/onboarding" />;
   return (
     <>

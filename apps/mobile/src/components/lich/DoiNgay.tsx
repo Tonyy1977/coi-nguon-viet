@@ -12,11 +12,14 @@ const CHIEU: { id: Chieu; ten: string; nhan: string }[] = [
   { id: 'am-duong', ten: 'Âm → Dương', nhan: 'Đổi âm lịch sang dương lịch' },
 ];
 
-/** Mục đổi ngày âm dương, nằm trên cùng tab Lịch âm. Gõ tới đâu đổi tới đó, mở ra là ngày hôm nay. */
-export function DoiNgay() {
+/**
+ * Đổi ngày âm dương: màn Đổi ngày (mở từ ô Đổi ngày ở tab Lịch âm). Gõ tới đâu đổi tới đó, mở ra là ngày hôm nay.
+ * Dương sang âm thì chạm ngày trên lịch tháng là thấy, nên ô Đổi ngày mở sẵn chiều Âm → Dương (chieuDau).
+ */
+export function DoiNgay({ chieuDau = 'duong-am' }: { chieuDau?: Chieu }) {
   const today = todaySolar();
-  const [chieu, setChieu] = useState<Chieu>('duong-am');
-  const [{ o, nhuan }, setNhap] = useState(() => nhapHomNay('duong-am', todaySolar()));
+  const [chieu, setChieu] = useState<Chieu>(chieuDau);
+  const [{ o, nhuan }, setNhap] = useState(() => nhapHomNay(chieuDau, todaySolar()));
   const thangRef = useRef<TextInputInstance>(null);
   const namRef = useRef<TextInputInstance>(null);
 
@@ -42,22 +45,7 @@ export function DoiNgay() {
 
   return (
     <View>
-      <View style={{ marginTop: 14, minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.5, color: light.soft }}>ĐỔI NGÀY ÂM DƯƠNG</Text>
-        {cach !== 'hôm nay' && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Về ngày hôm nay"
-            hitSlop={8}
-            onPress={() => setNhap(nhapHomNay(chieu, today))}
-            style={{ minHeight: 32, paddingHorizontal: 4, justifyContent: 'center' }}
-          >
-            <Text style={{ fontSize: 14, fontWeight: '600', color: light.accentText }}>Hôm nay</Text>
-          </Pressable>
-        )}
-      </View>
-
-      <Card style={{ marginTop: 6, padding: 12 }}>
+      <Card style={{ marginTop: 12, padding: 12 }}>
         <View style={{ flexDirection: 'row', padding: 3, borderRadius: 999, backgroundColor: light.chip }}>
           {CHIEU.map((c) => {
             const on = c.id === chieu;
@@ -135,18 +123,31 @@ export function DoiNgay() {
           </View>
         )}
 
-        <View accessibilityLiveRegion="polite" style={{ marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: light.hairline, minHeight: 58 }}>
-          {kq.ok ? (
-            <>
-              <Text style={{ fontFamily: 'serif', fontSize: 21, lineHeight: 28, fontWeight: '600', color: light.ink }}>
-                {am ? chuDuong(kq.duong) : chuAm(kq.am)}
-              </Text>
-              <Text style={{ fontSize: 13, color: light.soft, marginTop: 2 }}>
-                {am ? `Dương lịch · ${cach}` : `Âm lịch · ${thuTrongTuan(kq.duong)} · ${cach}`}
-              </Text>
-            </>
-          ) : (
-            <Text style={{ fontSize: 14, lineHeight: 20, color: light.danger, paddingTop: 4 }}>{kq.loi}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: light.hairline, minHeight: 58 }}>
+          <View accessibilityLiveRegion="polite" style={{ flex: 1 }}>
+            {kq.ok ? (
+              <>
+                <Text style={{ fontFamily: 'serif', fontSize: 21, lineHeight: 28, fontWeight: '600', color: light.ink }}>
+                  {am ? chuDuong(kq.duong) : chuAm(kq.am)}
+                </Text>
+                <Text style={{ fontSize: 13, color: light.soft, marginTop: 2 }}>
+                  {am ? `Dương lịch · ${cach}` : `Âm lịch · ${thuTrongTuan(kq.duong)} · ${cach}`}
+                </Text>
+              </>
+            ) : (
+              <Text style={{ fontSize: 14, lineHeight: 20, color: light.danger, paddingTop: 4 }}>{kq.loi}</Text>
+            )}
+          </View>
+          {cach !== 'hôm nay' && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Về ngày hôm nay"
+              hitSlop={8}
+              onPress={() => setNhap(nhapHomNay(chieu, today))}
+              style={{ minHeight: 32, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: light.accent, justifyContent: 'center' }}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '600', color: light.accentText }}>Hôm nay</Text>
+            </Pressable>
           )}
         </View>
       </Card>
