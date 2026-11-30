@@ -110,12 +110,15 @@ PGHOST=... PGPORT=... PGUSER=... python3 setup_db.py && python3 rls_tests.py && 
 
 - **Đổi tôn giáo** là đổi cả bàn thờ trên, bàn thờ gia tiên (dải đồ thờ, nến / hương) và nghi thức (nút thắp, bài khấn / lời
   nguyện) ở Thờ phụng. Giữ nguyên dữ liệu gia tiên (ảnh thờ, tên, ngày giỗ) và danh sách chùa, nhà thờ đã kết nối. Đã thiết lập
-  tôn giáo rồi (`daChonDao`) thì hỏi trước: "Đổi sang …? Bàn thờ và nghi thức thờ phụng sẽ đổi theo …. Ảnh thờ, ngày giỗ và chùa,
-  nhà thờ đã kết nối vẫn giữ nguyên." (Huỷ / Đổi). Chưa thiết lập thì đổi ngay, không hỏi.
+  tôn giáo rồi (`daChonDao`) thì hỏi trước (câu chữ theo mẫu Khoa): "Thay đổi thiết lập tôn giáo? Bàn thờ và nghi thức thờ phụng sẽ
+  được cập nhật theo …. Thông tin gia tiên và các kết nối của bạn vẫn được giữ nguyên." (Hủy / Xác nhận). Chưa thiết lập thì đổi
+  ngay, không hỏi.
 - Danh sách bên dưới: Phật giáo là **Chùa của bạn**; Công giáo là **Nhà thờ của bạn** (sắp có); Khác có nút gạt **Chùa · Nhà thờ**
   (không theo đạo vẫn có người muốn đi chùa, đi lễ ở chùa / nhà thờ gần nhà). Nút **Kết nối** / **Đã kết nối** (trước đây Theo dõi /
-  Đang theo dõi), nhóm "ĐÃ KẾT NỐI", "… người kết nối". Kết nối chùa, nhà thờ chỉ phục vụ đi chùa, đi lễ (thông báo, vào Phật
-  đường): **không** đổi bàn thờ hay văn khấn, những thứ đó vẫn theo lựa chọn tôn giáo.
+  Đang theo dõi), nhóm "ĐÃ KẾT NỐI", "… người kết nối". Bấm **Kết nối** là kết nối ngay; bấm **Đã kết nối** thì hỏi "Hủy kết nối?
+  Bạn sẽ không còn nhận thông báo từ chùa này. Bạn có thể kết nối lại bất cứ lúc nào." (Giữ kết nối / Hủy kết nối, chữ đỏ), ở cả
+  danh sách lẫn trang chùa (`src/components/ton-giao/hoiHuyKetNoi.ts`). Kết nối chùa, nhà thờ chỉ phục vụ đi chùa, đi lễ (thông
+  báo, vào Phật đường): **không** đổi bàn thờ hay văn khấn, những thứ đó vẫn theo lựa chọn tôn giáo.
 - Dưới lựa chọn là dòng **Bạn trong Phật đường** (khi xem chùa: Phật giáo, hoặc Khác → Chùa) hoặc **Tên thánh** (Công giáo), mở
   màn `src/app/nhan-vat.tsx`:
   - nhân vật (6 hình), ảnh của bạn; **pháp danh chỉ có ở Phật giáo**. Khác → Chùa không có ô pháp danh, Khác → Nhà thờ không có

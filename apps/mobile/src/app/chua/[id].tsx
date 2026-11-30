@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Icon } from '@/components/Icon';
+import { hoiHuyKetNoi } from '@/components/ton-giao/hoiHuyKetNoi';
 import { Body, Btn, Card, H1, Label, Screen } from '@/components/ui';
 import { fmtSolar, thuTrongTuan } from '@/lib/gio';
 import { POSTS, TEMPLES } from '@/lib/mock';
@@ -62,7 +63,7 @@ export default function TemplePage() {
             title={following ? 'Đã kết nối' : 'Kết nối'}
             variant={following ? 'solid' : 'outline'}
             bg={light.accent}
-            onPress={() => toggleFollow(t.id)}
+            onPress={() => (following ? hoiHuyKetNoi(() => toggleFollow(t.id)) : toggleFollow(t.id))}
             style={{ flex: 1, minHeight: 48 }}
           />
           {following && (

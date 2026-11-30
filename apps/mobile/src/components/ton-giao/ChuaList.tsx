@@ -6,6 +6,7 @@ import { TEMPLES } from '@/lib/mock';
 import { searchTemples } from '@/lib/search';
 import { useStore } from '@/lib/store';
 import { light } from '@/lib/theme';
+import { hoiHuyKetNoi } from './hoiHuyKetNoi';
 
 /** Danh sách chùa (trước là tab Chùa), nay nằm trong tab Tôn giáo khi chọn Phật giáo. */
 export function ChuaList() {
@@ -34,7 +35,7 @@ export function ChuaList() {
         </Link>
         <Pressable
           accessibilityRole="button"
-          onPress={() => toggleFollow(id)}
+          onPress={() => (on ? hoiHuyKetNoi(() => toggleFollow(id)) : toggleFollow(id))}
           style={{
             minHeight: 44,
             minWidth: 96,

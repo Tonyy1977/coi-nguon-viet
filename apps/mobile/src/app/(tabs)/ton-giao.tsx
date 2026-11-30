@@ -31,11 +31,11 @@ export default function TonGiaoTab() {
     }
     const ten = TON_GIAO.find((x) => x.key === k)!.label;
     Alert.alert(
-      `Đổi sang ${ten}?`,
-      `Bàn thờ và nghi thức thờ phụng sẽ đổi theo ${ten}. Ảnh thờ, ngày giỗ và chùa, nhà thờ đã kết nối vẫn giữ nguyên.`,
+      'Thay đổi thiết lập tôn giáo?',
+      `Bàn thờ và nghi thức thờ phụng sẽ được cập nhật theo ${ten}. Thông tin gia tiên và các kết nối của bạn vẫn được giữ nguyên.`,
       [
-        { text: 'Huỷ', style: 'cancel' },
-        { text: 'Đổi', onPress: () => patch({ tonGiao: k, daChonDao: true }) },
+        { text: 'Hủy', style: 'cancel' },
+        { text: 'Xác nhận', onPress: () => patch({ tonGiao: k, daChonDao: true }) },
       ],
     );
   }

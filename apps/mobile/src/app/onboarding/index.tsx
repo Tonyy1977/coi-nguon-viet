@@ -108,7 +108,7 @@ export default function ManDau() {
           <Text style={{ fontSize: 14, color: light.soft, marginTop: 6 }}>Không bắt buộc</Text>
 
           <Btn title={dangSua ? 'Lưu' : 'Bắt đầu'} disabled={!xh} onPress={luu} style={{ marginTop: 18 }} />
-          {dangSua && <Btn title="Huỷ" variant="ghost" onPress={() => router.back()} style={{ minHeight: 44, marginTop: 4 }} />}
+          {dangSua && <Btn title="Hủy" variant="ghost" onPress={() => router.back()} style={{ minHeight: 44, marginTop: 4 }} />}
         </View>
       </ScrollView>
     </Screen>
