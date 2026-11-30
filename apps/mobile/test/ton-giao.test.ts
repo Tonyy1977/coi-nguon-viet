@@ -49,9 +49,10 @@ describe('bài khấn / cầu nguyện theo tôn giáo', () => {
 
   it('mỗi đạo có bài riêng cho bàn thờ trên', () => {
     expect(KHAN_TREN).toEqual({ phat: 'le-phat', cong: 'cau-nguyen', khong: 'than-linh' });
-    expect(vanKhanCuaDao('phat').map((v) => v.id)).toEqual(['le-phat', 'gia-tien', 'gio']);
+    expect(vanKhanCuaDao('phat').map((v) => v.id)).toEqual(['le-phat', 'gia-tien', 'gio', 'than-tai', 'ong-tao']);
     expect(vanKhanCuaDao('cong').map((v) => v.title)).toEqual(['Cầu nguyện tại gia', 'Cầu cho ông bà', 'Ngày giỗ']);
-    expect(vanKhanCuaDao('khong').map((v) => v.id)).toEqual(['than-linh', 'gia-tien', 'gio']);
+    expect(vanKhanCuaDao('khong').map((v) => v.id)).toEqual(['than-linh', 'gia-tien', 'gio', 'than-tai', 'ong-tao']);
+    // Thần Tài, Ông Táo: Công giáo không có
   });
   it('Phật giáo giữ nguyên câu niệm Phật', () => {
     expect(txt('gia-tien', 'phat')).toContain('Nam mô A Di Đà Phật');

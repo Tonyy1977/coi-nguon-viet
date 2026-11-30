@@ -10,7 +10,7 @@ export default function TabsLayout() {
   // Đặt lại nhắc nhở trên máy mỗi khi cài đặt, chùa theo dõi hoặc ngày giỗ đổi.
   useEffect(() => {
     if (state.onboarded) rescheduleAll(state).catch(() => {});
-  }, [state.onboarded, state.notif, state.follows, state.muted, state.gio]);
+  }, [state.onboarded, state.notif, state.follows, state.muted, state.gio, state.tonGiao]);
   if (!state.onboarded) return <Redirect href="/onboarding" />;
   return (
     <>

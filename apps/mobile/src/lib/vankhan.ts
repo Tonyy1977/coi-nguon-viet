@@ -20,7 +20,7 @@ export interface GiaChu {
  * Gia tiên, giỗ: một bài cho mỗi tôn giáo (Công giáo là lời cầu nguyện, Không thì bỏ câu niệm Phật).
  * Các bài Công giáo và thần linh là bản tạm, Khoa sẽ sửa lại.
  */
-export type VanKhanId = 'le-phat' | 'cau-nguyen' | 'than-linh' | 'gia-tien' | 'gio';
+export type VanKhanId = 'le-phat' | 'cau-nguyen' | 'than-linh' | 'gia-tien' | 'gio' | 'than-tai' | 'ong-tao';
 
 export interface VanKhanInfo {
   id: VanKhanId;
@@ -35,6 +35,8 @@ export const VAN_KHAN: VanKhanInfo[] = [
   { id: 'than-linh', title: 'Khấn thần linh tại gia', sub: 'Ngũ Vị Gia Thần, Mùng 1, Rằm' },
   { id: 'gia-tien', title: 'Gia tiên Mùng 1, Rằm', sub: 'Dâng hương ông bà, tổ tiên' },
   { id: 'gio', title: 'Ngày giỗ', sub: 'Cúng giỗ người thân đã mất' },
+  { id: 'than-tai', title: 'Thần Tài, Thổ Địa', sub: 'Mùng 2, 16, mùng 1, Rằm, vía Thần Tài' },
+  { id: 'ong-tao', title: 'Ông Táo', sub: 'Mùng 1, Rằm, 23 tháng Chạp' },
 ];
 
 /** Bài của bàn thờ trên theo tôn giáo. */
@@ -50,7 +52,8 @@ export function vanKhanCuaDao(dao: TonGiao): VanKhanInfo[] {
       { id: 'gio', title: 'Ngày giỗ', sub: 'Cầu nguyện cho người thân đã mất' },
     ];
   }
-  return [tren, ...VAN_KHAN.filter((v) => v.id === 'gia-tien' || v.id === 'gio')];
+  // Thần Tài, Ông Táo: tín ngưỡng dân gian, Công giáo không thờ (không có hai bàn này ở Thờ phụng)
+  return [tren, ...VAN_KHAN.filter((v) => v.id === 'gia-tien' || v.id === 'gio' || v.id === 'than-tai' || v.id === 'ong-tao')];
 }
 
 /** Tên chung của các bài: Công giáo gọi là lời nguyện. */
@@ -169,6 +172,68 @@ export function fillVanKhan(id: VanKhanId, ctx: VanKhanCtx): VanKhanDoc {
         'Cúi xin chư Phật từ bi gia hộ cho gia đình con bình an, mạnh khỏe, tâm sáng trí mở, được thấy điều lành, làm điều lành.',
         'Con thành tâm đảnh lễ, cúi xin chứng giám.',
         amen,
+      ],
+    };
+  }
+
+  if (id === 'than-tai' || id === 'ong-tao') {
+    // Bàn Thần Tài, Ông Táo (Khoa chốt 29/11/2026). Phật giáo mở và kết bằng câu niệm Phật; Khác khấn thần linh, không niệm Phật.
+    // Công giáo không có hai bàn này; nếu lỡ gọi thì dùng lối của Khác.
+    const dauPhat = dao === 'phat';
+    const mo = dauPhat ? [amen, 'Con kính lạy chín phương Trời, mười phương chư Phật, chư Phật mười phương.'] : ['Kính lạy Hoàng thiên Hậu thổ, chư vị Tôn thần.'];
+    const ket = ['Con lễ bạc tâm thành, kính cẩn xin được chứng giám.', ...(dauPhat ? [amen] : [])];
+    const tinChuCon = `${ngayText}. Tín chủ con là ${hoTen}, ngụ tại ${diaChi}.`;
+    if (id === 'than-tai') {
+      const dip =
+        day === 10 && month === 1
+          ? 'Nhân ngày vía Thần Tài mùng Mười tháng Giêng'
+          : day === 2
+            ? 'Nhân ngày mùng Hai'
+            : day === 16
+              ? 'Nhân ngày Mười sáu'
+              : day === 1 || day === 15
+                ? `Nhân ngày ${loaiNgay(day)}`
+                : '';
+      return {
+        title: 'Thần Tài, Thổ Địa',
+        missing,
+        paragraphs: [
+          ...mo,
+          'Con kính lạy ngài Thần Tài vị tiền, ngài Thổ Địa Long Mạch Tôn thần, cùng chư vị Thần linh cai quản trong nhà này.',
+          tinChuCon,
+          `${dip ? `${dip}, con` : 'Con'} thành tâm sắm sửa hương hoa, trà quả, kim ngân, lễ vật, dâng lên trước án.`,
+          'Kính mời ngài Thần Tài, ngài Thổ Địa giáng lâm trước án, chứng giám lòng thành.',
+          'Cúi xin chư vị phù hộ cho gia đình con bình an, mạnh khỏe, buôn may bán đắt, làm ăn thuận lợi, tài lộc dồi dào, mọi việc hanh thông.',
+          ...ket,
+        ],
+      };
+    }
+    // Ông Táo: ngày 23 tháng Chạp là bài tiễn ông Táo về trời
+    if (day === 23 && month === 12) {
+      return {
+        title: 'Tiễn ông Táo về trời',
+        missing,
+        paragraphs: [
+          ...mo,
+          'Con kính lạy ngài Đông trù Tư mệnh Táo phủ Thần quân.',
+          tinChuCon,
+          'Nhân ngày hai mươi ba tháng Chạp, Táo quân về chầu Trời, con thành tâm sắm sửa hương hoa, trà quả, áo mũ, cá chép, lễ vật, dâng lên trước án, kính tiễn ngài lên đường bình an.',
+          'Cúi xin ngài tâu với Ngọc Hoàng những điều tốt đẹp của gia đình con trong năm qua, bỏ qua những điều lỗi lầm, phù hộ cho cả nhà năm mới bình an, mạnh khỏe, làm ăn thuận lợi, mọi việc hanh thông.',
+          ...ket,
+        ],
+      };
+    }
+    const dipTao = day === 1 || day === 15 ? `Nhân ngày ${loaiNgay(day)}, con` : 'Con';
+    return {
+      title: 'Ông Táo',
+      missing,
+      paragraphs: [
+        ...mo,
+        'Con kính lạy ngài Đông trù Tư mệnh Táo phủ Thần quân.',
+        tinChuCon,
+        `${dipTao} thành tâm sắm sửa hương hoa, trà quả, dâng lên trước án, kính mời ngài chứng giám.`,
+        'Cúi xin ngài phù hộ cho gia đình con bình an, mạnh khỏe, bếp lửa ấm êm, cơm no áo ấm, mọi việc hanh thông.',
+        ...ket,
       ],
     };
   }

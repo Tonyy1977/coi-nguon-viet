@@ -1,6 +1,6 @@
 import { solarToLunar } from '@chua/lunar';
 import { describe, expect, it } from 'vitest';
-import { AnhTho, gioCuaAnh } from '../src/lib/banTho';
+import { AnhTho, BAN_DUOI, BAN_RIENG_TOA_DO, banDuoiCuaDao, banDuoiHienTai, gioCuaAnh, laBanDuoi } from '../src/lib/banTho';
 import { Gio } from '../src/lib/gio';
 import { BURN_MS, MAU_NEN, NEN_MS, huongState, stickLengths, thanNenConLai } from '../src/lib/huong';
 
@@ -73,5 +73,40 @@ describe('nến cháy ngắn dần như hương', () => {
     const t = 5 * 60 * 1000;
     expect(huongState(0, t, BURN_MS).phase).toBe('ash');
     expect(huongState(0, t, NEN_MS).phase).toBe('burning');
+  });
+});
+
+
+describe('bàn dưới: Gia tiên · Thần Tài · Ông Táo', () => {
+  it('Phật giáo và Khác có cả ba; Công giáo chỉ có Gia tiên', () => {
+    expect(banDuoiCuaDao('phat').map((b) => b.ten)).toEqual(['Gia tiên', 'Thần Tài', 'Ông Táo']);
+    expect(banDuoiCuaDao('khong').map((b) => b.id)).toEqual(['gia-tien', 'than-tai', 'ong-tao']);
+    expect(banDuoiCuaDao('cong').map((b) => b.id)).toEqual(['gia-tien']);
+  });
+  it('mở bàn nào: Công giáo luôn Gia tiên; ngày giỗ mở Gia tiên trừ khi hôm nay đã tự chọn; còn lại bàn chọn lần trước', () => {
+    expect(banDuoiHienTai({ dao: 'cong', daLuu: 'than-tai', coGio: false, chonHomNay: 'than-tai' })).toBe('gia-tien');
+    expect(banDuoiHienTai({ dao: 'phat', daLuu: 'than-tai', coGio: true })).toBe('gia-tien');
+    expect(banDuoiHienTai({ dao: 'phat', daLuu: 'gia-tien', coGio: true, chonHomNay: 'ong-tao' })).toBe('ong-tao');
+    expect(banDuoiHienTai({ dao: 'khong', daLuu: 'ong-tao', coGio: false })).toBe('ong-tao');
+    expect(banDuoiHienTai({ dao: 'khong', coGio: false })).toBe('gia-tien');
+  });
+  it('chỉ nhận đúng tên bàn (đường dẫn từ thông báo)', () => {
+    expect(BAN_DUOI.every((b) => laBanDuoi(b.id))).toBe(true);
+    expect(laBanDuoi('ngu-tu')).toBe(false);
+    expect(laBanDuoi(undefined)).toBe(false);
+  });
+  it('ảnh hai bàn: bát hương giữa ảnh, hai đèn đối xứng, toạ độ trong ảnh', () => {
+    for (const s of Object.values(BAN_RIENG_TOA_DO)) {
+      expect(s.censer.x).toBeCloseTo(0.5, 2);
+      expect(s.lamps).toHaveLength(2);
+      expect(s.lamps[0].x + s.lamps[1].x).toBeCloseTo(1, 1);
+      expect(s.lamps[0].y).toBeCloseTo(s.lamps[1].y, 3);
+      for (const v of [s.censer.y, s.censer.len, ...s.lamps.flatMap((p) => [p.x, p.y])]) {
+        expect(v).toBeGreaterThan(0);
+        expect(v).toBeLessThan(1);
+      }
+      // gốc nén trong lòng bát, nén không vượt khỏi đỉnh ảnh
+      expect(s.censer.y * 1 - s.censer.len / s.ratio).toBeGreaterThan(0);
+    }
   });
 });

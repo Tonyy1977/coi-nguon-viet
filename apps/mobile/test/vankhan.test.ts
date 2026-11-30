@@ -92,3 +92,41 @@ describe('bài giỗ có năm sinh, năm mất', () => {
     expect(t).not.toContain('sinh năm');
   });
 });
+
+describe('văn khấn Thần Tài, Ông Táo (tự điền ngày)', () => {
+  const ngay = (day: number, month: number) => ({ day, month, year: 2026 });
+  const noi = (d: { paragraphs: string[] }) => d.paragraphs.join(' ');
+  it('Thần Tài theo ngày: mùng 2, 16, mùng 1, Rằm, vía mùng 10 tháng Giêng, ngày thường', () => {
+    expect(noi(fillVanKhan('than-tai', { giaChu, lunar: ngay(2, 10), tonGiao: 'phat' }))).toContain('Nhân ngày mùng Hai, con thành tâm');
+    expect(noi(fillVanKhan('than-tai', { giaChu, lunar: ngay(16, 10), tonGiao: 'phat' }))).toContain('Nhân ngày Mười sáu, con thành tâm');
+    expect(noi(fillVanKhan('than-tai', { giaChu, lunar: ngay(15, 10), tonGiao: 'phat' }))).toContain('Nhân ngày Rằm, con thành tâm');
+    expect(noi(fillVanKhan('than-tai', { giaChu, lunar: ngay(10, 1), tonGiao: 'phat' }))).toContain('Nhân ngày vía Thần Tài mùng Mười tháng Giêng');
+    const thuong = noi(fillVanKhan('than-tai', { giaChu, lunar: ngay(9, 10), tonGiao: 'phat' }));
+    expect(thuong).toContain('. Con thành tâm sắm sửa');
+    expect(thuong).toContain('Tín chủ con là Nguyễn Văn An, ngụ tại 123 Bolsa Ave, Westminster, CA');
+    expect(thuong).toContain('ngài Thần Tài vị tiền, ngài Thổ Địa');
+  });
+  it('Phật giáo mở và kết bằng câu niệm Phật; Khác khấn thần linh, không niệm Phật', () => {
+    const p = fillVanKhan('than-tai', { giaChu, lunar: ngay(2, 10), tonGiao: 'phat' }).paragraphs;
+    expect(p[0]).toBe('Nam mô A Di Đà Phật! (3 lần)');
+    expect(p[p.length - 1]).toBe('Nam mô A Di Đà Phật! (3 lần)');
+    const k = fillVanKhan('ong-tao', { giaChu, lunar: ngay(2, 10), tonGiao: 'khong' }).paragraphs;
+    expect(k[0]).toBe('Kính lạy Hoàng thiên Hậu thổ, chư vị Tôn thần.');
+    expect(noi({ paragraphs: k })).not.toContain('Nam mô');
+  });
+  it('Ông Táo: ngày 23 tháng Chạp là bài tiễn ông Táo về trời; ngày khác là bài thường', () => {
+    const tien = fillVanKhan('ong-tao', { giaChu, lunar: ngay(23, 12), tonGiao: 'phat' });
+    expect(tien.title).toBe('Tiễn ông Táo về trời');
+    expect(noi(tien)).toContain('Táo quân về chầu Trời');
+    expect(noi(tien)).toContain('cá chép');
+    const thuong = fillVanKhan('ong-tao', { giaChu, lunar: ngay(1, 11), tonGiao: 'khong' });
+    expect(thuong.title).toBe('Ông Táo');
+    expect(noi(thuong)).toContain('Nhân ngày mùng Một, con thành tâm');
+    expect(noi(thuong)).toContain('Đông trù Tư mệnh Táo phủ Thần quân');
+  });
+  it('thiếu họ tên, địa chỉ thì để trống và nhắc điền', () => {
+    const d = fillVanKhan('than-tai', { giaChu: { hoTen: '', diaChi: '', xung: 'con' }, lunar: ngay(2, 10), tonGiao: 'phat' });
+    expect(d.missing).toEqual(['họ tên của bạn', 'địa chỉ']);
+    expect(noi(d)).toContain(BLANK);
+  });
+});

@@ -1,4 +1,4 @@
-import { addDays, upcomingObservances } from '@chua/lunar';
+import { addDays, lunarToSolar, solarToLunar, upcomingObservances } from '@chua/lunar';
 import { fmtSolar, gioSapToi } from './gio';
 import { TEMPLES } from './mock';
 import type { AppState } from './store';
@@ -20,8 +20,8 @@ function at(d: { day: number; month: number; year: number }, hour: number, minut
 export function lichNhac(state: AppState, now: Date): { mot: Nhac[]; hangNgay: NhacHangNgay[] } {
   const today = todaySolar(now);
   const mot: Nhac[] = [];
-  const add = (when: Date, title: string, body: string) => {
-    if (when.getTime() > now.getTime()) mot.push({ when, title, body });
+  const add = (when: Date, title: string, body: string, url?: string) => {
+    if (when.getTime() > now.getTime()) mot.push({ when, title, body, ...(url ? { url } : null) });
   };
 
   // Mùng 1, Rằm và ngày vía: nhắc 7:00 tối hôm trước. Nhắc 1 lần dù theo dõi nhiều chùa.
@@ -41,6 +41,35 @@ export function lichNhac(state: AppState, now: Date): { mot: Nhac[]; hangNgay: N
     if (!toi) continue;
     if (g.nhacTruoc) add(at(addDays(toi.solar, -7), 9), `Còn 1 tuần nữa là giỗ ${g.ten}`, fmtSolar(toi.solar));
     if (g.nhacSang) add(at(toi.solar, 7), `Hôm nay giỗ ${g.ten}`, `${g.ngay}/${g.thang} âm lịch`);
+  }
+
+  // Bàn Thần Tài, Ông Táo (Khoa chốt 29/11/2026): chỉ khi đã bật, và không nhắc khi chọn Công giáo (không có hai bàn này).
+  // Bấm vào thông báo: mở Thờ phụng đúng bàn đó.
+  if (state.tonGiao !== 'cong') {
+    const TT = '/ban-tho?ban=than-tai';
+    if (state.notif.thanTai) {
+      // sáng mùng 2 và 16 âm lịch hàng tháng (cả tháng nhuận), 7:00
+      for (let i = 0; i <= 60; i++) {
+        const d = addDays(today, i);
+        const l = solarToLunar(d.day, d.month, d.year);
+        if (l.day === 2 || l.day === 16) {
+          add(at(d, 7), `Hôm nay ${l.day === 2 ? 'mùng 2' : 'ngày 16'} âm lịch: cúng Thần Tài`, 'Thắp hương bàn Thần Tài, Thổ Địa', TT);
+        }
+      }
+    }
+    // ngày lễ hằng năm, nhắc 19:00 tối hôm trước như ngày vía: vía Thần Tài mùng 10 tháng Giêng, ông Công ông Táo 23 tháng Chạp
+    const homNay = solarToLunar(today.day, today.month, today.year);
+    const hangNam: [boolean, number, number, string, string][] = [
+      [state.notif.thanTai, 10, 1, 'Mai là vía Thần Tài (mùng 10 tháng Giêng)', TT],
+      [state.notif.ongTao, 23, 12, 'Mai 23 tháng Chạp: cúng ông Công ông Táo', '/ban-tho?ban=ong-tao'],
+    ];
+    for (const [bat, day, month, title, url] of hangNam) {
+      if (!bat) continue;
+      for (const year of [homNay.year - 1, homNay.year, homNay.year + 1]) {
+        const d = lunarToSolar({ day, month, year, leap: false });
+        if (d) add(at(addDays(d, -1), 19), title, `${fmtSolar(d)} (dương lịch)`, url);
+      }
+    }
   }
 
   // Tụng kinh buổi tối của chùa đã theo dõi: nhắc 15 phút trước, lặp hằng ngày.

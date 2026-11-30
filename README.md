@@ -15,7 +15,7 @@ Trang chủ, Thờ phụng (bàn thờ), Tôn giáo (Phật giáo: chùa; Công 
 | `supabase/migrations/0002_ho_so_ton_giao.sql` | Hồ sơ theo màn đầu mới (giới tính, nhóm tuổi, xưng hô, pháp danh, tên thánh), tôn giáo + `da_chon_dao`, view thống kê và hàm cho quản trị viên (xem mục **Hồ sơ, tôn giáo và thống kê trong database**). |
 | `supabase/seed.sql` | Dữ liệu mẫu GIẢ (3 chùa, 2 kinh chỗ giữ chỗ, lịch, 1 bài). |
 | `supabase/tests` | 72 kiểm tra hành vi RLS/ràng buộc + 26 kiểm tra hồ sơ, tôn giáo, thống kê. |
-| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có màn đầu một trang (giới tính, nhóm tuổi, tên), Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), **Phật đường online** và **Thánh đường online** (phòng chung, vào từ trang chủ), trình đọc kinh, Bàn thờ. 398 test + typecheck + bundle iOS/Android đều qua. |
+| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có màn đầu một trang (giới tính, nhóm tuổi, tên), Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), **Phật đường online** và **Thánh đường online** (phòng chung, vào từ trang chủ), trình đọc kinh, Bàn thờ (bàn dưới chọn Gia tiên · Thần Tài · Ông Táo). 409 test + typecheck + bundle iOS/Android đều qua. |
 | Bản mẫu giao diện | Canvas 10 màn hình (xem artifact "Chùa App: giao diện phòng tụng kinh"). |
 | Web dashboard cho chùa | Chưa làm. |
 
@@ -225,6 +225,30 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
     tâm hào quang (627, 255); đèn treo (90, 310), (1162, 310).
   - Đặt đồ khác vị trí mẫu cũng được: khi có ảnh, đo lại toạ độ và ghi vào `BOTTOM_SKIN` / `TOP_SKIN`.
 
+## Bàn Thần Tài và bàn Ông Táo (Thờ phụng, tầng dưới)
+
+Khoa chốt 29/11/2026. Thần Tài, Ông Táo là tín ngưỡng dân gian: nhà theo Phật hay không theo đạo đều thờ; Công giáo không thờ.
+
+- **Chọn bàn:** tầng dưới có hàng nút **Gia tiên · Thần Tài · Ông Táo** ở mép trên (chọn qua lại như Thích Ca / Quan Âm; `ChonBanDuoi`
+  trong `src/app/(tabs)/ban-tho.tsx`). Chỉ Phật giáo và Khác có; Công giáo chỉ có Gia tiên, không hiện hàng nút. Góc trái vẫn là nút
+  ··· (quản lý ảnh thờ, chỉ ở bàn Gia tiên); chữ hàng nút thu lại nếu máy hẹp để không đè nút ···. Ngày giỗ có hàng nút thì nút
+  "Tất cả ảnh / Chỉ ảnh giỗ" xuống cạnh dòng "Hôm nay giỗ …".
+- **Mở bàn nào:** bàn chọn lần trước (lưu `banTho.banDuoi`); hôm nay là ngày giỗ thì tự mở Gia tiên, trừ khi hôm nay đã tự chọn bàn
+  khác (`banDuoiHienTai` trong `src/lib/banTho.ts`, có test). Bấm thông báo nhắc cúng thì mở đúng bàn (`/ban-tho?ban=than-tai`,
+  `/ban-tho?ban=ong-tao`).
+- **Ảnh:** ảnh Khoa thiết kế (nền trong suốt) `assets/ban-tho/ban_than_tai.webp` (miếu, tượng Thần Tài và Ông Địa) và
+  `ban_ong_tao.webp` (bài vị Định Phúc Táo Quân trên kệ treo), làm sạch alpha và cắt sát bằng `~/looks/ban_than_tao.py`. Cả bàn là một
+  ảnh, đặt giữa trên nền gian thờ, đáy sát hàng nút. Toạ độ bát hương và đèn: `BAN_RIENG_TOA_DO` trong `src/lib/banTho.ts`.
+- **Thắp hương:** mỗi bàn một trạng thái hương riêng (thắp bàn này không tắt bàn kia, đổi bàn qua lại vẫn còn), cháy 3 phút như bàn
+  gia tiên; nén hương cỡ theo bát như các bàn khác. Hai đèn kính đã sáng trong ảnh, app thêm quầng ấm thở chậm. Không có nến.
+- **Khấn:** nút **Khấn Thần Tài** / **Khấn ông Táo**, bài tự điền ngày và gia chủ (bản tham khảo như các bài khác, chưa qua thầy duyệt):
+  Thần Tài ghi theo ngày (mùng 2, 16, mùng 1, Rằm, vía Thần Tài mùng 10 tháng Giêng); Ông Táo ngày 23 tháng Chạp là bài tiễn ông
+  Táo về trời. Phật giáo mở và kết bằng câu niệm Phật, Khác khấn thần linh. Hai bài cũng có trong mục Văn khấn (trừ Công giáo).
+- **Nhắc** (mặc định tắt vì không phải ai cũng thờ): lần đầu mở bàn Thần Tài / Ông Táo thì hỏi một lần có muốn nhắc không
+  (`HoiNhacBan`), bật / tắt ở mục Tôi (Công giáo không hiện). Thần Tài: 7:00 sáng mùng 2 và 16 âm lịch hàng tháng (cả tháng nhuận),
+  19:00 tối hôm trước vía Thần Tài; Ông Táo: 19:00 tối hôm trước ngày 23 tháng Chạp. Mùng 1, Rằm đã có nhắc chung. Chọn Công giáo thì
+  không nhắc hai bàn này dù đã bật (`lichNhac` trong `src/lib/nhac.ts`, có test).
+
 ## Hồ sơ, tôn giáo và thống kê trong database (`0002_ho_so_ton_giao.sql`)
 
 App chưa nối Supabase (dữ liệu vẫn trên máy); migration này chuẩn bị sẵn cột và thống kê để khi nối là dùng được.
@@ -351,7 +375,7 @@ App chưa nối Supabase (dữ liệu vẫn trên máy); migration này chuẩn 
     ngang, Hủy bên trái; 1 hoặc từ 3 nút xếp dọc, Hủy dưới cùng; nút xoá chữ đỏ; hộp gọi sau hiện tiếp. Mọi chỗ vẫn gọi
     `Alert.alert` như cũ (`<AlertHost />` gắn ở `src/app/_layout.tsx`, điện thoại không vẽ gì).
   - `src/lib/notify.web.ts` + `public/sw.js` + máy chủ nhắc `web-host/nhac`: nhắc giỗ (trước 1 tuần 9:00, sáng hôm giỗ 7:00),
-    mùng 1 / rằm / ngày vía (19:00 tối hôm trước), tụng kinh tối (trước 15 phút) y như app; lịch tính chung trong
+    mùng 1 / rằm / ngày vía (19:00 tối hôm trước), tụng kinh tối (trước 15 phút), cúng Thần Tài, ông Táo (nếu bật) y như app; lịch tính chung trong
     `src/lib/nhac.ts`. Trình duyệt không hẹn giờ được khi đã đóng trang, nên lịch nhắc gửi lên máy chủ nhắc, tới giờ máy chủ gửi
     thông báo về máy (web push). iPhone cần iOS 16.4 trở lên và phải mở từ icon ngoài màn hình chính; máy chưa nhận được thì
     bước đầu và trang Tôi có câu dặn cách bật. Xoá tài khoản thì máy chủ xoá lịch của máy đó (app trên điện thoại cũng bỏ hết

@@ -6,7 +6,7 @@
  * Tọa độ x của điểm neo trên ảnh nối dài: x' = (x + 300) / 1854.
  * Tầng gia tiên: dải bàn trong suốt 1280x427 đặt sát đáy, trên nền gỗ tối.
  */
-import type { TuongId } from './banTho';
+import { BAN_RIENG_TOA_DO, type BanRieng, type BanRiengToaDo, type TuongId } from './banTho';
 import type { TonGiao } from './tonGiao';
 
 const px = (x: number) => (x + 300) / 1854;
@@ -105,6 +105,19 @@ export const TOP_SKIN: Record<TuongId, TopSkin> = {
 };
 
 export const TOP = { ratio: 1854 / 1254 };
+
+/**
+ * Bàn Thần Tài (miếu, tượng Thần Tài và Ông Địa) và bàn Ông Táo (bài vị Định Phúc Táo Quân trên kệ treo): ảnh Khoa thiết kế
+ * 29/11/2026, nền trong suốt, cắt sát và làm sạch alpha bằng ~/looks/ban_than_tao.py. Cả bàn là một ảnh, đặt giữa tầng dưới trên
+ * nền gian thờ, đáy sát hàng nút. Toạ độ theo tỉ lệ ảnh: x theo bề ngang, y theo bề cao; len, spread, lampR theo bề ngang.
+ * Bát hương trống (app cắm hương); đèn kính đã sáng sẵn, app thêm quầng ấm thở chậm. Không có nến.
+ */
+export type BanRiengSkin = BanRiengToaDo & { img: number };
+
+export const BAN_RIENG_SKIN: Record<BanRieng, BanRiengSkin> = {
+  'than-tai': { img: require('../../assets/ban-tho/ban_than_tai.webp'), ...BAN_RIENG_TOA_DO['than-tai'] },
+  'ong-tao': { img: require('../../assets/ban-tho/ban_ong_tao.webp'), ...BAN_RIENG_TOA_DO['ong-tao'] },
+};
 
 /** Tầng gia tiên: nền gỗ tối chung, dải bàn (PNG trong suốt) đặt sát đáy. Dải chuẩn 1280x427 (cỡ ảnh thờ tính theo dải chuẩn);
  * dải nào cao hơn thì ghi `ratio` riêng trong BOTTOM_SKIN. */

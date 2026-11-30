@@ -27,6 +27,10 @@ export interface NotifPrefs {
   ngayVia: boolean;
   tungToi: boolean;
   chua: boolean;
+  /** Cúng Thần Tài: sáng mùng 2 và 16 âm lịch, tối hôm trước vía Thần Tài (mùng 10 tháng Giêng). Mặc định tắt, hỏi khi mở bàn lần đầu. */
+  thanTai: boolean;
+  /** Cúng ông Công ông Táo: tối hôm trước ngày 23 tháng Chạp. Mặc định tắt, hỏi khi mở bàn lần đầu. */
+  ongTao: boolean;
 }
 
 /** Chùa người dùng muốn có trên app nhưng chưa tham gia. Hiện chỉ lưu trên máy. */
@@ -71,6 +75,8 @@ export interface AppState {
   daChonDao?: boolean;
   /** Đã hỏi bật nhắc (lúc có ngày giỗ đầu tiên): không hỏi lại, công tắc vẫn ở mục Tôi. */
   daHoiNhac?: boolean;
+  /** Đã hỏi bật nhắc của bàn Thần Tài / Ông Táo (lần đầu mở bàn đó): không hỏi lại, công tắc ở mục Tôi. */
+  hoiNhacBan?: Partial<Record<'than-tai' | 'ong-tao', boolean>>;
 }
 
 export type { TonGiao };
@@ -79,7 +85,7 @@ export const INITIAL: AppState = {
   onboarded: false,
   profile: { xungHo: null, ten: '', hasPhoto: false },
   follows: [],
-  notif: { mung1Ram: true, ngayVia: true, tungToi: true, chua: true },
+  notif: { mung1Ram: true, ngayVia: true, tungToi: true, chua: true, thanTai: false, ongTao: false },
   gio: [],
   giaChu: { hoTen: '', diaChi: '', xung: 'con' },
   vanKhanRieng: [],

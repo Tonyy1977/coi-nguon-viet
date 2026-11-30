@@ -1,4 +1,4 @@
-import { useIsFocused } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Alert, Image, LayoutAnimation, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,14 +9,16 @@ import { Rays } from '@/components/ban-tho3d/Rays';
 import { LanternGlow, SoftGlow } from '@/components/ban-tho3d/SoftGlow';
 import { ThemAnhModal } from '@/components/ban-tho3d/ThemAnhModal';
 import { ChonDao } from '@/components/ban-tho3d/ChonDao';
+import { HoiNhacBan } from '@/components/ban-tho3d/HoiNhacBan';
 import { ACCENT, Actions, Chip, EDGE, FR, Frame, GOLD, NutThap, PAD, Plinth, Tang } from '@/components/ban-tho3d/ui';
 import { KhanPanel } from '@/components/ban-tho/KhanPanel';
 import { Screen } from '@/components/ui';
 import { xoaAnh } from '@/lib/anh';
-import { BOTTOM, BOTTOM_SKIN, TOP, TOP_SKIN } from '@/lib/ban-tho-skin';
-import { AnhTho, MAX_ANH_THO, TuongId, chonTuong, gioCuaAnh, tuongCuaDao, tuongHienTai } from '@/lib/banTho';
+import { BAN_RIENG_SKIN, BOTTOM, BOTTOM_SKIN, TOP, TOP_SKIN } from '@/lib/ban-tho-skin';
+import { AnhTho, BanDuoi, BanRieng, MAX_ANH_THO, TuongId, banDuoiCuaDao, banDuoiHienTai, chonTuong, gioCuaAnh, laBanDuoi, tuongCuaDao, tuongHienTai } from '@/lib/banTho';
 import { BURN_MS, NEN_MS, huongState } from '@/lib/huong';
 import { useStore } from '@/lib/store';
+import { emWidth } from '@/lib/textFit';
 import { dark } from '@/lib/theme';
 import { todaySolar } from '@/lib/time';
 import { KHAN_TREN } from '@/lib/vankhan';
@@ -48,6 +50,12 @@ export default function BanThoTab() {
   const [sel, setSel] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState<null | 'them' | 'sua'>(null);
+  // bàn dưới: Gia tiên, Thần Tài, Ông Táo (Công giáo chỉ có Gia tiên). Bàn Thần Tài / Ông Táo thắp hương riêng từng bàn.
+  const dsDuoi = banDuoiCuaDao(dao);
+  const coChonDuoi = dsDuoi.length > 1;
+  const [chonTay, setChonTay] = useState<{ ngay: string; ban: BanDuoi } | null>(null);
+  const [litRieng, setLitRieng] = useState<Partial<Record<BanRieng, number | null>>>({});
+  const [hoiNhac, setHoiNhac] = useState<BanRieng | null>(null);
 
   const moKhan = (k: null | 'phat' | 'tien') => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -55,7 +63,7 @@ export default function BanThoTab() {
   };
 
   // Đồng hồ chạy mỗi giây khi có hương / nến đang cháy và đang xem tab này.
-  const anyLit = litBh !== null || litBn !== null || Object.values(litTs).some((v) => v != null);
+  const anyLit = litBh !== null || litBn !== null || Object.values(litTs).some((v) => v != null) || Object.values(litRieng).some((v) => v != null);
   useEffect(() => {
     if (!focused) return;
     setNow(Date.now());
@@ -91,7 +99,36 @@ export default function BanThoTab() {
     ...(BS.censer ? [{ cach: 'huong' as const, onPress: thapBh, burning: hB.phase === 'burning', ash: hB.phase === 'ash' }] : []),
   ];
 
-  const giox = gioCuaAnh(bt.anhTho, state.gio, todaySolar(), 0);
+  const homNay = todaySolar();
+  const giox = gioCuaAnh(bt.anhTho, state.gio, homNay, 0);
+  // bàn dưới đang mở: hôm nay có giỗ thì Gia tiên (trừ khi hôm nay đã tự chọn bàn khác), còn lại bàn chọn lần trước
+  const ngayKey = `${homNay.year}-${homNay.month}-${homNay.day}`;
+  // bấm thông báo nhắc cúng Thần Tài / ông Táo: mở Thờ phụng đúng bàn đó (đường dẫn /ban-tho?ban=...); tự chọn bàn khác thì bỏ
+  const { ban: banLink } = useLocalSearchParams<{ ban?: string }>();
+  const banTuLink = laBanDuoi(banLink) ? banLink : null;
+  const duoi = banDuoiHienTai({
+    dao,
+    daLuu: bt.banDuoi,
+    coGio: giox.length > 0,
+    chonHomNay: banTuLink ?? (chonTay?.ngay === ngayKey ? chonTay.ban : null),
+  });
+  const rieng: BanRieng | null = duoi === 'gia-tien' ? null : duoi;
+  const hR = huongState(rieng ? (litRieng[rieng] ?? null) : null, now, BURN_MS);
+  const thapR = () => {
+    if (!rieng) return;
+    const n = Date.now();
+    setNow(n);
+    setLitRieng((s) => ({ ...s, [rieng]: n }));
+  };
+  const chonDuoi = (b: BanDuoi) => {
+    if (banTuLink) router.setParams({ ban: undefined });
+    setChonTay({ ngay: ngayKey, ban: b });
+    if (bt.banDuoi !== b) patch({ banTho: { ...bt, banDuoi: b } });
+    setSel(null);
+    setMenu(false);
+    // lần đầu mở bàn Thần Tài / Ông Táo: hỏi có muốn nhắc ngày cúng không (một lần)
+    if (b !== 'gia-tien' && !state.hoiNhacBan?.[b] && !state.notif[b === 'than-tai' ? 'thanTai' : 'ongTao']) setHoiNhac(b);
+  };
   const gioList = giox.slice(0, 2);
   const gioDau = giox[0];
   const gioTen = gioList.map((g) => g.anh.ten).join(' và ');
@@ -101,11 +138,13 @@ export default function BanThoTab() {
   const doc = useMemo(
     () =>
       docFor(
-        khan === 'tien' && gioDau
-          ? { id: 'gio', gioId: gioDau.gio.id, giaChu: state.giaChu, gio: state.gio, vanKhanRieng: state.vanKhanRieng, tonGiao: dao }
-          : { id: khan === 'tien' ? 'gia-tien' : KHAN_TREN[dao], giaChu: state.giaChu, gio: state.gio, vanKhanRieng: state.vanKhanRieng, tonGiao: dao },
+        khan === 'tien' && rieng
+          ? { id: rieng, giaChu: state.giaChu, gio: state.gio, vanKhanRieng: state.vanKhanRieng, tonGiao: dao }
+          : khan === 'tien' && gioDau
+            ? { id: 'gio', gioId: gioDau.gio.id, giaChu: state.giaChu, gio: state.gio, vanKhanRieng: state.vanKhanRieng, tonGiao: dao }
+            : { id: khan === 'tien' ? 'gia-tien' : KHAN_TREN[dao], giaChu: state.giaChu, gio: state.gio, vanKhanRieng: state.vanKhanRieng, tonGiao: dao },
       ),
-    [khan, gioDau?.gio.id, state.giaChu, state.gio, state.vanKhanRieng, dao],
+    [khan, rieng, gioDau?.gio.id, state.giaChu, state.gio, state.vanKhanRieng, dao],
   );
 
   const setAnh = (anhTho: AnhTho[]) => patch({ banTho: { ...bt, anhTho } });
@@ -231,7 +270,46 @@ export default function BanThoTab() {
           <Tang flex={khan === 'tien' ? 5 : 1} bare>
             {(W, Hf) => {
               const B = { ...BOTTOM, ...BS };
-              const NAME = gioMode ? 24 : 0;
+              const chonBan = coChonDuoi ? <ChonBanDuoi ds={dsDuoi} chon={duoi} W={W} onChon={(b) => chonDuoi(b)} /> : null;
+              if (rieng) {
+                // Thần Tài / Ông Táo: cả bàn là một ảnh, đặt giữa trên nền gian thờ, đáy sát hàng nút
+                const RS = BAN_RIENG_SKIN[rieng];
+                const yDay = Hf - (CTRL_BOT + PAD) - 4;
+                const ih = Math.max(80, Math.min(yDay - 38, W * RS.ratio));
+                const iw = ih / RS.ratio;
+                const left = (W - iw) / 2;
+                const top = yDay - ih;
+                const nenPx = RS.censer.len * iw;
+                return (
+                  <>
+                    <Image source={B.bg} resizeMode="cover" style={{ position: 'absolute', left: 0, top: 0, width: W, height: Hf }} />
+                    <Image
+                      source={RS.img}
+                      accessibilityLabel={rieng === 'than-tai' ? 'Bàn thờ Thần Tài, Thổ Địa' : 'Bàn thờ ông Táo'}
+                      style={{ position: 'absolute', left, top, width: iw, height: ih }}
+                    />
+                    {/* đèn kính đã sáng trong ảnh: thêm quầng ấm thở chậm */}
+                    {focused &&
+                      RS.lamps.map((p, i) => (
+                        <SoftGlow key={i} x={left + p.x * iw} y={top + p.y * ih} r={RS.lampR * iw * 1.7} live={focused} color="#FFF3C4" edge="#FFB347" alpha={0.4} ms={1700} delay={i * 600} min={0.55} />
+                      ))}
+                    {/* nén hương cỡ theo bát như các bàn khác (k: nén dài 61 điểm thì k = 1) */}
+                    <Censer live={focused} smokeColor="#F4EBDD" smokeAlpha={0.24} state={hR} cx={left + RS.censer.x * iw} cy={top + RS.censer.y * ih} len={nenPx} spread={RS.censer.spread * iw} k={nenPx / 61} onPress={thapR} />
+                    {chonBan}
+                    <View style={{ position: 'absolute', left: PAD, right: PAD, bottom: PAD }}>
+                      <Actions
+                        thap={[{ cach: 'huong', onPress: thapR, burning: hR.phase === 'burning', ash: hR.phase === 'ash' }]}
+                        khan={() => moKhan(khan === 'tien' ? null : 'tien')}
+                        khanLabel={khan === 'tien' ? 'Xong khấn' : rieng === 'than-tai' ? 'Khấn Thần Tài' : 'Khấn ông Táo'}
+                        khanPrimary={khan === 'tien'}
+                      />
+                    </View>
+                  </>
+                );
+              }
+              // có hàng chọn bàn ở trên thì nút "Tất cả ảnh / Chỉ ảnh giỗ" xuống dòng tên giỗ (ngày giỗ luôn có dòng này)
+              const nutGioDuoi = coChonDuoi && gioList.length > 0;
+              const NAME = gioMode || nutGioDuoi ? 24 : 0;
               const w = W;
               const hs = w * B.ratio;
               const k = W / 554;
@@ -312,9 +390,14 @@ export default function BanThoTab() {
                       <Censer live={focused} smokeColor="#F4EBDD" smokeAlpha={0.24} state={hB} cx={B.censer.x * w} cy={B.censer.y * hs} len={B.censer.len * w} spread={B.censer.spread * w} k={k} onPress={thapBh} />
                     )}
                   </View>
-                  {gioMode && (
-                    <View style={{ position: 'absolute', left: 0, right: 0, top: sTop + hs, height: NAME, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text numberOfLines={1} style={{ color: GOLD, fontSize: 15, fontWeight: '700' }}>Hôm nay giỗ {gioTen}</Text>
+                  {NAME > 0 && (
+                    <View style={{ position: 'absolute', left: PAD, right: PAD, top: sTop + hs, height: NAME, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+                      <Text numberOfLines={1} style={{ color: GOLD, fontSize: 15, fontWeight: '700', flexShrink: 1 }}>Hôm nay giỗ {gioTen}</Text>
+                      {nutGioDuoi && (
+                        <Pressable accessibilityRole="button" onPress={() => setXemHet(!xemHet)} hitSlop={8}>
+                          <Text style={{ color: '#B8A48C', fontSize: 12 }}>{gioMode ? 'Tất cả ảnh ›' : '‹ Chỉ ảnh giỗ'}</Text>
+                        </Pressable>
+                      )}
                     </View>
                   )}
                   {/* "Thêm ảnh" ẩn trong menu, không để ô trống trên bàn thờ */}
@@ -331,7 +414,8 @@ export default function BanThoTab() {
                   {bt.anhTho.length === 0 && (
                     <Text style={{ position: 'absolute', left: 0, right: 0, top: 70, textAlign: 'center', color: '#B8A48C', fontSize: 13 }}>Chạm ··· ở góc trái để thêm ảnh thờ</Text>
                   )}
-                  {gioList.length > 0 && (
+                  {chonBan}
+                  {gioList.length > 0 && !nutGioDuoi && (
                     <Pressable accessibilityRole="button" onPress={() => setXemHet(!xemHet)} style={{ position: 'absolute', top: 6, right: 8, height: 28, justifyContent: 'center' }}>
                       <Text style={{ color: gioMode ? '#B8A48C' : GOLD, fontSize: 12 }}>{gioMode ? 'Tất cả ảnh ›' : '‹ Chỉ ảnh giỗ'}</Text>
                     </Pressable>
@@ -363,6 +447,40 @@ export default function BanThoTab() {
         )}
       </View>
       <ThemAnhModal open={modal !== null} init={modal === 'sua' ? selAnh : undefined} onClose={() => setModal(null)} />
+      <HoiNhacBan ban={hoiNhac} onDong={() => setHoiNhac(null)} />
     </Screen>
+  );
+}
+
+/**
+ * Hàng chọn bàn dưới (Gia tiên · Thần Tài · Ông Táo), giữa mép trên tầng dưới như nút Thích Ca / Quan Âm. Góc trái là nút ···
+ * (quản lý ảnh thờ) nên chừa hai bên; chữ thu lại nếu máy hẹp.
+ */
+function ChonBanDuoi({ ds, chon, W, onChon }: { ds: { id: BanDuoi; ten: string }[]; chon: BanDuoi; W: number; onChon: (b: BanDuoi) => void }) {
+  const PADH = 11;
+  const GAP = 6;
+  const em = ds.reduce((t, b) => t + emWidth(b.ten, true), 0);
+  const fs = Math.min(13, (W - 2 * 46 - (ds.length - 1) * GAP - ds.length * 2 * PADH) / em);
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', top: 4, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: GAP }}>
+      {ds.map((b) => {
+        const on = b.id === chon;
+        return (
+          <Pressable
+            key={b.id}
+            accessibilityRole="button"
+            accessibilityLabel={`Bàn ${b.ten}`}
+            accessibilityState={{ selected: on }}
+            aria-selected={on}
+            onPress={() => onChon(b.id)}
+            style={{ height: 28, paddingHorizontal: PADH, borderRadius: 999, justifyContent: 'center', backgroundColor: on ? ACCENT : 'rgba(25,14,8,0.55)', borderWidth: 1, borderColor: ACCENT }}
+          >
+            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontSize: fs, fontWeight: '600', color: on ? '#2B1810' : ACCENT }}>
+              {b.ten}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }

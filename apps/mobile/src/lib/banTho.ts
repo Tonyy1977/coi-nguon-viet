@@ -61,6 +61,56 @@ export interface BanTho {
   /** vị đã chọn của từng tôn giáo */
   chon?: Partial<Record<TonGiao, TuongId>>;
   anhTho: AnhTho[];
+  /** bàn dưới chọn lần trước (Gia tiên, Thần Tài, Ông Táo) */
+  banDuoi?: BanDuoi;
+}
+
+/**
+ * Bàn thờ tầng dưới ở Thờ phụng (Khoa chốt 29/11/2026): Gia tiên, Thần Tài (Thần Tài, Thổ Địa), Ông Táo (Táo Quân), chọn qua lại
+ * như Thích Ca / Quan Âm. Thần Tài, Ông Táo là tín ngưỡng dân gian, nhà theo Phật hay không theo đạo đều thờ; Công giáo không thờ
+ * nên chỉ có Gia tiên. Mỗi bàn thắp hương riêng, khấn riêng.
+ */
+export type BanDuoi = 'gia-tien' | 'than-tai' | 'ong-tao';
+export type BanRieng = Exclude<BanDuoi, 'gia-tien'>;
+export const BAN_DUOI: { id: BanDuoi; ten: string }[] = [
+  { id: 'gia-tien', ten: 'Gia tiên' },
+  { id: 'than-tai', ten: 'Thần Tài' },
+  { id: 'ong-tao', ten: 'Ông Táo' },
+];
+/** Toạ độ trên ảnh hai bàn (ảnh ghép ở src/lib/ban-tho-skin.ts; đo bằng ~/looks/ban_than_tao.py): x theo bề ngang, y theo bề cao;
+ *  len, spread, lampR theo bề ngang; ratio = cao / ngang. Gốc nén hương trong lòng bát; đèn kính hai bên. */
+export interface BanRiengToaDo {
+  ratio: number;
+  censer: { x: number; y: number; len: number; spread: number };
+  lamps: { x: number; y: number }[];
+  lampR: number;
+}
+export const BAN_RIENG_TOA_DO: Record<BanRieng, BanRiengToaDo> = {
+  'than-tai': {
+    ratio: 786 / 1024,
+    censer: { x: 0.4996, y: 0.5592, len: 0.131, spread: 0.026 },
+    lamps: [{ x: 0.2862, y: 0.5727 }, { x: 0.7145, y: 0.5727 }],
+    lampR: 0.0551,
+  },
+  'ong-tao': {
+    ratio: 771 / 1024,
+    censer: { x: 0.4993, y: 0.6075, len: 0.118, spread: 0.0236 },
+    lamps: [{ x: 0.3074, y: 0.5799 }, { x: 0.6926, y: 0.5799 }],
+    lampR: 0.0542,
+  },
+};
+export const banDuoiCuaDao = (dao: TonGiao) => (dao === 'cong' ? BAN_DUOI.slice(0, 1) : BAN_DUOI);
+export const laBanDuoi = (x: unknown): x is BanDuoi => BAN_DUOI.some((b) => b.id === x);
+
+/**
+ * Bàn dưới đang mở. Công giáo: luôn Gia tiên. Hôm nay đã tự chọn thì giữ lựa chọn đó. Hôm nay là ngày giỗ thì mở Gia tiên.
+ * Còn lại: bàn chọn lần trước (chưa chọn thì Gia tiên).
+ */
+export function banDuoiHienTai(a: { dao: TonGiao; daLuu?: BanDuoi; coGio: boolean; chonHomNay?: BanDuoi | null }): BanDuoi {
+  if (a.dao === 'cong') return 'gia-tien';
+  if (a.chonHomNay) return a.chonHomNay;
+  if (a.coGio) return 'gia-tien';
+  return a.daLuu ?? 'gia-tien';
 }
 
 export const BAN_THO_INITIAL: BanTho = { tuong: 'quan-am', anhTho: [] };

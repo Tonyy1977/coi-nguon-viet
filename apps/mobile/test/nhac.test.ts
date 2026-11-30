@@ -1,3 +1,4 @@
+import { solarToLunar } from '@chua/lunar';
 import { describe, expect, it } from 'vitest';
 import { lichNhac, traiHangNgay } from '../src/lib/nhac';
 import type { Gio } from '../src/lib/gio';
@@ -7,7 +8,7 @@ import type { AppState } from '../src/lib/store';
 const now = new Date(2026, 10, 18, 12, 0); // 18/11/2026 12:00
 const gio = (p: Partial<Gio>): Gio => ({ id: 'x', ten: 'Má', ngay: 20, thang: 10, namMat: 2023, nhacTruoc: true, nhacSang: true, ...p });
 const st = (p: Partial<AppState>): AppState =>
-  ({ notif: { mung1Ram: false, ngayVia: false, tungToi: false, chua: false }, gio: [], follows: [], muted: [], ...p }) as unknown as AppState;
+  ({ notif: { mung1Ram: false, ngayVia: false, tungToi: false, chua: false, thanTai: false, ongTao: false }, gio: [], follows: [], muted: [], tonGiao: 'phat', ...p }) as unknown as AppState;
 const ngayGio = (d: Date) => `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 describe('lichNhac', () => {
@@ -27,7 +28,7 @@ describe('lichNhac', () => {
   });
 
   it('mùng 1, rằm: nhắc 19:00 tối hôm trước; tắt cả hai thì không nhắc', () => {
-    const { mot } = lichNhac(st({ notif: { mung1Ram: true, ngayVia: false, tungToi: false, chua: false } }), now);
+    const { mot } = lichNhac(st({ notif: { mung1Ram: true, ngayVia: false, tungToi: false, chua: false, thanTai: false, ongTao: false } }), now);
     expect(mot.length).toBeGreaterThanOrEqual(3); // 60 ngày có chừng 4 lần mùng 1 / rằm
     for (const n of mot) {
       expect(n.title.startsWith('Mai là ')).toBe(true);
@@ -38,12 +39,57 @@ describe('lichNhac', () => {
   });
 
   it('tụng kinh tối: 15 phút trước giờ tụng của chùa đang theo dõi, chùa tắt chuông thì thôi', () => {
-    const notif = { mung1Ram: false, ngayVia: false, tungToi: true, chua: false };
+    const notif = { mung1Ram: false, ngayVia: false, tungToi: true, chua: false, thanTai: false, ongTao: false };
     const { hangNgay } = lichNhac(st({ notif, follows: ['an-lac'] }), now); // An Lạc tụng 20:00
     expect(hangNgay).toHaveLength(1);
     expect(hangNgay[0]).toMatchObject({ hour: 19, minute: 45, body: '20:00 · vào Phật đường', url: '/phong-tung?id=an-lac' });
     expect(hangNgay[0].title.endsWith('sắp tụng kinh')).toBe(true);
     expect(lichNhac(st({ notif, follows: ['an-lac'], muted: ['an-lac'] }), now).hangNgay).toEqual([]);
+  });
+});
+
+describe('nhắc bàn Thần Tài, Ông Táo', () => {
+  const tat = { mung1Ram: false, ngayVia: false, tungToi: false, chua: false, thanTai: false, ongTao: false };
+  const am = (d: Date) => solarToLunar(d.getDate(), d.getMonth() + 1, d.getFullYear());
+  const sau1Ngay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+
+  it('Thần Tài: sáng mùng 2 và 16 âm lịch lúc 7:00, bấm vào mở bàn Thần Tài', () => {
+    const { mot } = lichNhac(st({ notif: { ...tat, thanTai: true } }), now);
+    const thang = mot.filter((n) => n.title.endsWith('cúng Thần Tài'));
+    expect(thang).toHaveLength(4); // 60 ngày từ 18/11/2026: 16/10, 2/11, 16/11, 2/12 âm lịch
+    for (const n of thang) {
+      expect(n.when.getHours()).toBe(7);
+      expect([2, 16]).toContain(am(n.when).day);
+      expect(n.url).toBe('/ban-tho?ban=than-tai');
+    }
+    expect(thang[0].title).toBe('Hôm nay ngày 16 âm lịch: cúng Thần Tài');
+    expect(thang[1].title).toBe('Hôm nay mùng 2 âm lịch: cúng Thần Tài');
+  });
+
+  it('vía Thần Tài (mùng 10 tháng Giêng) và ông Táo (23 tháng Chạp): 19:00 tối hôm trước', () => {
+    const { mot } = lichNhac(st({ notif: { ...tat, thanTai: true, ongTao: true } }), now);
+    const via = mot.filter((n) => n.title === 'Mai là vía Thần Tài (mùng 10 tháng Giêng)');
+    const tao = mot.filter((n) => n.title === 'Mai 23 tháng Chạp: cúng ông Công ông Táo');
+    expect(via).toHaveLength(1); // mùng 10 tháng Giêng Đinh Mùi 2027 (Bính Ngọ 2026 đã qua); mở app lại là tính tiếp năm sau
+    expect(tao).toHaveLength(2); // 23 tháng Chạp Bính Ngọ (đầu 2027) và Đinh Mùi (đầu 2028)
+    for (const n of via) {
+      expect(n.when.getHours()).toBe(19);
+      expect(am(sau1Ngay(n.when))).toMatchObject({ day: 10, month: 1, leap: false });
+      expect(n.url).toBe('/ban-tho?ban=than-tai');
+    }
+    for (const n of tao) {
+      expect(n.when.getHours()).toBe(19);
+      expect(am(sau1Ngay(n.when))).toMatchObject({ day: 23, month: 12, leap: false });
+      expect(n.url).toBe('/ban-tho?ban=ong-tao');
+    }
+  });
+
+  it('chưa bật thì không nhắc; chọn Công giáo thì không nhắc dù đã bật (không có hai bàn này)', () => {
+    expect(lichNhac(st({}), now).mot).toEqual([]);
+    expect(lichNhac(st({ notif: { ...tat, thanTai: true, ongTao: true }, tonGiao: 'cong' }), now).mot).toEqual([]);
+    const chiTao = lichNhac(st({ notif: { ...tat, ongTao: true }, tonGiao: 'khong' }), now).mot;
+    expect(chiTao.every((n) => n.url === '/ban-tho?ban=ong-tao')).toBe(true);
+    expect(chiTao.length).toBeGreaterThan(0);
   });
 });
 
