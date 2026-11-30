@@ -55,9 +55,13 @@ function khungCuon(el: HTMLElement): HTMLElement | null {
 function cuonOVaoVung() {
   const el = oDangGo();
   if (!el || vung.duoi === Infinity) return;
+  const khung = khungCuon(el);
+  if (!khung) return;
+  // phần còn thấy của ô: trong khung cuộn (khung có thể dừng trên nút Lưu) và trên bàn phím
+  const k = khung.getBoundingClientRect();
   const r = el.getBoundingClientRect();
-  const d = canCuonThem(r.top, r.bottom, vung.tren, vung.duoi, LE_O_GO);
-  if (d !== 0) khungCuon(el)?.scrollBy({ top: d, behavior: 'smooth' });
+  const d = canCuonThem(r.top, r.bottom, Math.max(vung.tren, k.top), Math.min(vung.duoi, k.bottom), LE_O_GO);
+  if (d !== 0) khung.scrollBy({ top: d, behavior: 'smooth' });
 }
 
 function capNhat() {
