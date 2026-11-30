@@ -218,10 +218,20 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
   - Làm hết trên máy bằng `expo-image-manipulator` (gói Expo, có sẵn trong Expo Go; bản tự dựng bằng EAS cần dựng lại vì gói
     có mã native). Toán cắt / xoay / giữ khung không lộ góc trống: `src/lib/suaAnh.ts`, bài thử `test/sua-anh.test.ts`.
   - Bản web: `resize` chỉ đưa bề ngang (bản web của thư viện coi `height: null` là cao 0 rồi lỗi).
-  - **Sửa ảnh bằng AI (chưa làm, Khoa 30/11/2026):** chạy trên máy chủ của Khoa (ảnh không qua dịch vụ ngoài), sửa cho chuẩn
-    (bóng loá, méo, nhoè), không làm đẹp đổi mặt; luôn giữ ảnh gốc, cho xem trước / sau. Mỗi tài khoản 10 lần miễn phí, bắt buộc
-    đăng nhập và xác nhận số điện thoại qua tin nhắn SMS hoặc Zalo. Quét ảnh tự nắn thẳng (VisionKit / ML Kit) để sau, khi dựng
-    bản app riêng.
+  - **Sửa ảnh bằng AI (chưa làm, Khoa 30/11/2026):** AI chạy trên máy chủ của Khoa, sửa cho chuẩn (bóng loá, méo, nhoè),
+    không làm đẹp đổi mặt; luôn giữ ảnh gốc, cho xem trước / sau. Mỗi tài khoản 10 lần miễn phí.
+    - Vào app dùng mọi thứ, không cần đăng nhập (App Store 5.1.1(v) cũng bắt vậy). Bấm **Làm rõ ảnh (AI)** lần đầu là mời tạo
+      hồ sơ ngay cho người dùng tò mò; đăng nhập bằng **Apple** hoặc **Google** (Supabase Auth, không tốn tiền gửi thư / tin).
+      Email: chưa chốt (cần dịch vụ gửi thư riêng như Resend hay Amazon SES). Hồ sơ lấy luôn họ tên, địa chỉ, xưng hô (gia chủ)
+      và tôn giáo đã nhập, không bắt gõ lại.
+    - Không xác nhận số điện thoại: mỗi lần sửa chỉ tốn tiền điện máy Khoa (ước tính dưới 0,3 cent), còn một tin SMS xác nhận
+      về Việt Nam đã $0.12–0.34; Zalo ZNS rẻ nhưng cần công ty ở Việt Nam.
+    - Có tài khoản thì nút **Xóa tài khoản và dữ liệu** (mục Tôi, đã có) phải xoá luôn tài khoản và ảnh trên máy chủ
+      (Apple 5.1.1(v), Google Play); Google Play còn cần một trang web để yêu cầu xoá.
+    - Sao lưu ảnh thờ, ngày giỗ lên tài khoản: để sau, khi người dùng đã quen app.
+    - Máy chủ tắt / mất điện (đề xuất, chờ Khoa chốt): app không gọi thẳng máy Khoa mà đưa ảnh vào hàng đợi trên Supabase;
+      máy Khoa tự kết nối ra lấy việc, sửa xong trả kết quả, giao xong mới trừ lượt. Máy tắt thì ảnh nằm chờ, bật lại làm tiếp.
+    - Quét ảnh tự nắn thẳng (VisionKit / ML Kit) để sau, khi dựng bản app riêng.
 - Đồ thờ trên bàn gia tiên đổi theo lựa chọn ở tab Tôn giáo (`BOTTOM_SKIN` trong `src/lib/ban-tho-skin.ts`).
   Ảnh thờ, tên, ngày giỗ, bài khấn giữ nguyên; chỉ đổi dải đồ thờ và hiệu ứng.
 
