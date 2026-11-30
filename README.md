@@ -15,7 +15,7 @@ Trang chủ, Thờ phụng (bàn thờ), Tôn giáo (Phật giáo: chùa; Công 
 | `supabase/migrations/0002_ho_so_ton_giao.sql` | Hồ sơ theo màn đầu mới (giới tính, nhóm tuổi, xưng hô, pháp danh, tên thánh), tôn giáo + `da_chon_dao`, view thống kê và hàm cho quản trị viên (xem mục **Hồ sơ, tôn giáo và thống kê trong database**). |
 | `supabase/seed.sql` | Dữ liệu mẫu GIẢ (3 chùa, 2 kinh chỗ giữ chỗ, lịch, 1 bài). |
 | `supabase/tests` | 72 kiểm tra hành vi RLS/ràng buộc + 26 kiểm tra hồ sơ, tôn giáo, thống kê. |
-| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có màn đầu một trang (giới tính, nhóm tuổi, tên), Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), **Phật đường online** và **Thánh đường online** (phòng chung, vào từ trang chủ), trình đọc kinh, Bàn thờ (bàn dưới chọn Gia tiên · Thần Tài · Ông Táo). 409 test + typecheck + bundle iOS/Android đều qua. |
+| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có màn đầu một trang (giới tính, nhóm tuổi, tên), Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), **Phật đường online** và **Thánh đường online** (phòng chung, vào từ trang chủ), trình đọc kinh, Bàn thờ (bàn dưới chọn Gia tiên · Thần Tài · Ông Táo), đổi ngày âm dương ở tab Lịch âm. 421 test + typecheck + bundle iOS/Android đều qua. |
 | Bản mẫu giao diện | Canvas 10 màn hình (xem artifact "Chùa App: giao diện phòng tụng kinh"). |
 | Web dashboard cho chùa | Chưa làm. |
 
@@ -224,6 +224,25 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
   - `mau-ban-tho-tren.png`: bàn thờ trên Công giáo, ảnh vuông 1254 x 1254 như khám Phật: tim nến (459, 886), (794, 886);
     tâm hào quang (627, 255); đèn treo (90, 310), (1162, 310).
   - Đặt đồ khác vị trí mẫu cũng được: khi có ảnh, đo lại toạ độ và ghi vào `BOTTOM_SKIN` / `TOP_SKIN`.
+
+## Đổi ngày âm dương (trên cùng tab Lịch âm)
+
+Khoa chốt 29/11/2026: mục đổi lịch âm sang dương và ngược lại, nằm trên cùng tab Lịch âm (ngay dưới tiêu đề, trên Ngày lễ sắp tới).
+
+- Nút gạt **Dương → Âm · Âm → Dương**, ba ô số Ngày / Tháng / Năm, mở ra là ngày hôm nay. Gõ tới đâu đổi tới đó (không có nút Đổi).
+  Kết quả: Dương → Âm ra "21 tháng 10 năm Bính Ngọ" kèm thứ; Âm → Dương ra "Chủ Nhật, 29/11/2026"; dòng nhỏ dưới ghi cách hôm nay
+  (hôm nay, ngày mai, còn 27 ngày, 3 ngày trước). Lịch âm tính theo giờ Việt Nam như cả app; năm từ 1900 đến 2100.
+- Đổi chiều thì kết quả đang có thành ngày nhập của chiều kia (đổi qua đổi lại không mất ngày). Nút **Hôm nay** ở đầu mục (chỉ hiện
+  khi đang xem ngày khác) đưa về hôm nay.
+- **Tháng nhuận:** chỉ hỏi khi đổi âm sang dương và năm âm đó nhuận đúng tháng đang nhập (vd. năm Ất Tỵ 2025 có hai tháng 6), có
+  công tắc "Tháng 6 nhuận". Ô Năm ghi kèm can chi khi nhập âm lịch ("Năm · Ất Tỵ").
+- Ngày không có thì báo ngay dưới ô: 31/4, 29/2 năm không nhuận ("Ngày này không có trong lịch dương"), ngày 30 của tháng âm thiếu
+  ("Tháng 6 nhuận năm Ất Tỵ chỉ có 29 ngày"), thiếu ô, năm ngoài khoảng.
+- Ô số: chạm vào là bôi đen số cũ để gõ đè; gõ xong ô ngày, ô tháng thì tự sang ô sau (đủ 2 số, hoặc số đầu không thể thêm số nữa,
+  vd. gõ 5 ở ô ngày là ngày 5; gõ lại đúng số đang có cũng nhảy).
+- Mục này đẩy phần Ngày lễ và Ngày giỗ xuống: máy thường màn đầu còn thấy 3 ngày lễ và đầu thẻ giỗ sắp tới.
+- Mã: `src/components/lich/DoiNgay.tsx`, phần tính `src/lib/doiNgay.ts` (dùng `solarToLunar`, `lunarToSolar` của `packages/lunar`).
+  Test: `test/doi-ngay.test.ts` (Tết 2026, 2027, tháng 6 nhuận Ất Tỵ, ngày không có, đổi qua đổi lại cả năm 2026 ra đúng ngày cũ).
 
 ## Bàn Thần Tài và bàn Ông Táo (Thờ phụng, tầng dưới)
 

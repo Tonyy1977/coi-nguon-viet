@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Icon } from '@/components/Icon';
+import { DoiNgay } from '@/components/lich/DoiNgay';
 import { Body, Btn, Card, H1, Label, Screen } from '@/components/ui';
 import { fmtSolar, sapXepGio, thuTrongTuan } from '@/lib/gio';
 import { useStore } from '@/lib/store';
@@ -26,7 +27,7 @@ export default function Lich() {
 
   return (
     <Screen tab>
-      <ScrollView contentContainerStyle={{ paddingBottom: 12 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 12 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <H1>Lịch âm</H1>
           <Pressable
@@ -39,7 +40,9 @@ export default function Lich() {
           </Pressable>
         </View>
 
-        <Text style={{ marginTop: 16, fontSize: 12, fontWeight: '600', letterSpacing: 0.5, color: light.soft }}>
+        <DoiNgay />
+
+        <Text style={{ marginTop: 18, fontSize: 12, fontWeight: '600', letterSpacing: 0.5, color: light.soft }}>
           NGÀY LỄ SẮP TỚI
         </Text>
         <View style={{ marginTop: 8, gap: 8 }}>
