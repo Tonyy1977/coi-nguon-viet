@@ -5,11 +5,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CaiAppNoi } from '@/components/CaiApp';
 import { HOME_IMG } from '@/components/home/art';
 import { ThongBaoRow, coiCard } from '@/components/home/parts';
-import { Icon } from '@/components/Icon';
+import { Icon, IconName } from '@/components/Icon';
 import { sapXepGio } from '@/lib/gio';
-import { CARD_OVERLAP, CHIM_LAC_AR, DI_SAN_AR, M, gioLine, homePlan, lh, obLines } from '@/lib/home';
+import { CARD_OVERLAP, CHIM_LAC_AR, DI_SAN_AR, M, ONLINE_GAP, ONLINE_NUT, gioLine, homePlan, lh, obLines } from '@/lib/home';
+import { PHAT_DUONG_ONLINE } from '@/lib/online';
 import { useStore } from '@/lib/store';
-import { THONG_BAO_MAU } from '@/lib/thongBao';
+import { thongBaoTrangChu } from '@/lib/thongBao';
 import { lunarToday, nextObservance } from '@/lib/time';
 import { coi, light } from '@/lib/theme';
 import { useFontScale } from '@/lib/useFontScale';
@@ -47,7 +48,7 @@ export default function Home() {
     amLich: { title, nam, r1, r2 },
     gio: { title: gioTitle, full: gioFull, short: gioShort },
   });
-  const { header: hg, al, gio: gp, notices: nt, tiles: tl, gap: GAP } = p;
+  const { header: hg, al, gio: gp, online: onl, notices: nt, tiles: tl, gap: GAP } = p;
   const banW = W - 2 * M;
 
   // Cuộn qua hết ảnh tiêu đề thì hiện nền sau thanh trạng thái để chữ giờ/pin không đè lên thẻ.
@@ -194,6 +195,18 @@ export default function Home() {
           </View>
         </Pressable>
 
+        {/* Đi chùa online · Đi lễ online: vào thẳng phòng chung, không cần kết nối chùa / nhà thờ nào (Khoa chốt 29/11/2026) */}
+        <View style={{ flexDirection: 'row', gap: ONLINE_GAP, marginHorizontal: M, marginTop: GAP }}>
+          <NutOnline
+            nhan={ONLINE_NUT[0]}
+            mo="Vào Phật đường online"
+            icon="temple"
+            o={onl}
+            onPress={() => router.push({ pathname: '/phong-tung', params: { id: PHAT_DUONG_ONLINE.id } })}
+          />
+          <NutOnline nhan={ONLINE_NUT[1]} mo="Vào Thánh đường online" icon="church" o={onl} onPress={() => router.push('/thanh-duong')} />
+        </View>
+
         {/* Thông báo mới */}
         <View style={[coiCard, { marginHorizontal: M, marginTop: GAP, height: nt.h, paddingHorizontal: 12, paddingVertical: 2 }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', height: nt.headH }}>
@@ -214,7 +227,7 @@ export default function Home() {
               <Icon name="chevron" size={nt.chev} color={coi.link} />
             </Pressable>
           </View>
-          {THONG_BAO_MAU.slice(0, 3).map((tb) => (
+          {thongBaoTrangChu(state.follows).slice(0, nt.count).map((tb) => (
             <ThongBaoRow
               key={tb.id}
               tb={tb}
@@ -317,6 +330,28 @@ function T({
     >
       {children}
     </Text>
+  );
+}
+
+/** Một nút của hàng Đi chùa online / Đi lễ online: biểu tượng, nhãn một dòng (cỡ tính sẵn cho vừa), mũi tên. */
+function NutOnline({ nhan, mo, icon, o, onPress }: { nhan: string; mo: string; icon: IconName; o: ReturnType<typeof homePlan>['online']; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${nhan}. ${mo}`}
+      onPress={onPress}
+      style={({ pressed }) => [
+        coiCard,
+        { flex: 1, height: o.h, flexDirection: 'row', alignItems: 'center', paddingHorizontal: o.padH },
+        pressed && { opacity: 0.85 },
+      ]}
+    >
+      <Icon name={icon} size={o.icon} color={coi.orange} />
+      <T size={o.label} bold style={{ flex: 1, marginLeft: o.iconGap }}>
+        {nhan}
+      </T>
+      <Icon name="chevron" size={o.chev} color={coi.link} />
+    </Pressable>
   );
 }
 

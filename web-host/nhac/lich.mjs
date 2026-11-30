@@ -1,7 +1,10 @@
 /** Phần tính toán của máy chủ nhắc (không đụng mạng, ổ đĩa): kiểm tra dữ liệu gửi lên, chia nhắc theo giờ. */
 import { createHash } from 'node:crypto';
 
-export const GIOI_HAN = { nhac: 1000, tieuDe: 160, noiDung: 300, khoa: 200, diaChi: 1024 };
+export const GIOI_HAN = { nhac: 1000, tieuDe: 160, noiDung: 300, khoa: 200, diaChi: 1024, duongDan: 200 };
+/** Đường dẫn mở khi bấm thông báo (vd. nhắc tụng kinh → "/phong-tung?id=an-lac"): chỉ đường dẫn trong app, bắt đầu bằng một "/"
+ *  (không "//trang-khac", không "\\"), để thông báo không mở ra trang ngoài. Sai thì bỏ, bấm vào mở trang chủ như cũ. */
+export const duongDanHopLe = (u) => typeof u === 'string' && u.length <= GIOI_HAN.duongDan && /^\/(?![/\\])[\w\-./?=&%]*$/.test(u);
 /** Nhắc đã quá giờ hơn chừng này (máy chủ tắt một lúc) thì bỏ, không nhắc muộn. */
 export const TRE_TOI_DA = 2 * 60 * 60 * 1000;
 /** Nhắc hẹn xa hơn chừng này thì bỏ qua (app gửi lại lịch mỗi lần mở). */
@@ -49,7 +52,9 @@ export function kiemTraDangKy(body, now, choPhepThu = false) {
       return { loi: 'lịch nhắc không hợp lệ' };
     }
     if (n.at < now - TRE_TOI_DA || n.at > now + XA_NHAT) continue;
-    nhac.push({ at: Math.round(n.at), title: n.title.slice(0, GIOI_HAN.tieuDe), body: n.body.slice(0, GIOI_HAN.noiDung) });
+    const x = { at: Math.round(n.at), title: n.title.slice(0, GIOI_HAN.tieuDe), body: n.body.slice(0, GIOI_HAN.noiDung) };
+    if (duongDanHopLe(n.url)) x.url = n.url;
+    nhac.push(x);
   }
   nhac.sort((a, b) => a.at - b.at);
   return { id: idCua(sub.endpoint), sub: { endpoint: sub.endpoint, keys: { p256dh: k.p256dh, auth: k.auth } }, nhac };

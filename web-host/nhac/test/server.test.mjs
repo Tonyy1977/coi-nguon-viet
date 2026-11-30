@@ -42,14 +42,17 @@ test('nhận lịch, gửi đúng giờ một lần, bỏ nhắc quá trễ, gi�
       nhac: [
         { at: now + 3_600_000, title: 'Mai là Rằm', body: '15/11' },
         { at: now - 60_000, title: 'Hôm nay giỗ ông nội', body: '12/3 âm lịch' },
+        { at: now - 30_000, title: 'Chùa An Lạc sắp tụng kinh', body: '20:00 · vào Phật đường', url: '/phong-tung?id=an-lac' },
         { at: now - 3 * 3_600_000, title: 'quá trễ', body: '' },
       ],
     });
     assert.equal(r.status, 200);
-    assert.equal((await r.json()).n, 2);
-    assert.equal(await mc.guiDenHan(now), 1);
-    assert.equal(da.length, 1);
+    assert.equal((await r.json()).n, 3);
+    assert.equal(await mc.guiDenHan(now), 2);
+    assert.equal(da.length, 2);
     assert.deepEqual(da[0].payload, { title: 'Hôm nay giỗ ông nội', body: '12/3 âm lịch', url: '/' });
+    // nhắc tụng kinh: bấm vào mở thẳng Phật đường của chùa
+    assert.deepEqual(da[1].payload, { title: 'Chùa An Lạc sắp tụng kinh', body: '20:00 · vào Phật đường', url: '/phong-tung?id=an-lac' });
     assert.equal(da[0].sub.endpoint, sub.endpoint);
     assert.equal(da[0].opt.vapidDetails.publicKey, key);
     assert.equal(da[0].opt.TTL, 3 * 3600);

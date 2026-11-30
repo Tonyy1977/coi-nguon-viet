@@ -22,7 +22,23 @@ export function youtubeEmbed(url: string | null): string | null {
  */
 /** Khung trên cùng của Phật đường: phát trực tiếp nếu chùa có livestream, không thì hiện hình Phật đường của chùa. */
 /** `width`: bề ngang khung (máy màn thấp thu nhỏ lại, vẫn 16:9, nằm giữa); bỏ trống thì đủ bề ngang. */
-export function LivePlayer({ url, photo, compact, width }: { url: string | null; photo?: string | null; compact?: boolean; width?: number }) {
+export function LivePlayer({
+  url,
+  photo,
+  compact,
+  width,
+  anh,
+  nhanAnh,
+}: {
+  url: string | null;
+  photo?: string | null;
+  compact?: boolean;
+  width?: number;
+  /** ảnh có sẵn trong app khi chưa có buổi trực tiếp (vd. Thánh đường online: bàn thờ Chúa); đứng trước `photo` */
+  anh?: number;
+  /** mô tả ảnh `anh` cho trình đọc màn hình */
+  nhanAnh?: string;
+}) {
   const focused = useIsFocused();
   const embed = youtubeEmbed(url);
   return (
@@ -41,6 +57,8 @@ export function LivePlayer({ url, photo, compact, width }: { url: string | null;
         focused ? (
           <YouTubeFrame uri={embed} bg={dark.surface} />
         ) : null
+      ) : anh ? (
+        <Image source={anh} resizeMode="cover" style={{ width: '100%', height: '100%' }} accessibilityLabel={nhanAnh} />
       ) : photo ? (
         <Image source={photo === 'mau' ? SAMPLE : { uri: photo }} resizeMode="cover" style={{ width: '100%', height: '100%' }} accessibilityLabel="Hình Phật đường của chùa" />
       ) : (

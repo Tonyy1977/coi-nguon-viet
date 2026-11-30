@@ -6,6 +6,7 @@ import {
   FONT_CAP,
   GEAR_R,
   HEADER_ART,
+  ONLINE_NUT,
   PEEK,
   amLichPlan,
   emWidth,
@@ -129,6 +130,44 @@ describe('ô giỗ: đủ 3 dòng, không sát mép', () => {
   });
 });
 
+describe('hàng Đi chùa online / Đi lễ online (dưới ô giỗ)', () => {
+  for (const [name, W, H, top, bot] of PHONES) {
+    for (const fs of SCALES) {
+      it(`${name}, cỡ chữ ${fs}: hai nút cao từ 44, chữ vừa một dòng; máy thường vẫn đủ 3 thông báo`, () => {
+        const p = homePlan({
+          W,
+          H,
+          insetTop: top,
+          insetBottom: bot,
+          fontScale: fs,
+          amLich: AL_TEXTS[0],
+          gio: { title: 'Giỗ Ba', full: gioLine(toi), short: gioLine(toi, false) },
+        });
+        const o = p.online;
+        expect(o.h).toBeGreaterThanOrEqual(44);
+        expect(2 * o.btnW + 7).toBeCloseTo(W - 24, 5);
+        for (const t of ONLINE_NUT) expect(emWidth(t, true) * o.label).toBeLessThanOrEqual(o.btnW - 2 * o.padH - o.icon - o.iconGap - o.chev);
+        if (H >= 780) expect(p.notices.count).toBe(3);
+        else expect(p.notices.count).toBeGreaterThanOrEqual(2);
+      });
+    }
+  }
+  it('máy của Khoa (Pro Max, chữ ~1,235): không phải thu gọn gì, chữ nút không nhỏ hơn cỡ chuẩn', () => {
+    const p = homePlan({
+      W: 440,
+      H: 956,
+      insetTop: 62,
+      insetBottom: 34,
+      fontScale: 1.235,
+      amLich: AL_TEXTS[0],
+      gio: { title: 'Giỗ Ba', full: gioLine(toi), short: gioLine(toi, false) },
+    });
+    expect(p.level).toBe(0);
+    expect(p.notices.count).toBe(3);
+    expect(p.online.label).toBeGreaterThanOrEqual(14.5);
+  });
+});
+
 describe('màn hình đầu tiên: lộ phần trên hàng Gia đình / Tộc họ / Văn hoá', () => {
   for (const [name, W, H, top, bot] of PHONES) {
     for (const fs of SCALES) {
@@ -143,7 +182,7 @@ describe('màn hình đầu tiên: lộ phần trên hàng Gia đình / Tộc h�
           gio: { title: 'Giỗ Ba', full: gioLine(toi), short: gioLine(toi, false) },
         });
         expect(p.tilesTop + PEEK).toBeLessThanOrEqual(p.visibleBottom);
-        expect(p.tilesTop).toBeCloseTo(p.header.total - CARD_OVERLAP + p.al.h + p.gap + p.gio.h + p.gap + p.notices.h + p.gap, 5);
+        expect(p.tilesTop).toBeCloseTo(p.header.total - CARD_OVERLAP + p.al.h + p.gap + p.gio.h + p.gap + p.online.h + p.gap + p.notices.h + p.gap, 5);
         // máy thường (cao từ 780) với chữ tới 1,235 không cần thu gọn quá mức 1
         if (H >= 780 && fs <= 1.235) expect(p.level).toBeLessThanOrEqual(1);
       });

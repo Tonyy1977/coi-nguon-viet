@@ -14,6 +14,7 @@ import { ARRIVE, Track, advance, dirAt, lengthOf, pointAt, track } from '@/lib/p
 import { CROWD } from '@/lib/phat-duong/crowd';
 import { CARPET, CUSH, FLOOR_BG, FLOOR_H, FLOOR_W, HALL_IMG, KINH, LIGHT_EXT, LIGHT_H, MAT_IMG, RING } from '@/components/phat-duong/art';
 import { TEMPLES } from '@/lib/mock';
+import { phatDuongCua } from '@/lib/online';
 import { AX, AY, Anim, CH, CHARS, CW } from '@/lib/phat-duong/anims';
 import { CELL_H, PICK_DIST, SEN_ROW, Z_STEP, accel, linTimeAt, offSeat, profTimeAt, stageFit, videoScaleFor } from '@/lib/phat-duong/layout';
 import { lanes } from '@/lib/phat-duong/lanes';
@@ -74,7 +75,8 @@ const HEAD = 50; // đỉnh đầu người ngồi cao hơn chỗ đặt chân c
 export default function PhongTung() {
   useKeepAwake();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const t = TEMPLES.find((x) => x.id === id) ?? TEMPLES[0];
+  // id 'online' là Phật đường online (phòng chung, src/lib/online.ts); còn lại là Phật đường của chùa
+  const t = phatDuongCua(id, TEMPLES);
   const { state, patch, tenPhatDuong } = useStore();
   // nhân vật của mình theo cách xưng hô đã chọn; mình luôn mặc áo gốc
   const myChar: NhanVat = state.profile.xungHo ?? 'anh';

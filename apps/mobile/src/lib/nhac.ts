@@ -4,10 +4,10 @@ import { TEMPLES } from './mock';
 import type { AppState } from './store';
 import { todaySolar } from './time';
 
-/** Một lần nhắc vào giờ cố định (giờ trên máy). */
-export type Nhac = { when: Date; title: string; body: string };
+/** Một lần nhắc vào giờ cố định (giờ trên máy). `url`: bấm vào thông báo thì mở màn này trong app (không có thì mở trang chủ). */
+export type Nhac = { when: Date; title: string; body: string; url?: string };
 /** Nhắc lặp lại mỗi ngày vào giờ:phút này (giờ trên máy). */
-export type NhacHangNgay = { hour: number; minute: number; title: string; body: string };
+export type NhacHangNgay = { hour: number; minute: number; title: string; body: string; url?: string };
 
 function at(d: { day: number; month: number; year: number }, hour: number, minute = 0) {
   return new Date(d.year, d.month - 1, d.day, hour, minute, 0, 0);
@@ -49,7 +49,14 @@ export function lichNhac(state: AppState, now: Date): { mot: Nhac[]; hangNgay: N
     for (const t of TEMPLES.filter((x) => state.follows.includes(x.id) && !state.muted.includes(x.id))) {
       const [h, m] = t.tungGio.split(':').map(Number);
       const total = h * 60 + m - 15;
-      hangNgay.push({ hour: Math.floor(total / 60), minute: total % 60, title: `${t.name} sắp tụng kinh`, body: `${t.tungGio} · vào Phật đường` });
+      // bấm vào thông báo: vào thẳng Phật đường của chùa đó (Khoa chốt 29/11/2026)
+      hangNgay.push({
+        hour: Math.floor(total / 60),
+        minute: total % 60,
+        title: `${t.name} sắp tụng kinh`,
+        body: `${t.tungGio} · vào Phật đường`,
+        url: `/phong-tung?id=${t.id}`,
+      });
     }
   }
   return { mot, hangNgay };
@@ -61,7 +68,7 @@ export function traiHangNgay(list: NhacHangNgay[], now: Date, days: number): Nha
   for (let d = 0; d <= days; d++) {
     for (const n of list) {
       const when = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, n.hour, n.minute, 0, 0);
-      if (when.getTime() > now.getTime()) out.push({ when, title: n.title, body: n.body });
+      if (when.getTime() > now.getTime()) out.push({ when, title: n.title, body: n.body, ...(n.url ? { url: n.url } : null) });
     }
   }
   return out;

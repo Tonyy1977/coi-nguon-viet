@@ -183,7 +183,7 @@ export function gioPlan(W: number, ts: number, t: GioText, tight = false) {
 
 // ---------- Thông báo mới ----------
 
-export function noticePlan(W: number, ts: number, descLines: 1 | 2, tight = false) {
+export function noticePlan(W: number, ts: number, descLines: 1 | 2, tight = false, count: 2 | 3 = 3) {
   const w = widthScale(W);
   const head = 15.5 * ts;
   const link = 13.5 * ts;
@@ -208,9 +208,33 @@ export function noticePlan(W: number, ts: number, descLines: 1 | 2, tight = fals
     chev: Math.round(17 * w),
     headH,
     rowH,
-    // viền 1 + đệm trên 2 + đầu thẻ + 3 dòng + đệm dưới 2 + viền 1
-    h: 2 + 2 + headH + 3 * rowH + 2,
+    /** số thông báo hiện (máy rất thấp bớt còn 2 để vẫn lộ hàng Gia đình / Tộc họ / Văn hoá) */
+    count,
+    // viền 1 + đệm trên 2 + đầu thẻ + các dòng + đệm dưới 2 + viền 1
+    h: 2 + 2 + headH + count * rowH + 2,
   };
+}
+
+// ---------- Đi chùa online / Đi lễ online (dưới ô giỗ) ----------
+
+/** Hai nút chung một hàng dưới ô giỗ (Khoa chốt 29/11/2026): vào thẳng Phật đường online / Thánh đường online. */
+export const ONLINE_NUT = ['Đi chùa online', 'Đi lễ online'] as const;
+/** Khoảng giữa hai nút, như hàng Gia đình / Tộc họ / Văn hoá. */
+export const ONLINE_GAP = 7;
+
+export function onlinePlan(W: number, ts: number, tight = false) {
+  const w = widthScale(W);
+  const icon = Math.round(22 * w);
+  const chev = Math.round(15 * w);
+  const padH = 10;
+  const iconGap = 7;
+  const btnW = (W - 2 * M - ONLINE_GAP) / 2;
+  // chữ cỡ chuẩn 14.5 theo máy; nút hẹp hoặc chữ máy to quá thì thu cho vừa một dòng (theo nhãn dài nhất)
+  const avail = btnW - 2 * padH - icon - iconGap - chev - 2;
+  const label = Math.min(14.5 * ts, avail / Math.max(...ONLINE_NUT.map((t) => emWidth(t, true))));
+  // cao một dòng, không dưới 44 cho dễ chạm
+  const h = Math.max(44, lh(label) + (tight ? 18 : 22));
+  return { h, icon, chev, padH, iconGap, label, btnW };
 }
 
 // ---------- Gia đình / Tộc họ / Văn hoá ----------
@@ -244,16 +268,18 @@ export interface HomeInput {
 }
 
 /** Các mức thu gọn, thử lần lượt cho tới khi hàng Gia đình / Tộc họ / Văn hoá lộ ra ở màn hình đầu tiên. */
-const LEVELS: { descLines: 1 | 2; tight: boolean; cap: number }[] = [
-  { descLines: 2, tight: false, cap: FONT_CAP }, // bình thường
-  { descLines: 1, tight: false, cap: FONT_CAP }, // mô tả thông báo 1 dòng
-  { descLines: 1, tight: true, cap: FONT_CAP }, // + khoảng đệm gọn
-  { descLines: 1, tight: true, cap: 1 }, // + chữ trang chủ không phóng theo máy (máy rất thấp)
+const LEVELS: { descLines: 1 | 2; tight: boolean; cap: number; notices: 2 | 3 }[] = [
+  { descLines: 2, tight: false, cap: FONT_CAP, notices: 3 }, // bình thường
+  { descLines: 1, tight: false, cap: FONT_CAP, notices: 3 }, // mô tả thông báo 1 dòng
+  { descLines: 1, tight: true, cap: FONT_CAP, notices: 3 }, // + khoảng đệm gọn
+  { descLines: 1, tight: true, cap: FONT_CAP, notices: 2 }, // + bớt 1 thông báo (máy thấp: iPhone SE, Android 640), giữ cỡ chữ
+  { descLines: 1, tight: true, cap: 1, notices: 2 }, // + chữ trang chủ không phóng theo máy (máy thấp, chữ rất to)
 ];
 
 /**
  * Tính toàn bộ bố cục. Máy thường dùng mức bình thường; máy thấp (iPhone SE, Android 640) hoặc chữ rất to
  * thì thu gọn dần theo LEVELS để vẫn thấy phần trên hàng Gia đình / Tộc họ / Văn hoá.
+ * Thứ tự từ trên xuống: ảnh tiêu đề, Âm lịch, Ngày giỗ, hàng Đi chùa online / Đi lễ online, Thông báo mới, Gia đình...
  */
 export function homePlan(i: HomeInput) {
   const header = headerGeom(i.W, i.insetTop);
@@ -263,10 +289,11 @@ export function homePlan(i: HomeInput) {
     const gap = L.tight ? 8 : GAP;
     const al = amLichPlan(i.W, ts, i.amLich, L.tight);
     const gio = gioPlan(i.W, ts, i.gio, L.tight);
-    const notices = noticePlan(i.W, ts, L.descLines, L.tight);
+    const online = onlinePlan(i.W, ts, L.tight);
+    const notices = noticePlan(i.W, ts, L.descLines, L.tight, L.notices);
     const tiles = tilePlan(i.W, ts);
-    const tilesTop = header.total - CARD_OVERLAP + al.h + gap + gio.h + gap + notices.h + gap;
-    return { level, ts, gap, w: widthScale(i.W), header, al, gio, notices, tiles, tilesTop, visibleBottom };
+    const tilesTop = header.total - CARD_OVERLAP + al.h + gap + gio.h + gap + online.h + gap + notices.h + gap;
+    return { level, ts, gap, w: widthScale(i.W), header, al, gio, online, notices, tiles, tilesTop, visibleBottom };
   };
   let p = build(LEVELS[0], 0);
   for (let k = 1; k < LEVELS.length && p.tilesTop + PEEK > visibleBottom; k += 1) p = build(LEVELS[k], k);

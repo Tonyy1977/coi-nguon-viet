@@ -46,15 +46,16 @@ export async function rescheduleAll(state: AppState): Promise<number> {
 
   await Notifications.cancelAllScheduledNotificationsAsync();
   const { mot, hangNgay } = lichNhac(state, new Date());
+  // `data.url`: bấm vào thông báo thì mở màn đó (useMoTuThongBao trong src/app/_layout.tsx), vd. nhắc tụng kinh → Phật đường của chùa
   for (const n of mot) {
     await Notifications.scheduleNotificationAsync({
-      content: { title: n.title, body: n.body },
+      content: { title: n.title, body: n.body, ...(n.url ? { data: { url: n.url } } : null) },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: n.when },
     });
   }
   for (const n of hangNgay) {
     await Notifications.scheduleNotificationAsync({
-      content: { title: n.title, body: n.body },
+      content: { title: n.title, body: n.body, ...(n.url ? { data: { url: n.url } } : null) },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: n.hour, minute: n.minute },
     });
   }

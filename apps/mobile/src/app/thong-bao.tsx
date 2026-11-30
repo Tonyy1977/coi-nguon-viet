@@ -2,12 +2,12 @@ import { ScrollView, Text, View } from 'react-native';
 import { ThongBaoRow, TrangPhuHeader, coiCard } from '@/components/home/parts';
 import { Screen } from '@/components/ui';
 import { useStore } from '@/lib/store';
-import { tatCaThongBao } from '@/lib/thongBao';
+import { thongBaoLucNay } from '@/lib/thongBao';
 import { light } from '@/lib/theme';
 
 export default function ThongBaoScreen() {
   const { state } = useStore();
-  const list = tatCaThongBao(state.follows);
+  const list = thongBaoLucNay(state.follows);
   return (
     <Screen>
       <TrangPhuHeader title="Thông báo" sub="Từ chùa đã kết nối, dòng họ và cộng đồng" />

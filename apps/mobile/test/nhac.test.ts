@@ -41,7 +41,7 @@ describe('lichNhac', () => {
     const notif = { mung1Ram: false, ngayVia: false, tungToi: true, chua: false };
     const { hangNgay } = lichNhac(st({ notif, follows: ['an-lac'] }), now); // An Lạc tụng 20:00
     expect(hangNgay).toHaveLength(1);
-    expect(hangNgay[0]).toMatchObject({ hour: 19, minute: 45, body: '20:00 · vào Phật đường' });
+    expect(hangNgay[0]).toMatchObject({ hour: 19, minute: 45, body: '20:00 · vào Phật đường', url: '/phong-tung?id=an-lac' });
     expect(hangNgay[0].title.endsWith('sắp tụng kinh')).toBe(true);
     expect(lichNhac(st({ notif, follows: ['an-lac'], muted: ['an-lac'] }), now).hangNgay).toEqual([]);
   });
@@ -51,6 +51,11 @@ describe('traiHangNgay', () => {
   const list = [{ hour: 19, minute: 45, title: 'Tụng kinh', body: '' }];
   it('trải từng ngày, kể cả hôm nay nếu chưa tới giờ', () => {
     expect(traiHangNgay(list, now, 2).map((n) => ngayGio(n.when))).toEqual(['18/11/2026 19:45', '19/11/2026 19:45', '20/11/2026 19:45']);
+  });
+  it('giữ đường dẫn mở màn khi bấm (nhắc tụng kinh → Phật đường của chùa)', () => {
+    const n = traiHangNgay([{ ...list[0], url: '/phong-tung?id=an-lac' }], now, 0);
+    expect(n.map((x) => x.url)).toEqual(['/phong-tung?id=an-lac']);
+    expect('url' in traiHangNgay(list, now, 0)[0]).toBe(false);
   });
   it('hôm nay đã qua giờ thì bắt đầu từ mai', () => {
     expect(traiHangNgay(list, new Date(2026, 10, 18, 20, 0), 1).map((n) => ngayGio(n.when))).toEqual(['19/11/2026 19:45']);

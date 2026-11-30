@@ -156,7 +156,8 @@ export function taoMayChu(cfg = {}) {
         luu();
         for (const x of toiGio) {
           try {
-            await gui(m.sub, JSON.stringify({ title: x.title, body: x.body, url: '/' }), {
+            // url: bấm vào thông báo thì mở màn này (vd. nhắc tụng kinh → Phật đường của chùa); không có thì trang chủ
+            await gui(m.sub, JSON.stringify({ title: x.title, body: x.body, url: x.url ?? '/' }), {
               TTL: 3 * 60 * 60,
               urgency: 'normal',
               vapidDetails: vapid,

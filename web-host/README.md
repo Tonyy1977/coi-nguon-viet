@@ -62,8 +62,10 @@ journalctl -u coi-nguon-viet-nhac -f        # xem nhật ký
 - Máy chủ nhắc nghe ở `127.0.0.1:8787` (chỉ trong máy). nginx chuyển `/api/nhac` về đó (đã có trong mẫu). Apache: `.htaccess` có
   sẵn dòng chuyển (cần bật `mod_rewrite`, `mod_proxy`, `mod_proxy_http`).
 - Kiểm tra: mở `https://demo.tenmien.com/api/nhac/khoa` thấy `{"key":"B..."}` là được.
-- Chạy thử: `cd nhac && npm install && npm test` (8 bài thử: gửi đúng giờ, bỏ nhắc quá trễ, máy thôi nhận thì xoá, chặn địa chỉ
-  lạ, mã hoá thật rồi giải mã ra đúng nội dung).
+- Chạy thử: `cd nhac && npm install && npm test` (9 bài thử: gửi đúng giờ, bỏ nhắc quá trễ, máy thôi nhận thì xoá, chặn địa chỉ
+  lạ, mã hoá thật rồi giải mã ra đúng nội dung, đường dẫn mở khi bấm thông báo).
+- Mỗi nhắc có thể kèm đường dẫn trong app (vd. nhắc tụng kinh: `/phong-tung?id=an-lac`): máy chủ gửi kèm trong thông báo, bấm vào
+  thì mở thẳng Phật đường của chùa đó. Chỉ nhận đường dẫn bắt đầu bằng một "/" (không nhận trang ngoài); không có thì mở trang chủ.
 
 Dữ liệu nằm ở `nhac/data/` (không đưa lên GitHub):
 

@@ -15,7 +15,7 @@ Trang chủ, Thờ phụng (bàn thờ), Tôn giáo (Phật giáo: chùa; Công 
 | `supabase/migrations/0002_ho_so_ton_giao.sql` | Hồ sơ theo màn đầu mới (giới tính, nhóm tuổi, xưng hô, pháp danh, tên thánh), tôn giáo + `da_chon_dao`, view thống kê và hàm cho quản trị viên (xem mục **Hồ sơ, tôn giáo và thống kê trong database**). |
 | `supabase/seed.sql` | Dữ liệu mẫu GIẢ (3 chùa, 2 kinh chỗ giữ chỗ, lịch, 1 bài). |
 | `supabase/tests` | 72 kiểm tra hành vi RLS/ràng buộc + 26 kiểm tra hồ sơ, tôn giáo, thống kê. |
-| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có màn đầu một trang (giới tính, nhóm tuổi, tên), Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), trình đọc kinh, Bàn thờ. 331 test + typecheck + bundle iOS/Android đều qua. |
+| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có màn đầu một trang (giới tính, nhóm tuổi, tên), Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), **Phật đường online** và **Thánh đường online** (phòng chung, vào từ trang chủ), trình đọc kinh, Bàn thờ. 398 test + typecheck + bundle iOS/Android đều qua. |
 | Bản mẫu giao diện | Canvas 10 màn hình (xem artifact "Chùa App: giao diện phòng tụng kinh"). |
 | Web dashboard cho chùa | Chưa làm. |
 
@@ -67,8 +67,9 @@ PGHOST=... PGPORT=... PGUSER=... python3 setup_db.py && python3 rls_tests.py && 
 
 - Trang chủ theo ảnh thiết kế: ảnh tiêu đề (bản chốt: logo + khẩu hiệu "Gia đình - Tộc họ - Văn hoá") và nút cài đặt;
   ô **Âm lịch hôm nay** (ngày âm, năm can chi, ngày lễ sắp tới, chạm mở Lịch âm); ô **Ngày giỗ sắp tới** (giỗ gần nhất,
-  chưa có thì mời thêm); **Thông báo mới** (3 thông báo mẫu, "Xem tất cả" mở thêm bài của các chùa đã kết nối);
-  ô **Gia đình / Tộc họ / Văn hoá**; banner **Tuần lễ Di sản Việt**.
+  chưa có thì mời thêm); hàng hai nút **Đi chùa online** / **Đi lễ online** (vào thẳng Phật đường online / Thánh đường online,
+  xem mục dưới); **Thông báo mới** (3 thông báo mẫu, chùa đã kết nối sắp / đang tụng thì lên đầu; "Xem tất cả" mở thêm bài của
+  các chùa đã kết nối); ô **Gia đình / Tộc họ / Văn hoá**; banner **Tuần lễ Di sản Việt**.
 - **Mọi kích thước trang chủ tính sẵn** trong `src/lib/home.ts` (hàm thuần, có test) theo bề ngang, chiều cao, vùng an toàn
   và **cỡ chữ của máy**. Chữ trang chủ và thanh tab theo cỡ chữ của máy nhưng **tối đa 1,15 lần** (máy để cỡ chữ lớn
   không làm vỡ bố cục); các màn đọc (kinh, văn khấn) vẫn phóng to bình thường.
@@ -96,6 +97,41 @@ PGHOST=... PGPORT=... PGUSER=... python3 setup_db.py && python3 rls_tests.py && 
   `src/components/ton-giao/ChuaList.tsx`, `src/lib/home.ts` (bố cục), `src/lib/textFit.ts` (đo chữ), `src/lib/tabs.ts`,
   `src/lib/thongBao.ts`. Test: `test/home.test.ts` (10 cỡ máy x 6 cỡ chữ: logo không bị che, chữ không xuống dòng,
   ô giỗ đủ 3 dòng, lộ hàng Gia đình / Tộc họ / Văn hoá; ngày 25/11/2026 khớp ảnh mẫu).
+
+## Phật đường online và Thánh đường online (phòng chung)
+
+Khoa chốt 29/11/2026: mỗi đạo có một phòng chung ai cũng vào được, không cần kết nối chùa / nhà thờ nào (lúc đầu ít chùa tham gia,
+gom người về một sảnh thì mới đông; sau này phát 24/24). Phật đường riêng của từng chùa vẫn giữ như cũ.
+
+- **Trang chủ, dưới ô giỗ:** một hàng hai nút (cao 44, như một banner 1 dòng) **Đi chùa online** (biểu tượng chùa) và **Đi lễ online**
+  (biểu tượng nhà thờ), bấm là vào thẳng phòng, không qua trang trung gian. Cỡ chữ nút tính sẵn cho vừa một dòng (`onlinePlan`
+  trong `src/lib/home.ts`, có test cho 9 cỡ máy x 6 cỡ chữ). Thêm hàng này mà vẫn giữ luật lộ ít nhất 40 điểm hàng Gia đình /
+  Tộc họ / Văn hoá ở màn hình đầu: máy thường cỡ chữ mặc định không đổi gì; chữ to thì mô tả thông báo còn 1 dòng như trước;
+  máy thấp (iPhone SE, Android 640) bớt 1 thông báo (còn 2), chữ rất to thì thêm mức chữ không phóng (`LEVELS`).
+- **Phật đường online** (`/phong-tung?id=online`): y như Phật đường của chùa (cùng màn, Sen, mời bạn, kinh). Khung phát chưa có
+  luồng 24/24 (nhúng link hay TikTok tính sau) nên hiện ảnh Phật đường mẫu; có link thì điền `livestreamUrl` của
+  `PHAT_DUONG_ONLINE` trong `src/lib/online.ts`.
+- **Thánh đường online** (`/thanh-duong`, `src/app/thanh-duong.tsx`): bản đơn giản chuyển từ bản thử Thanhduong3D. Khung phát
+  chưa có Thánh lễ trực tiếp thì hiện bàn thờ Chúa Khoa thiết kế (ảnh `top_chua` + hai cây nến, cắt 16:9:
+  `assets/thanh-duong/thanh-le.webp`); tab **Thánh đường** / **Bài đọc** (Bài đọc còn là chỗ giữ trước); sảnh 3 Khu x 32 chỗ ghế
+  quỳ; chạm chỗ trống thì vào từ cửa, chấm nước thánh, lên lối giữa, cúi mình ở đầu hàng, vào chỗ, quay lên bàn thờ, quỳ cầu nguyện
+  rồi ngồi; nút **Đứng / Quỳ / Ngồi** trong lúc lễ; **Rời chỗ**; chạm người khác hiện tên (Báo cáo · Chặn như Phật đường).
+  - Nhân vật của mình theo hồ sơ (6 nhân vật, bản thử chỉ có Chị / Anh); tên như chỗ chung (tên thánh chỉ khi chọn Công giáo).
+  - **Tạm** (Khoa đang chờ thiết kế động tác): người đi dùng khung đi / rẽ / ngồi của Phật đường (cùng bộ `assets/anim`, không tốn
+    thêm dung lượng); cúi mình là co người lại, quỳ là khung giữa lúc ngồi xuống, chấm nước thánh là đứng lại một lúc. Có clip nhà
+    thờ thì khai báo trong `src/lib/thanh-duong/anims.ts` (`cui`, `quyVao`, `quyNgoi`, `ngoiDung`, `nuocThanh`): màn tự dùng clip, không
+    phải sửa đường đi. Ảnh sảnh (cung thánh, ghế quỳ, sàn đá, bình nước thánh) vẽ tạm trong `assets/thanh-duong`.
+  - Chỉnh nhanh: đầu `src/app/thanh-duong.tsx` (`PRAY_MS`, `LEAVE_PRAY_MS`, `HOLY_MS`, `BOW`, `KNEEL_AT`, `AROUND_MS`),
+    `src/lib/thanh-duong/layout.ts` (`CELL_W`, `CELL_H`, `LANE`, `AISLE`, `FRONT`, `ENTRY`, `DECOR`), `src/lib/thanh-duong/presence.ts`
+    (tên mẫu, `INITIAL_FILL`). Đường đi dùng chung `src/lib/phat-duong/plan.ts`. Người ra vào là giả lập.
+- **Thông báo chùa sắp tụng / đang tụng → vào thẳng Phật đường của chùa đó** (bài đăng ảnh của chùa thì vẫn mở trang chùa):
+  - trong app: chùa đã kết nối có thông báo "… sắp tụng kinh" từ 15 phút trước giờ tụng, "… đang tụng kinh" tới 1 tiếng sau
+    (giờ trên máy), lên đầu Thông báo mới ở trang chủ và trang Thông báo (`thongBaoTungKinh` trong `src/lib/thongBao.ts`);
+  - nhắc "… sắp tụng kinh" (15 phút trước) có đường dẫn `/phong-tung?id=<chùa>`: app trên điện thoại gắn vào `data.url` của thông
+    báo, bấm vào thì mở màn đó (`src/lib/moTuThongBao.ts`, theo mẫu của expo-notifications SDK 58, cả lúc app đang chạy lẫn lúc mở
+    app bằng thông báo); bản web gửi đường dẫn lên máy chủ nhắc, máy chủ gửi kèm trong web push, `public/sw.js` mở đúng màn (trang
+    đang mở sẵn thì nhắn sang trang, `src/lib/moTuThongBao.web.ts`). Chỉ nhận đường dẫn trong app (bắt đầu bằng một "/",
+    `src/lib/duongDan.ts`, máy chủ kiểm lại trong `web-host/nhac/lich.mjs`).
 
 ## Tôn giáo và bàn thờ trên (Thờ phụng)
 
@@ -355,6 +391,10 @@ App chưa nối Supabase (dữ liệu vẫn trên máy); migration này chuẩn 
 - Cần thử kỹ trên máy thật: bố cục các màn, thông báo cục bộ, nhúng YouTube, giữ màn hình sáng.
 - Phật đường 3D: bộ khung hình ~32 MB nằm sẵn trong app, thêm ~31 MB khung người xung quanh theo màu áo (đi, lạy, bái, ngồi).
 - Avatar của mình không nhường ai (người khác nhường mình): đi sau một người đi chậm trên cùng làn thì có lúc đi xuyên qua.
+- Thánh đường online: nhân vật và động tác nhà thờ còn tạm (xem mục Phật đường online và Thánh đường online); người ra vào
+  giả lập; chưa có nút mời bạn, chưa có Bài đọc thật. Vào chỗ / rời chỗ khá lâu (Bà chừng 20–25 giây: đi chậm, chấm nước thánh,
+  cúi mình, quỳ cầu nguyện), chỉnh ở đầu `src/app/thanh-duong.tsx` nếu cần.
+- Thông báo "sắp tụng / đang tụng" và nhắc tụng kinh tính theo giờ trên máy, chưa theo múi giờ của chùa (như nhắc tụng kinh).
 - Hội trường: người ra vào là **giả lập** (`lib/presence.ts`), "Minh Tâm" là người quen mẫu. Bản thật dùng
   Supabase Realtime Presence; quy tắc khi hai người chọn cùng chỗ: ai tới máy chủ trước được chỗ. "Giữ chỗ" đang giả lập
   trên máy (`claimSeat`). Muốn "chọn xong mới đi" chắc chắn thì máy chủ phải trả lời dứt khoát được / không được, nên khi

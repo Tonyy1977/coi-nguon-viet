@@ -81,7 +81,7 @@ async function guiLich(state: AppState): Promise<number> {
   const res = await fetch(API, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ sub: sub.toJSON(), nhac: all.map((n) => ({ at: n.when.getTime(), title: n.title, body: n.body })) }),
+    body: JSON.stringify({ sub: sub.toJSON(), nhac: all.map((n) => ({ at: n.when.getTime(), title: n.title, body: n.body, ...(n.url ? { url: n.url } : null) })) }),
   });
   if (!res.ok) throw new Error('Máy chủ nhắc không nhận lịch');
   return all.length;

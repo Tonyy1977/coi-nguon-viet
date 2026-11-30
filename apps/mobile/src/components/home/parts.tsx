@@ -25,7 +25,9 @@ export const ICON_LOAI: Record<ThongBao['loai'], IconName> = {
 };
 
 export function moThongBao(tb: ThongBao) {
-  if (tb.loai === 'chua' && tb.templeId) router.push({ pathname: '/chua/[id]', params: { id: tb.templeId } });
+  // chùa sắp / đang tụng: vào thẳng Phật đường của chùa để xem trực tiếp; bài đăng của chùa: mở trang chùa
+  if (tb.loai === 'chua' && tb.templeId && tb.vaoPhatDuong) router.push({ pathname: '/phong-tung', params: { id: tb.templeId } });
+  else if (tb.loai === 'chua' && tb.templeId) router.push({ pathname: '/chua/[id]', params: { id: tb.templeId } });
   else if (tb.loai === 'toc-ho') router.push('/toc-ho');
   else router.push('/van-hoa');
 }
@@ -59,7 +61,7 @@ export function ThongBaoRow({ tb, sz, first = false, showWhen = false }: { tb: T
       ]}
     >
       <View style={{ width: sz ? sz.iconW : 42 }}>
-        <Icon name={ICON_LOAI[tb.loai]} size={sz ? sz.icon : 29} color={tb.loai === 'van-hoa' ? coi.rust : coi.orange} />
+        <Icon name={tb.vaoPhatDuong ? 'temple' : ICON_LOAI[tb.loai]} size={sz ? sz.icon : 29} color={tb.loai === 'van-hoa' ? coi.rust : coi.orange} />
       </View>
       <View style={{ flex: 1 }}>
         <Text

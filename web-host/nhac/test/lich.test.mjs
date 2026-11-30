@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { TRE_TOI_DA, chiaTheoGio, diaChiHopLe, idCua, kiemTraDangKy } from '../lich.mjs';
+import { TRE_TOI_DA, chiaTheoGio, diaChiHopLe, duongDanHopLe, idCua, kiemTraDangKy } from '../lich.mjs';
 
 const SUB = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'BKx_abc-123', auth: 'q1w2e3' } };
 
@@ -46,6 +46,26 @@ test('kiểm tra dữ liệu gửi lên: sắp theo giờ, cắt chữ dài, b�
   assert.equal(kiemTraDangKy({ sub: SUB, nhac: [{ at: 'mai', title: 'x', body: '' }] }, now).loi, 'lịch nhắc không hợp lệ');
   assert.equal(kiemTraDangKy({ sub: SUB, nhac: new Array(1001).fill({ at: now + 1, title: 'x', body: '' }) }, now).loi, 'lịch nhắc không hợp lệ');
   assert.equal(kiemTraDangKy(null, now).loi, 'thiếu dữ liệu');
+});
+
+test('đường dẫn mở khi bấm thông báo: chỉ nhận đường dẫn trong app', () => {
+  const now = 1_800_000_000_000;
+  const r = kiemTraDangKy(
+    {
+      sub: SUB,
+      nhac: [
+        { at: now + 1, title: 'Chùa An Lạc sắp tụng kinh', body: '20:00 · vào Phật đường', url: '/phong-tung?id=an-lac' },
+        { at: now + 2, title: 'lạ 1', body: '', url: 'https://evil.example/x' },
+        { at: now + 3, title: 'lạ 2', body: '', url: '//evil.example' },
+        { at: now + 4, title: 'không có', body: '' },
+      ],
+    },
+    now,
+  );
+  assert.deepEqual(r.nhac.map((n) => n.url), ['/phong-tung?id=an-lac', undefined, undefined, undefined]);
+  assert.equal('url' in r.nhac[1], false);
+  for (const u of ['/', '/thanh-duong', '/phong-tung?id=online']) assert.equal(duongDanHopLe(u), true, u);
+  for (const u of ['/\\evil', '/a b', 'phong-tung', 123, '/' + 'a'.repeat(200)]) assert.equal(duongDanHopLe(u), false, String(u));
 });
 
 test('chia nhắc theo giờ: tới giờ thì gửi, quá trễ thì bỏ, chưa tới thì giữ', () => {
