@@ -92,10 +92,11 @@ export const BAN_RIENG_TOA_DO: Record<BanRieng, BanRiengToaDo> = {
     lamps: [{ x: 0.2862, y: 0.5727 }, { x: 0.7145, y: 0.5727 }],
     lampR: 0.0551,
   },
+  // Ông Táo: đã cắt hai chân kệ (Khoa, 29/11/2026), ảnh dừng ở mép dưới tấm kệ để đặt sát hàng nút như dải bàn gia tiên
   'ong-tao': {
-    ratio: 771 / 1024,
-    censer: { x: 0.4993, y: 0.6075, len: 0.118, spread: 0.0236 },
-    lamps: [{ x: 0.3074, y: 0.5799 }, { x: 0.6926, y: 0.5799 }],
+    ratio: 701 / 1024,
+    censer: { x: 0.4993, y: 0.6686, len: 0.118, spread: 0.0236 },
+    lamps: [{ x: 0.3074, y: 0.6382 }, { x: 0.6926, y: 0.6382 }],
     lampR: 0.0542,
   },
 };

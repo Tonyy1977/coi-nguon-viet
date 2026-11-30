@@ -272,10 +272,11 @@ export default function BanThoTab() {
               const B = { ...BOTTOM, ...BS };
               const chonBan = coChonDuoi ? <ChonBanDuoi ds={dsDuoi} chon={duoi} W={W} onChon={(b) => chonDuoi(b)} /> : null;
               if (rieng) {
-                // Thần Tài / Ông Táo: cả bàn là một ảnh, đặt giữa trên nền gian thờ, đáy sát hàng nút
+                // Thần Tài / Ông Táo: cả bàn là một ảnh, đặt giữa trên nền gian thờ, đáy sát hàng nút như dải bàn gia tiên;
+                // lớn hết mức còn chỗ (dưới hàng chọn bàn, không quá bề ngang)
                 const RS = BAN_RIENG_SKIN[rieng];
-                const yDay = Hf - (CTRL_BOT + PAD) - 4;
-                const ih = Math.max(80, Math.min(yDay - 38, W * RS.ratio));
+                const yDay = Hf - (CTRL_BOT + PAD);
+                const ih = Math.max(80, Math.min(yDay - 34, W * RS.ratio));
                 const iw = ih / RS.ratio;
                 const left = (W - iw) / 2;
                 const top = yDay - ih;
@@ -288,10 +289,10 @@ export default function BanThoTab() {
                       accessibilityLabel={rieng === 'than-tai' ? 'Bàn thờ Thần Tài, Thổ Địa' : 'Bàn thờ ông Táo'}
                       style={{ position: 'absolute', left, top, width: iw, height: ih }}
                     />
-                    {/* đèn kính đã sáng trong ảnh: thêm quầng ấm thở chậm */}
+                    {/* đèn kính: quầng ấm thở chậm như đèn bàn gia tiên (cùng màu, nhịp, độ lớn quầng so với bàn); ảnh kín sau đèn nên vẽ đè lên */}
                     {focused &&
                       RS.lamps.map((p, i) => (
-                        <SoftGlow key={i} x={left + p.x * iw} y={top + p.y * ih} r={RS.lampR * iw * 1.7} live={focused} color="#FFF3C4" edge="#FFB347" alpha={0.4} ms={1700} delay={i * 600} min={0.55} />
+                        <SoftGlow key={i} x={left + p.x * iw} y={top + p.y * ih} r={RS.lampR * iw * 2.2} live={focused} color="#FFE3A8" edge="#FF9A50" alpha={0.45} ms={1700} delay={i * 650} min={0.55} />
                       ))}
                     {/* nén hương cỡ theo bát như các bàn khác (k: nén dài 61 điểm thì k = 1) */}
                     <Censer live={focused} smokeColor="#F4EBDD" smokeAlpha={0.24} state={hR} cx={left + RS.censer.x * iw} cy={top + RS.censer.y * ih} len={nenPx} spread={RS.censer.spread * iw} k={nenPx / 61} onPress={thapR} />

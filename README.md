@@ -237,10 +237,13 @@ Khoa chốt 29/11/2026. Thần Tài, Ông Táo là tín ngưỡng dân gian: nh�
   khác (`banDuoiHienTai` trong `src/lib/banTho.ts`, có test). Bấm thông báo nhắc cúng thì mở đúng bàn (`/ban-tho?ban=than-tai`,
   `/ban-tho?ban=ong-tao`).
 - **Ảnh:** ảnh Khoa thiết kế (nền trong suốt) `assets/ban-tho/ban_than_tai.webp` (miếu, tượng Thần Tài và Ông Địa) và
-  `ban_ong_tao.webp` (bài vị Định Phúc Táo Quân trên kệ treo), làm sạch alpha và cắt sát bằng `~/looks/ban_than_tao.py`. Cả bàn là một
-  ảnh, đặt giữa trên nền gian thờ, đáy sát hàng nút. Toạ độ bát hương và đèn: `BAN_RIENG_TOA_DO` trong `src/lib/banTho.ts`.
+  `ban_ong_tao.webp` (bài vị Định Phúc Táo Quân trên kệ), làm sạch alpha và cắt sát bằng `~/looks/ban_than_tao.py`; bàn Ông Táo đã cắt
+  hai chân kệ (ảnh dừng ở mép dưới tấm kệ). Cả bàn là một ảnh, đặt giữa trên nền gian thờ, đáy sát hàng nút như dải bàn gia tiên,
+  lớn hết mức còn chỗ (dưới hàng chọn bàn, không quá bề ngang: máy thường bàn Ông Táo rộng hết màn). Toạ độ bát hương và đèn:
+  `BAN_RIENG_TOA_DO` trong `src/lib/banTho.ts`.
 - **Thắp hương:** mỗi bàn một trạng thái hương riêng (thắp bàn này không tắt bàn kia, đổi bàn qua lại vẫn còn), cháy 3 phút như bàn
-  gia tiên; nén hương cỡ theo bát như các bàn khác. Hai đèn kính đã sáng trong ảnh, app thêm quầng ấm thở chậm. Không có nến.
+  gia tiên; nén hương cỡ theo bát như các bàn khác. Hai đèn kính có quầng ấm thở chậm như đèn bàn gia tiên (cùng màu, nhịp, độ lớn
+  quầng; ảnh kín sau đèn nên quầng vẽ đè lên). Không có nến.
 - **Khấn:** nút **Khấn Thần Tài** / **Khấn ông Táo**, bài tự điền ngày và gia chủ (bản tham khảo như các bài khác, chưa qua thầy duyệt):
   Thần Tài ghi theo ngày (mùng 2, 16, mùng 1, Rằm, vía Thần Tài mùng 10 tháng Giêng); Ông Táo ngày 23 tháng Chạp là bài tiễn ông
   Táo về trời. Phật giáo mở và kết bằng câu niệm Phật, Khác khấn thần linh. Hai bài cũng có trong mục Văn khấn (trừ Công giáo).
