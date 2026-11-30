@@ -9,6 +9,7 @@ import { Rays } from '@/components/ban-tho3d/Rays';
 import { LanternGlow, SoftGlow } from '@/components/ban-tho3d/SoftGlow';
 import { ThemAnhModal } from '@/components/ban-tho3d/ThemAnhModal';
 import { layAnh } from '@/components/ban-tho3d/layAnh';
+import { SuaAnh } from '@/components/ban-tho3d/SuaAnh';
 import { ChonDao } from '@/components/ban-tho3d/ChonDao';
 import { HoiNhacBan } from '@/components/ban-tho3d/HoiNhacBan';
 import { ACCENT, Actions, Chip, EDGE, FR, Frame, GOLD, NutThap, PAD, Plinth, Tang, kieuTenAnh, vaoLongAnh } from '@/components/ban-tho3d/ui';
@@ -51,6 +52,8 @@ export default function BanThoTab() {
   const [sel, setSel] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [modal, setModal] = useState<null | 'them' | 'sua'>(null);
+  /** Thay hình: ảnh vừa chọn / chụp đang ở màn Chỉnh ảnh thờ, lưu vào ảnh thờ nào */
+  const [suaCho, setSuaCho] = useState<{ a: AnhTho; uri: string } | null>(null);
   /** độ cuộn ngang của hàng ảnh thờ: tên ảnh đang chọn vẽ ở lớp trên cùng phải chạy theo khung ảnh */
   const [cuonX] = useState(() => new Animated.Value(0));
   // bàn dưới: Gia tiên, Thần Tài, Ông Táo (Công giáo chỉ có Gia tiên). Bàn Thần Tài / Ông Táo thắp hương riêng từng bàn.
@@ -166,14 +169,7 @@ export default function BanThoTab() {
   const thayHinh = (a: AnhTho) => {
     const lam = async (camera: boolean) => {
       const uri = await layAnh(camera);
-      if (!uri) return;
-      try {
-        const tep = await luuAnh(uri, a.id);
-        xoaAnh(a.tep);
-        setAnh(bt.anhTho.map((x) => (x.id === a.id ? { ...x, tep } : x)));
-      } catch {
-        Alert.alert('Chưa lưu được ảnh', 'Bạn thử chọn lại ảnh.');
-      }
+      if (uri) setSuaCho({ a, uri }); // qua chỉnh ảnh (cắt 3:4, xoay, nghiêng) rồi mới lưu
     };
     if (Platform.OS === 'web') {
       void lam(false);
@@ -184,6 +180,17 @@ export default function BanThoTab() {
       { text: 'Chụp ảnh', onPress: () => void lam(true) },
       { text: 'Hủy', style: 'cancel' },
     ]);
+  };
+  /** Chỉnh ảnh xong: lưu vào đúng ảnh thờ đó, bỏ file ảnh cũ. */
+  const luuHinhMoi = async (a: AnhTho, uri: string) => {
+    setSuaCho(null);
+    try {
+      const tep = await luuAnh(uri, a.id);
+      xoaAnh(a.tep);
+      setAnh(bt.anhTho.map((x) => (x.id === a.id ? { ...x, tep } : x)));
+    } catch {
+      Alert.alert('Chưa lưu được ảnh', 'Bạn thử chọn lại ảnh.');
+    }
   };
   const xoa = (a: AnhTho) =>
     Alert.alert('Gỡ ảnh thờ này?', `Ảnh thờ "${a.ten}" sẽ bị xóa khỏi máy của bạn. Ngày giỗ vẫn giữ trong mục Ngày giỗ.`, [
@@ -509,6 +516,7 @@ export default function BanThoTab() {
         )}
       </View>
       <ThemAnhModal open={modal !== null} init={modal === 'sua' ? selAnh : undefined} onClose={() => setModal(null)} />
+      <SuaAnh nguon={suaCho?.uri ?? null} onHuy={() => setSuaCho(null)} onXong={(uri) => suaCho && void luuHinhMoi(suaCho.a, uri)} />
       <HoiNhacBan ban={hoiNhac} onDong={() => setHoiNhac(null)} />
     </Screen>
   );

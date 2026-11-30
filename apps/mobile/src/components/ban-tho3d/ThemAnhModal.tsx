@@ -7,6 +7,7 @@ import { AnhTho, gioChuaCoAnh } from '@/lib/banTho';
 import { Gio } from '@/lib/gio';
 import { useStore } from '@/lib/store';
 import { layAnh } from './layAnh';
+import { SuaAnh } from './SuaAnh';
 import { ACCENT, Btn, EDGE, GOLD } from './ui';
 
 const IN = { backgroundColor: '#150E0B', color: '#F3E7D3', borderWidth: 1, borderColor: EDGE, borderRadius: 10, paddingHorizontal: 12, height: 44, fontSize: 16 } as const;
@@ -34,6 +35,8 @@ export function ThemAnhModal({ open, onClose, init }: { open: boolean; onClose: 
   const [m, setM] = useState('');
   const [mat, setMat] = useState('');
   const [busy, setBusy] = useState(false);
+  /** ảnh đang mở ở màn Chỉnh ảnh thờ (vừa chọn / chụp, hoặc chỉnh lại ảnh đang có) */
+  const [sua, setSua] = useState<string | null>(null);
   // mỗi lần mở (hay đổi sang sửa ảnh khác): điền lại từ đầu. Đặt lại ngay khi vẽ chứ không trong effect, khỏi vẽ hai lần
   // (react.dev: "Adjusting some state when a prop changes")
   const lanMo = open ? `mo:${init?.id ?? ''}` : '';
@@ -44,6 +47,7 @@ export function ThemAnhModal({ open, onClose, init }: { open: boolean; onClose: 
       setMoi(null);
       setBusy(false);
       setGioChon(null);
+      setSua(null);
       setTen(init?.ten ?? '');
       setHuy(old?.tenDayDu ?? '');
       setSinh(old?.namSinh ? String(old.namSinh) : '');
@@ -75,7 +79,7 @@ export function ThemAnhModal({ open, onClose, init }: { open: boolean; onClose: 
 
   async function chon(camera: boolean) {
     const uri = await layAnh(camera);
-    if (uri) setMoi(uri);
+    if (uri) setSua(uri); // chọn xong là qua chỉnh ảnh (cắt 3:4, xoay, nghiêng) rồi mới dùng
   }
 
   async function save() {
@@ -133,6 +137,7 @@ export function ThemAnhModal({ open, onClose, init }: { open: boolean; onClose: 
               <View style={{ flex: 1, gap: 8 }}>
                 <Btn title="Chọn từ thư viện" onPress={() => chon(false)} />
                 <Btn title="Chụp ảnh" onPress={() => chon(true)} />
+                {preview && <Btn title="Chỉnh ảnh" onPress={() => setSua(preview)} />}
               </View>
             </View>
             {goiY.length > 0 && (
@@ -180,6 +185,14 @@ export function ThemAnhModal({ open, onClose, init }: { open: boolean; onClose: 
           </ScrollView>
         </View>
       </View>
+      <SuaAnh
+        nguon={sua}
+        onHuy={() => setSua(null)}
+        onXong={(uri) => {
+          setMoi(uri);
+          setSua(null);
+        }}
+      />
     </Modal>
   );
 }

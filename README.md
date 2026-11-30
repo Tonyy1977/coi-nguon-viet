@@ -210,6 +210,18 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
   - Thứ tự lớp: chưa chọn ảnh thì tên trong khung nằm dưới hương khói (như thật). Đang chọn thì tên ảnh đó và các nút vẽ ở lớp
     trên cùng, trên dải bàn và hương khói (tên chạy theo khi cuộn hàng ảnh), bỏ chọn là về như cũ. Trước đây nén hương vẽ đè lên
     nút "Sau ›", "Sửa", và vùng chạm thắp hương nằm đè lên các nút đó.
+- **Chỉnh ảnh thờ** (Khoa 30/11/2026: chụp lại ảnh hay bị lệch, nghiêng, không vuông vức): chọn / chụp ảnh xong (hộp thêm ảnh,
+  nút Thay hình) là qua màn **Chỉnh ảnh thờ** (`src/components/ban-tho3d/SuaAnh.tsx`): khung đúng 3:4 có lưới chia ba, kéo để
+  dời, hai ngón để phóng to, thước **Nghiêng** (±20°, nấc 0,5°) cho mặt người thẳng theo lưới, thước **Phóng to** (tới 400%),
+  nút **Xoay 90°**, **Đặt lại**; Xong là cắt đúng khung đang thấy, lưu rộng tối đa 900. Hộp thêm / sửa ảnh có thêm nút **Chỉnh
+  ảnh** để chỉnh lại ảnh đang có. Không dùng khung cắt của hệ máy nữa (iPhone chỉ cắt vuông, web không có).
+  - Làm hết trên máy bằng `expo-image-manipulator` (gói Expo, có sẵn trong Expo Go; bản tự dựng bằng EAS cần dựng lại vì gói
+    có mã native). Toán cắt / xoay / giữ khung không lộ góc trống: `src/lib/suaAnh.ts`, bài thử `test/sua-anh.test.ts`.
+  - Bản web: `resize` chỉ đưa bề ngang (bản web của thư viện coi `height: null` là cao 0 rồi lỗi).
+  - **Sửa ảnh bằng AI (chưa làm, Khoa 30/11/2026):** chạy trên máy chủ của Khoa (ảnh không qua dịch vụ ngoài), sửa cho chuẩn
+    (bóng loá, méo, nhoè), không làm đẹp đổi mặt; luôn giữ ảnh gốc, cho xem trước / sau. Mỗi tài khoản 10 lần miễn phí, bắt buộc
+    đăng nhập và xác nhận số điện thoại qua tin nhắn SMS hoặc Zalo. Quét ảnh tự nắn thẳng (VisionKit / ML Kit) để sau, khi dựng
+    bản app riêng.
 - Đồ thờ trên bàn gia tiên đổi theo lựa chọn ở tab Tôn giáo (`BOTTOM_SKIN` trong `src/lib/ban-tho-skin.ts`).
   Ảnh thờ, tên, ngày giỗ, bài khấn giữ nguyên; chỉ đổi dải đồ thờ và hiệu ứng.
 
