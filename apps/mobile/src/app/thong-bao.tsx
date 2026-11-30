@@ -10,7 +10,7 @@ export default function ThongBaoScreen() {
   const list = tatCaThongBao(state.follows);
   return (
     <Screen>
-      <TrangPhuHeader title="Thông báo" sub="Từ chùa bạn theo dõi, dòng họ và cộng đồng" />
+      <TrangPhuHeader title="Thông báo" sub="Từ chùa đã kết nối, dòng họ và cộng đồng" />
       <ScrollView contentContainerStyle={{ paddingTop: 14, paddingBottom: 16 }}>
         <View style={[coiCard, { paddingHorizontal: 12 }]}>
           {list.map((tb, i) => (
@@ -18,7 +18,7 @@ export default function ThongBaoScreen() {
           ))}
         </View>
         <Text style={{ fontSize: 11, color: light.soft, marginTop: 12 }}>
-          Thông báo ở đây là dữ liệu mẫu. Bài của các chùa bạn theo dõi cũng hiện ở đây.
+          Thông báo ở đây là dữ liệu mẫu. Bài của các chùa bạn đã kết nối cũng hiện ở đây.
         </Text>
       </ScrollView>
     </Screen>

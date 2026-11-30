@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { SapCo, coiCard } from '@/components/home/parts';
 import { Icon } from '@/components/Icon';
@@ -15,10 +15,30 @@ export default function TonGiaoTab() {
   const { state, patch, displayName, tenPhatDuong } = useStore();
   const tg: TonGiao = state.tonGiao ?? 'khong';
   const p = state.profile;
-  // Không theo đạo vẫn theo dõi, dự lễ ở chùa / nhà thờ gần nhà được (Khoa, 29/11/2026): có nút gạt Chùa · Nhà thờ
+  // Khác (không theo đạo) vẫn kết nối chùa / nhà thờ gần nhà để đi chùa, đi lễ (Khoa, 29/11/2026): có nút gạt Chùa · Nhà thờ.
+  // Kết nối chỉ phục vụ đi chùa, đi lễ: không đổi bàn thờ hay văn khấn (vẫn theo lựa chọn Khác).
   const [noi, setNoi] = useState<'chua' | 'nha-tho'>('chua');
   const xemChua = tg === 'phat' || (tg === 'khong' && noi === 'chua');
   const xemNhaTho = tg === 'cong' || (tg === 'khong' && noi === 'nha-tho');
+
+  // Đổi tôn giáo: bàn thờ trên, bàn thờ gia tiên và nghi thức (thắp, khấn / cầu nguyện) đổi theo; ảnh thờ, ngày giỗ, chùa /
+  // nhà thờ đã kết nối giữ nguyên. Đã thiết lập rồi thì hỏi lại cho chắc trước khi đổi.
+  function doiDao(k: TonGiao) {
+    if (k === tg) return;
+    if (!state.daChonDao) {
+      patch({ tonGiao: k, daChonDao: true });
+      return;
+    }
+    const ten = TON_GIAO.find((x) => x.key === k)!.label;
+    Alert.alert(
+      `Đổi sang ${ten}?`,
+      `Bàn thờ và nghi thức thờ phụng sẽ đổi theo ${ten}. Ảnh thờ, ngày giỗ và chùa, nhà thờ đã kết nối vẫn giữ nguyên.`,
+      [
+        { text: 'Huỷ', style: 'cancel' },
+        { text: 'Đổi', onPress: () => patch({ tonGiao: k, daChonDao: true }) },
+      ],
+    );
+  }
   const chon = TON_GIAO.find((x) => x.key === tg)!;
   return (
     <Screen tab avoidKeyboard={false}>
@@ -31,7 +51,7 @@ export default function TonGiaoTab() {
               key={o.key}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              onPress={() => patch({ tonGiao: o.key, daChonDao: true })}
+              onPress={() => doiDao(o.key)}
               style={[
                 { flex: 1, minHeight: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
                 on && {
@@ -49,11 +69,11 @@ export default function TonGiaoTab() {
           );
         })}
       </View>
-      {/* lựa chọn này quyết định bàn thờ trên ở tab Thờ phụng */}
+      {/* lựa chọn này quyết định bàn thờ (trên và gia tiên) và nghi thức ở tab Thờ phụng */}
       <Pressable accessibilityRole="button" onPress={() => router.navigate('/ban-tho')} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 6 }}>
         <Icon name="incense" size={16} color={coi.rust} />
         <Text style={{ flex: 1, fontSize: 13, color: light.soft }}>
-          Bàn thờ trên ở Thờ phụng: <Text style={{ color: coi.ink, fontWeight: '600' }}>{chon.ban}</Text>
+          Bàn thờ: <Text style={{ color: coi.ink, fontWeight: '600' }}>{chon.ban}</Text>
         </Text>
         <Icon name="chevron" size={14} color={coi.link} />
       </Pressable>
@@ -111,7 +131,7 @@ export default function TonGiaoTab() {
       {xemChua && (
         <>
           <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: coi.ink, marginTop: 12 }}>
-            Chùa
+            Chùa của bạn
           </Text>
           <ChuaList />
         </>
@@ -119,12 +139,12 @@ export default function TonGiaoTab() {
       {xemNhaTho && (
         <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>
           <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: coi.ink, marginTop: 12 }}>
-            Nhà thờ
+            Nhà thờ của bạn
           </Text>
           <SapCo
             icon={<Icon name="church" size={40} color={coi.orange} />}
             title="Nhà thờ và giáo xứ"
-            items={['Tìm và theo dõi nhà thờ, giáo xứ gần bạn', 'Giờ lễ hằng ngày, Chúa Nhật và lễ trọng', 'Thông báo của giáo xứ']}
+            items={['Tìm và kết nối nhà thờ, giáo xứ gần bạn', 'Giờ lễ hằng ngày, Chúa Nhật và lễ trọng', 'Thông báo của giáo xứ']}
             note="Phần này đang làm."
           />
         </ScrollView>

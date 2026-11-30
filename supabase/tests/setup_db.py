@@ -11,6 +11,8 @@ HOST = os.environ.get("PGHOST", "/tmp")
 PORT = int(os.environ.get("PGPORT", "54329"))
 USER = os.environ.get("PGUSER", "pgtest")
 MIGRATION = str(ROOT / "migrations" / "0001_init.sql")
+# các migration sau 0001 chạy nguyên văn, theo thứ tự tên file
+SAU = sorted(p for p in (ROOT / "migrations").glob("*.sql") if p.name != "0001_init.sql")
 SEED = str(ROOT / "seed.sql")
 STUB = str(Path(__file__).resolve().parent / "stub.sql")
 
@@ -58,6 +60,9 @@ assert n == 3, n
 try:
     cur.execute(mig)
     print("migration: OK")
+    for f in SAU:
+        cur.execute(open(f).read())
+        print(f"{f.name}: OK")
     cur.execute(seed)
     print("seed: OK")
 except Exception as e:  # noqa: BLE001

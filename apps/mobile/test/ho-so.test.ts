@@ -27,11 +27,13 @@ describe('tên hiển thị theo đạo', () => {
     expect(tenHienThi({ ten: '', xungHo: null }, 'khong')).toBe('Bạn');
   });
 
-  it('Phật đường: pháp danh, rồi tên, rồi theo xưng hô; không gắn nhãn "Phật tử"', () => {
-    expect(tenTrongPhatDuong(p)).toBe('Minh Tâm');
-    expect(tenTrongPhatDuong({ ...p, phapDanh: ' ' })).toBe('Khoa');
-    expect(tenTrongPhatDuong({ ten: '', xungHo: 'anh' })).toBe('Anh');
-    expect(tenTrongPhatDuong({ ten: '', xungHo: 'ba', tenThanh: 'Maria' })).toBe('Bà');
+  it('Phật đường: pháp danh (chỉ khi chọn Phật giáo), rồi tên, rồi theo xưng hô; không gắn nhãn "Phật tử"', () => {
+    expect(tenTrongPhatDuong(p, 'phat')).toBe('Minh Tâm');
+    expect(tenTrongPhatDuong(p, 'khong')).toBe('Khoa'); // chọn Khác vào chùa: không pháp danh
+    expect(tenTrongPhatDuong(p, 'cong')).toBe('Khoa');
+    expect(tenTrongPhatDuong({ ...p, phapDanh: ' ' }, 'phat')).toBe('Khoa');
+    expect(tenTrongPhatDuong({ ten: '', xungHo: 'anh' }, 'phat')).toBe('Anh');
+    expect(tenTrongPhatDuong({ ten: '', xungHo: 'ba', tenThanh: 'Maria' }, 'khong')).toBe('Bà');
   });
 });
 

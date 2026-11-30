@@ -59,9 +59,10 @@ export function tenHienThi(p: HoSoTen, dao: TonGiao): string {
 }
 
 /**
- * Tên hiện trong Phật đường: pháp danh, không có thì như chỗ chung (tên, chưa có tên thì theo xưng hô). Không gắn nhãn "Phật
- * tử": nhiều người chọn đạo hay vào chùa mà chưa chắc theo đạo (Khoa, 29/11/2026).
+ * Tên hiện trong Phật đường: pháp danh (chỉ khi chọn Phật giáo), không có thì như chỗ chung (tên, chưa có tên thì theo xưng
+ * hô). Không gắn nhãn "Phật tử": nhiều người chọn đạo hay vào chùa mà chưa chắc theo đạo; người chọn Khác vào chùa thì không
+ * có pháp danh (Khoa, 29/11/2026).
  */
-export function tenTrongPhatDuong(p: HoSoTen): string {
-  return (p.phapDanh ?? '').trim() || tenHienThi(p, 'khong');
+export function tenTrongPhatDuong(p: HoSoTen, dao: TonGiao): string {
+  return (dao === 'phat' ? (p.phapDanh ?? '').trim() : '') || tenHienThi(p, 'khong');
 }

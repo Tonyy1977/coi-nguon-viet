@@ -14,7 +14,7 @@ const ROWS: { key: keyof NotifPrefs; title: string }[] = [
   { key: 'mung1Ram', title: 'Mùng 1 và Rằm' },
   { key: 'ngayVia', title: 'Ngày vía và lễ lớn' },
   { key: 'tungToi', title: 'Tụng kinh buổi tối' },
-  { key: 'chua', title: 'Thông báo từ chùa tôi theo dõi' },
+  { key: 'chua', title: 'Thông báo từ chùa đã kết nối' },
 ];
 
 export default function Toi() {
@@ -44,7 +44,7 @@ export default function Toi() {
   function confirmDelete() {
     Alert.alert(
       'Xóa tài khoản và dữ liệu?',
-      'Hình đại diện, chùa theo dõi và ngày giỗ trên máy này sẽ bị xóa. Không thể khôi phục.',
+      'Hình đại diện, chùa đã kết nối và ngày giỗ trên máy này sẽ bị xóa. Không thể khôi phục.',
       [
         { text: 'Không xóa', style: 'cancel' },
         {

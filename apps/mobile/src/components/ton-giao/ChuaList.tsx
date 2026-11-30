@@ -28,7 +28,7 @@ export function ChuaList() {
               {t.city} · {String(t.miles).replace('.', ',')} dặm
             </Text>
             <Text style={{ fontSize: 12, color: light.ok, marginTop: 2, fontWeight: '500' }}>
-              ✓ Đã xác minh · {t.followers} người theo dõi
+              ✓ Đã xác minh · {t.followers} người kết nối
             </Text>
           </Pressable>
         </Link>
@@ -47,7 +47,7 @@ export function ChuaList() {
           }}
         >
           <Text style={{ fontSize: 14, fontWeight: '600', color: on ? light.onAccent : light.accentText }}>
-            {on ? 'Đang theo dõi' : 'Theo dõi'}
+            {on ? 'Đã kết nối' : 'Kết nối'}
           </Text>
         </Pressable>
       </Card>
@@ -61,8 +61,8 @@ export function ChuaList() {
       keyboardDismissMode="on-drag"
       automaticallyAdjustKeyboardInsets
     >
-      <Text style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.5, color: light.soft }}>ĐANG THEO DÕI</Text>
-      {mine.length === 0 && <Body>Bạn chưa theo dõi chùa nào.</Body>}
+      <Text style={{ fontSize: 12, fontWeight: '600', letterSpacing: 0.5, color: light.soft }}>ĐÃ KẾT NỐI</Text>
+      {mine.length === 0 && <Body>Bạn chưa kết nối chùa nào.</Body>}
       {mine.map((t) => (
         <Row key={t.id} id={t.id} />
       ))}
@@ -109,7 +109,7 @@ export function ChuaList() {
           </Text>
           {found.length === 0 && (
             <Body>
-              Không tìm thấy chùa nào với "{q.trim()}". Có thể chùa chưa đưa thông tin lên app.
+              Không tìm thấy chùa nào với “{q.trim()}”. Có thể chùa chưa đưa thông tin lên app.
             </Body>
           )}
           <Btn

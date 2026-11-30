@@ -6,7 +6,7 @@ import { ACCENT, EDGE, GOLD } from './ui';
 const CHON: { key: TonGiao; label: string }[] = [
   { key: 'phat', label: 'Phật giáo' },
   { key: 'cong', label: 'Công giáo' },
-  { key: 'khong', label: 'Giữ Ngũ tự' },
+  { key: 'khong', label: 'Khác' },
 ];
 
 /**

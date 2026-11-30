@@ -52,14 +52,14 @@ export default function TemplePage() {
         <View style={{ marginTop: 14 }}>
           <H1>{t.name}</H1>
           <Text style={{ fontSize: 13, color: light.ok, fontWeight: '500', marginTop: 2 }}>
-            ✓ Đã xác minh · {t.followers + (following ? 1 : 0)} người theo dõi
+            ✓ Đã xác minh · {t.followers + (following ? 1 : 0)} người kết nối
           </Text>
           <Body style={{ marginTop: 2 }}>{t.city}</Body>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 14 }}>
           <Btn
-            title={following ? 'Đang theo dõi' : 'Theo dõi'}
+            title={following ? 'Đã kết nối' : 'Kết nối'}
             variant={following ? 'solid' : 'outline'}
             bg={light.accent}
             onPress={() => toggleFollow(t.id)}

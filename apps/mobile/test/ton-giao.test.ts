@@ -11,8 +11,9 @@ const lunar = { day: 17, month: 10, year: 2026 };
 const solar = { day: 25, month: 11, year: 2026 };
 
 describe('bàn thờ trên theo tôn giáo', () => {
-  it('3 lựa chọn: Phật giáo, Công giáo, Không', () => {
-    expect(TON_GIAO.map((t) => t.label)).toEqual(['Phật giáo', 'Công giáo', 'Không']);
+  it('3 lựa chọn: Phật giáo, Công giáo, Khác; dòng Bàn thờ theo từng đạo', () => {
+    expect(TON_GIAO.map((t) => t.label)).toEqual(['Phật giáo', 'Công giáo', 'Khác']);
+    expect(TON_GIAO.map((t) => t.ban)).toEqual(['Phật, Quan Âm, Gia tiên', 'Chúa, Đức Mẹ, Gia tiên', 'Ngũ Vị Gia Thần, Gia tiên']);
     expect(tuongCuaDao('phat').map((t) => t.ten)).toEqual(['Thích Ca', 'Quan Âm']);
     expect(tuongCuaDao('cong').map((t) => t.ten)).toEqual(['Chúa', 'Đức Mẹ']);
     expect(tuongCuaDao('khong').map((t) => t.ten)).toEqual(['Ngũ tự']);

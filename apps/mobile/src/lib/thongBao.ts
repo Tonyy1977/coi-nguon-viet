@@ -38,7 +38,7 @@ export const THONG_BAO_MAU: ThongBao[] = [
   },
 ];
 
-/** Tất cả thông báo: bài mẫu, rồi bài của các chùa đang theo dõi (bỏ bài đã có trong mẫu). */
+/** Tất cả thông báo: bài mẫu, rồi bài của các chùa đã kết nối (bỏ bài đã có trong mẫu). */
 export function tatCaThongBao(follows: string[]): ThongBao[] {
   const tuChua: ThongBao[] = POSTS.filter((p) => follows.includes(p.templeId) && p.id !== 'p1').map((p) => ({
     id: p.id,

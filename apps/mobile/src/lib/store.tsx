@@ -197,7 +197,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       updateGio,
       reset,
       displayName: tenHienThi(state.profile, state.tonGiao ?? 'khong'),
-      tenPhatDuong: tenTrongPhatDuong(state.profile),
+      tenPhatDuong: tenTrongPhatDuong(state.profile, state.tonGiao ?? 'khong'),
     }),
     [ready, state, patch, setProfile, toggleFollow, toggleMute, addGio, removeGio, updateGio, reset],
   );

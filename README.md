@@ -1,10 +1,10 @@
 # Cội Nguồn Việt
 
 Gia đình - Tộc họ - Tín ngưỡng - Văn hoá. Ứng dụng cho người Việt hải ngoại: lịch âm và ngày giỗ, bàn thờ gia đình,
-theo dõi chùa (sau này cả nhà thờ), nhận thông báo, và **tụng kinh online hằng đêm** trong Phật đường ảo cùng người khác.
+kết nối chùa, nhà thờ gần nhà, nhận thông báo, và **tụng kinh online hằng đêm** trong Phật đường ảo cùng người khác.
 
 Dự án này chép từ `chua-app-3d` (giữ nguyên bản đó) rồi đổi trang chủ và các tab theo thiết kế Cội Nguồn Việt:
-Trang chủ, Thờ phụng (bàn thờ), Tôn giáo (Phật giáo: chùa; Công giáo: nhà thờ, sắp có), Lịch âm, Tôi.
+Trang chủ, Thờ phụng (bàn thờ), Tôn giáo (Phật giáo: chùa; Công giáo: nhà thờ, sắp có; Khác: cả hai), Lịch âm, Tôi.
 
 ## Đã có
 
@@ -12,8 +12,9 @@ Trang chủ, Thờ phụng (bàn thờ), Tôn giáo (Phật giáo: chùa; Công 
 |---|---|
 | `packages/lunar` | Lịch âm Việt (UTC+7), ngày lễ Phật giáo, 31 test. Xong. |
 | `supabase/migrations/0001_init.sql` | Schema + RLS (15 bảng, 36 chính sách). Đã chạy thử trên Postgres 16. |
+| `supabase/migrations/0002_ho_so_ton_giao.sql` | Hồ sơ theo màn đầu mới (giới tính, nhóm tuổi, xưng hô, pháp danh, tên thánh), tôn giáo + `da_chon_dao`, view thống kê và hàm cho quản trị viên (xem mục **Hồ sơ, tôn giáo và thống kê trong database**). |
 | `supabase/seed.sql` | Dữ liệu mẫu GIẢ (3 chùa, 2 kinh chỗ giữ chỗ, lịch, 1 bài). |
-| `supabase/tests` | 72 kiểm tra hành vi RLS/ràng buộc. |
+| `supabase/tests` | 72 kiểm tra hành vi RLS/ràng buộc + 26 kiểm tra hồ sơ, tôn giáo, thống kê. |
 | `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**, chưa nối Supabase. Có màn đầu một trang (giới tính, nhóm tuổi, tên), Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), trình đọc kinh, Bàn thờ. 331 test + typecheck + bundle iOS/Android đều qua. |
 | Bản mẫu giao diện | Canvas 10 màn hình (xem artifact "Chùa App: giao diện phòng tụng kinh"). |
 | Web dashboard cho chùa | Chưa làm. |
@@ -31,16 +32,16 @@ npx expo start                   # mở bằng Expo Go hoặc development build
 
 # Schema (cần một Postgres cục bộ, không cần PostGIS; xem ghi chú dưới)
 cd supabase/tests && pip install psycopg2-binary
-PGHOST=... PGPORT=... PGUSER=... python3 setup_db.py && python3 rls_tests.py
+PGHOST=... PGPORT=... PGUSER=... python3 setup_db.py && python3 rls_tests.py && python3 ho_so_tests.py
 ```
 
-`setup_db.py` thay cột `geography` bằng `text` chỉ trong môi trường kiểm tra (PostGIS
-không có sẵn); file migration thật không bị đổi.
+`setup_db.py` chạy lần lượt mọi migration (0001 rồi 0002...) và thay cột `geography` bằng `text` chỉ trong môi trường kiểm tra
+(PostGIS không có sẵn); file migration thật không bị đổi.
 
 ## Quyết định thiết kế đã chốt
 
 - Đối tượng: người đi lễ thường xuyên; chùa Việt hải ngoại trước (thử Orange County), nhà thờ sau.
-- Chùa như "store": có trang riêng, đăng thông báo (**chỉ ảnh**, tối đa 5 ảnh/bài), giáo dân Follow.
+- Chùa như "store": có trang riêng, đăng thông báo (**chỉ ảnh**, tối đa 5 ảnh/bài), người dùng bấm **Kết nối** (trước đây "Theo dõi").
 - Chỉ chùa đã **xác minh** (bạn duyệt tay) mới đăng bài được.
 - Không bình luận. Miễn phí hoàn toàn. Đăng nhập ẩn danh; nhân vật (6: Anh, Chị, Chú, Cô, Ông, Bà; hình đại diện là ảnh nửa người cắt từ chính nhân vật 3D,
   `assets/avatar`, tổng ~100 KB) mặc định theo giới tính + nhóm tuổi, tên tùy chọn. Không chọn màu áo: nhân vật mặc áo gốc.
@@ -49,10 +50,10 @@ không có sẵn); file migration thật không bị đổi.
   là vào thẳng trang chủ. Nhân vật / xưng hô suy ra từ đó: dưới 35 Anh / Chị, 35–64 Chú / Cô, từ 65 Ông / Bà (`src/lib/hoSo.ts`),
   hiện luôn trên màn để người dùng thấy vì sao app hỏi. Mục Tôi → **Đổi** mở lại màn này để sửa (giữ nhân vật đã tự chọn nếu
   không đổi giới tính, tuổi; người dùng cũ chỉ có xưng hô vẫn sửa được). Không còn bước chọn chùa, bước thông báo:
-  - bàn thờ mặc định **Ngũ tự**; lần đầu vào Thờ phụng hiện "Bàn thờ theo đạo của bạn: Phật giáo · Công giáo · Giữ Ngũ tự" ngay
+  - bàn thờ mặc định **Ngũ tự**; lần đầu vào Thờ phụng hiện "Bàn thờ theo đạo của bạn: Phật giáo · Công giáo · Khác" ngay
     trên bàn thờ trên, chạm một lần là xong, đổi lại ở trang Tôn giáo (`ChonDao`, `daChonDao`). Lý do: người Mỹ gốc Việt khoảng
     37% Phật giáo, 36% Kitô giáo, 23% không tôn giáo (Pew), nên mặc định nào cũng sai với phần đông nếu không hỏi;
-  - chọn nhân vật, ảnh, pháp danh (Phật đường), tên thánh (Công giáo), chùa / nhà thờ: ở trang Tôn giáo;
+  - chọn nhân vật, ảnh, pháp danh (Phật giáo), tên thánh (Công giáo), chùa / nhà thờ: ở trang Tôn giáo;
   - xin quyền thông báo đúng lúc: khi đã có ngày giỗ đầu tiên hỏi "Nhắc trước 1 tuần và sáng hôm giỗ" (`HoiBatNhac`, hỏi một lần;
     bản web chưa nhận được nhắc thì dặn cách nhận), và nút **Bật thông báo trên máy này** trong mục Tôi khi máy chưa cho phép.
 - Không gắn nhãn đạo cho người dùng: nhiều người chọn đạo hay vào chùa mà chưa chắc theo đạo. Chưa có tên thì hiện theo xưng
@@ -66,7 +67,7 @@ không có sẵn); file migration thật không bị đổi.
 
 - Trang chủ theo ảnh thiết kế: ảnh tiêu đề (bản chốt: logo + khẩu hiệu "Gia đình - Tộc họ - Văn hoá") và nút cài đặt;
   ô **Âm lịch hôm nay** (ngày âm, năm can chi, ngày lễ sắp tới, chạm mở Lịch âm); ô **Ngày giỗ sắp tới** (giỗ gần nhất,
-  chưa có thì mời thêm); **Thông báo mới** (3 thông báo mẫu, "Xem tất cả" mở thêm bài của các chùa đang theo dõi);
+  chưa có thì mời thêm); **Thông báo mới** (3 thông báo mẫu, "Xem tất cả" mở thêm bài của các chùa đã kết nối);
   ô **Gia đình / Tộc họ / Văn hoá**; banner **Tuần lễ Di sản Việt**.
 - **Mọi kích thước trang chủ tính sẵn** trong `src/lib/home.ts` (hàm thuần, có test) theo bề ngang, chiều cao, vùng an toàn
   và **cỡ chữ của máy**. Chữ trang chủ và thanh tab theo cỡ chữ của máy nhưng **tối đa 1,15 lần** (máy để cỡ chữ lớn
@@ -83,8 +84,8 @@ không có sẵn); file migration thật không bị đổi.
     rất to thì thu gọn dần: mô tả thông báo 1 dòng → khoảng đệm gọn → chữ trang chủ không phóng theo máy.
 - Thanh tab nổi (thẻ kem bo tròn, tab đang chọn là ô vàng nhạt): Trang chủ, **Thờ phụng** (màn Bàn thờ cũ), **Tôn giáo**,
   **Lịch âm** (màn Lịch cũ), Tôi. Nhãn tự thu cho vừa ô. Ở tab Thờ phụng (nền tối) nền quanh thanh tab và chữ thanh trạng thái đổi theo.
-- **Tôn giáo**: chọn Phật giáo hoặc Công giáo (lưu trên máy). Phật giáo hiện danh sách chùa như tab Chùa cũ
-  (vào chùa → Vào Phật đường); Công giáo hiện trang Nhà thờ "Sắp có".
+- **Tôn giáo**: chọn Phật giáo, Công giáo hoặc Khác (lưu trên máy; chi tiết ở mục dưới). Phật giáo hiện danh sách chùa như tab
+  Chùa cũ (vào chùa → Vào Phật đường); Công giáo hiện trang Nhà thờ "Sắp có"; Khác có nút gạt Chùa · Nhà thờ.
 - Trang mới: **Gia đình** (gom ngày giỗ, bàn thờ, văn khấn đã có + cây gia phả sắp có), **Tộc họ** và **Văn hoá** (sắp có),
   **Thông báo** (xem tất cả).
 - Hình trang chủ (`assets/home`): ảnh tiêu đề là file Khoa thiết kế (thu về 1320 px = 3x của 440 pt). Hình bàn thờ, chim Lạc,
@@ -98,18 +99,37 @@ không có sẵn); file migration thật không bị đổi.
 
 ## Tôn giáo và bàn thờ trên (Thờ phụng)
 
-- Tab **Tôn giáo** có 3 lựa chọn: **Phật giáo**, **Công giáo**, **Không**. Lựa chọn quyết định bàn thờ trên (trên bàn thờ gia tiên)
-  ở tab Thờ phụng, các bài khấn / cầu nguyện, và danh sách bên dưới (Phật giáo: chùa; Công giáo: nhà thờ, sắp có; Không: nút gạt
-  **Chùa · Nhà thờ**, vì không theo đạo vẫn có người muốn theo dõi, dự lễ ở chùa / nhà thờ gần nhà). Người mới mặc định Không (Ngũ tự).
-- Dưới lựa chọn là dòng **Bạn trong Phật đường** (nhân vật, ảnh, pháp danh; ai xem chùa cũng có) hoặc **Tên thánh** (Công giáo),
-  mở màn `src/app/nhan-vat.tsx`.
+- Tab **Tôn giáo** có 3 lựa chọn: **Phật giáo**, **Công giáo**, **Khác** (Khoa đổi tên 29/11/2026; trước là "Không"; mã vẫn
+  là `'khong'`). Người mới mặc định Khác. Ngay dưới là dòng **Bàn thờ:** theo lựa chọn (`ban` trong `src/lib/tonGiao.ts`):
+
+  | Lựa chọn | Dòng ở tab Tôn giáo |
+  |---|---|
+  | Phật giáo | Bàn thờ: Phật, Quan Âm, Gia tiên |
+  | Công giáo | Bàn thờ: Chúa, Đức Mẹ, Gia tiên |
+  | Khác | Bàn thờ: Ngũ Vị Gia Thần, Gia tiên |
+
+- **Đổi tôn giáo** là đổi cả bàn thờ trên, bàn thờ gia tiên (dải đồ thờ, nến / hương) và nghi thức (nút thắp, bài khấn / lời
+  nguyện) ở Thờ phụng. Giữ nguyên dữ liệu gia tiên (ảnh thờ, tên, ngày giỗ) và danh sách chùa, nhà thờ đã kết nối. Đã thiết lập
+  tôn giáo rồi (`daChonDao`) thì hỏi trước: "Đổi sang …? Bàn thờ và nghi thức thờ phụng sẽ đổi theo …. Ảnh thờ, ngày giỗ và chùa,
+  nhà thờ đã kết nối vẫn giữ nguyên." (Huỷ / Đổi). Chưa thiết lập thì đổi ngay, không hỏi.
+- Danh sách bên dưới: Phật giáo là **Chùa của bạn**; Công giáo là **Nhà thờ của bạn** (sắp có); Khác có nút gạt **Chùa · Nhà thờ**
+  (không theo đạo vẫn có người muốn đi chùa, đi lễ ở chùa / nhà thờ gần nhà). Nút **Kết nối** / **Đã kết nối** (trước đây Theo dõi /
+  Đang theo dõi), nhóm "ĐÃ KẾT NỐI", "… người kết nối". Kết nối chùa, nhà thờ chỉ phục vụ đi chùa, đi lễ (thông báo, vào Phật
+  đường): **không** đổi bàn thờ hay văn khấn, những thứ đó vẫn theo lựa chọn tôn giáo.
+- Dưới lựa chọn là dòng **Bạn trong Phật đường** (khi xem chùa: Phật giáo, hoặc Khác → Chùa) hoặc **Tên thánh** (Công giáo), mở
+  màn `src/app/nhan-vat.tsx`:
+  - nhân vật (6 hình), ảnh của bạn; **pháp danh chỉ có ở Phật giáo**. Khác → Chùa không có ô pháp danh, Khác → Nhà thờ không có
+    dòng tên thánh. Pháp danh / tên thánh đã nhập vẫn giữ trong máy khi đổi đạo, chỉ không hiện (`tenTrongPhatDuong`,
+    `tenHienThi` trong `src/lib/hoSo.ts`);
+  - đổi nhân vật chỉ đổi hình / xưng hô, **không** đổi giới tính và nhóm tuổi đã khai (hai thứ này chỉ sửa ở màn đầu, mục Tôi → Đổi);
+  - chú thích ảnh: "Ảnh chỉ hiển thị khi người khác xem thông tin nhân vật của bạn."
 - Bàn thờ trên theo tôn giáo (`src/lib/banTho.ts`, mỗi đạo nhớ vị đã chọn riêng):
 
   | Tôn giáo | Vị thờ | Thắp | Hào quang | Câu dưới ảnh (tạm) |
   |---|---|---|---|---|
   | Phật giáo | Thích Ca, Quan Âm | hương | tia sáng xoay | Nam mô … (3 lần) |
   | Công giáo | Chúa, Đức Mẹ | **nến** (app vẽ cây nến, cháy ngắn dần) | sáng dịu | Lạy Chúa Giêsu… / Lạy Mẹ Maria… |
-  | Không | Ngũ tự (thờ Ngũ Vị Gia Thần) | hương | không | Kính lạy Ngũ Vị Gia Thần… |
+  | Khác | Ngũ tự (thờ Ngũ Vị Gia Thần) | hương | không | Kính lạy Ngũ Vị Gia Thần… |
 
 - Nút trên bàn thờ: Công giáo là "Thắp nến" và "Cầu nguyện"; bàn gia tiên có ba nút "Thắp nến", "Thắp hương" và
   "Cầu cho ông bà" / "Cầu nguyện giỗ …" (nến và hương thắp, cháy riêng). Ba nút chia nhau đúng hàng hai nút cũ, không cao thêm:
@@ -119,7 +139,7 @@ không có sẵn); file migration thật không bị đổi.
   ảnh thiết kế (`assets/ban-tho/nen_*.webp`), thắp lên thì ngắn dần, phần đầu có tim và ngọn lửa tụt xuống theo; cháy hết thì tắt,
   còn mẩu nến (20% thân), bấm "Thắp lại" là cây nến mới (`Candles`, `thanNenConLai` trong `src/lib/huong.ts`).
 - Bài khấn theo tôn giáo (`src/lib/vankhan.ts`): Phật giáo giữ nguyên; Công giáo là lời nguyện (Dấu Thánh Giá, cầu cho ông bà,
-  cầu nguyện ngày giỗ, kết Amen, ghi ngày dương kèm ngày âm, không cần họ tên / địa chỉ gia chủ); Không là khấn thần linh
+  cầu nguyện ngày giỗ, kết Amen, ghi ngày dương kèm ngày âm, không cần họ tên / địa chỉ gia chủ); Khác là khấn thần linh
   (Ngũ Vị Gia Thần) và khấn gia tiên, giỗ bỏ câu niệm Phật. Công giáo gọi mục này là "Lời nguyện". **Các câu chữ là bản tạm, Khoa sửa sau.**
 - **Ngũ tự** dùng ảnh Khoa thiết kế (bài vị "Ngũ Vị Gia Thần", bát hương sứ, hai đèn lồng đỏ): nối hai bên bằng khung gỗ kéo dài,
   4 mép nhoè và tối dần vào màu gỗ của tầng (`~/looks/ngutu_asset.py`). App vẽ quầng sáng mềm cho hai đèn lồng và 3 nén hương trong bát.
@@ -139,7 +159,7 @@ không có sẵn); file migration thật không bị đổi.
   | Tôn giáo | Ảnh dải | Đồ thờ | Nút thắp |
   |---|---|---|---|
   | Phật giáo | `ban_tien.webp` (Khoa thiết kế) | 2 bình sứ xanh cắm sen, 2 đèn hoa sen trên chân đồng (app thêm quầng ấm), 2 chén trà, bát hương sứ xanh hoa sen (app cắm 3 nén hương) | Thắp hương |
-  | Không | `ban_tien_khong.webp` (Khoa thiết kế) | án thư, 2 đèn lồng đỏ cột rồng ở hai đầu bàn (app vẽ quầng sáng), bình sứ hoa lam cắm cúc vàng, ly trắng, lan vàng, 2 chén có nắp, bát hương sứ rồng (app cắm 3 nén hương), mâm ngũ quả sứ | Thắp hương |
+  | Khác | `ban_tien_khong.webp` (Khoa thiết kế) | án thư, 2 đèn lồng đỏ cột rồng ở hai đầu bàn (app vẽ quầng sáng), bình sứ hoa lam cắm cúc vàng, ly trắng, lan vàng, 2 chén có nắp, bát hương sứ rồng (app cắm 3 nén hương), mâm ngũ quả sứ | Thắp hương |
   | Công giáo | `ban_tien_cong.webp` (Khoa thiết kế) | 2 bình sứ xanh cắm ly trắng, 2 nến trên chân đồng (app vẽ nến, cháy ngắn dần), bát sứ có thánh giá (app cắm 3 nén hương) | Thắp nến, Thắp hương (hai nút riêng; nến 7 phút, hương 3 phút) |
 
 - Công giáo thắp cả nến và hương ở bàn gia tiên: hướng dẫn của HĐGM Việt Nam cho phép bàn thờ tổ tiên có nến, hương, hoa,
@@ -151,11 +171,11 @@ không có sẵn); file migration thật không bị đổi.
   trên ngọn sen tới hết gờ mặt bàn, bỏ thân tủ (`~/looks/phat_asset.py`), nên cao hơn dải chuẩn một chút: 470/1280; ảnh thờ vẫn giữ
   cỡ chuẩn. Quầng sáng vẽ sẵn quanh hai đèn sen bị vỡ ô vuông (thấy rõ trên nền gỗ tối) nên được làm mịn lại, đồ vật giữ nguyên;
   app thêm quầng ấm thở chậm phía sau dải (không còn tia sáng xoay như dải cũ).
-- Dải Không là ảnh Khoa thiết kế (bản 4, 29/11/2026; 1774 × 887 nền trong suốt; bát hương thu nhỏ, bình hoa hạ thấp cho cân với
+- Dải Khác là ảnh Khoa thiết kế (bản 4, 29/11/2026; 1774 × 887 nền trong suốt; bát hương thu nhỏ, bình hoa hạ thấp cho cân với
   các bàn khác). Bàn có diềm chạm hoa văn và chân bên dưới mặt bàn: cắt tới hết gờ mặt bàn (gồm bậc mỏng dưới gờ), bỏ diềm và chân
   như các dải khác, rồi thu về bề ngang 1280 (`~/looks/khong_asset.py`): dải 497/1280, ảnh thờ giữ cỡ chuẩn, nén hương dài như các
   bàn kia.
-- Cỡ đồ thờ so với bề ngang ảnh (để thiết kế dải mới cho cân): bát hương rộng 14.8% (Phật) / 18.0% (Công giáo) / 17.2% (Không),
+- Cỡ đồ thờ so với bề ngang ảnh (để thiết kế dải mới cho cân): bát hương rộng 14.8% (Phật) / 18.0% (Công giáo) / 17.2% (Khác),
   cao 12.4% / 12.6% / 12.7%; thân bình hoa rộng 8.1% / 10.0% / 8.1%, cao 13.2% / 16.7% / 16.3%; bình + hoa cao 30.6% / 35.4% / 30.9%.
 - Khung mẫu để thiết kế (thư mục `design/`):
   - `mau-day-ban-gia-tien.png`: dải bàn gia tiên, PNG nền trong suốt 2560 x 854 (hoặc 1280 x 427). Toạ độ theo khổ 1280 x 427:
@@ -165,6 +185,41 @@ không có sẵn); file migration thật không bị đổi.
   - `mau-ban-tho-tren.png`: bàn thờ trên Công giáo, ảnh vuông 1254 x 1254 như khám Phật: tim nến (459, 886), (794, 886);
     tâm hào quang (627, 255); đèn treo (90, 310), (1162, 310).
   - Đặt đồ khác vị trí mẫu cũng được: khi có ảnh, đo lại toạ độ và ghi vào `BOTTOM_SKIN` / `TOP_SKIN`.
+
+## Hồ sơ, tôn giáo và thống kê trong database (`0002_ho_so_ton_giao.sql`)
+
+App chưa nối Supabase (dữ liệu vẫn trên máy); migration này chuẩn bị sẵn cột và thống kê để khi nối là dùng được.
+
+- Cột thêm vào `profiles` (tên trong app → cột):
+
+  | App (`src/lib/store.tsx`) | Cột `profiles` | Ghi chú |
+  |---|---|---|
+  | `profile.ten` | `display_name` (đã có) | không bắt buộc, 1–30 ký tự |
+  | `profile.gioiTinh` | `gioi_tinh` (`nam`, `nu`) | màn đầu, bắt buộc |
+  | `profile.nhomTuoi` | `nhom_tuoi` (`duoi18`, `18-24`, `25-34`, `35-44`, `45-54`, `55-64`, `65+`) | màn đầu, bắt buộc |
+  | `profile.xungHo` | `xung_ho` (`anh` … `ba`) | nhân vật; đổi nhân vật chỉ đổi cột này |
+  | `profile.phapDanh` | `phap_danh` | Phật giáo, không bắt buộc, 1–30 ký tự |
+  | `profile.tenThanh` | `ten_thanh` | Công giáo, không bắt buộc, 1–30 ký tự |
+  | `tonGiao` | `ton_giao` (`phat`, `cong`, `khong` = Khác) | mặc định `khong` |
+  | `daChonDao` | `da_chon_dao` | đã tự thiết lập tôn giáo chưa: chỉ để app biết hỏi lần đầu / xác nhận khi đổi, **không** phải nhóm thống kê |
+
+  Chùa, nhà thờ đã kết nối vẫn ở bảng `follows` (có từ 0001). Cột `avatar` cũ của bản Chùa App không còn dùng.
+- **Thống kê** (view `thong_ke_ho_so`): tổng theo giới tính và 7 nhóm tuổi, mỗi nhóm tách số người và tỷ lệ Phật giáo / Công
+  giáo / Khác. Người chưa thiết lập tôn giáo (`da_chon_dao = false`) tính vào **Khác**. Chỉ đếm người đã qua màn đầu (có giới tính
+  và nhóm tuổi). Mỗi người một hàng `profiles` nên không đếm trùng; view tính trực tiếp nên người dùng đổi lựa chọn là số liệu đổi
+  theo, không cần chạy lại gì.
+
+  | Cột | Nghĩa |
+  |---|---|
+  | `theo` | `tong` (toàn bộ), `gioi_tinh`, `nhom_tuoi`, `gioi_tinh_va_nhom_tuoi` (từng ô Nam / Nữ × nhóm tuổi) |
+  | `so_nguoi`, `ty_le_tren_tong` | số người của nhóm, phần trăm trên toàn bộ |
+  | `phat_giao`, `cong_giao`, `khac` | số người theo tôn giáo trong nhóm |
+  | `ty_le_phat_giao`, `ty_le_cong_giao`, `ty_le_khac` | phần trăm trong nhóm (làm tròn 1 số lẻ) |
+
+- Ai xem được: view chỉ cấp cho `service_role` (bảng điều khiển Supabase, máy chủ). Tài khoản quản trị
+  (`app_metadata.role = 'admin'`) gọi `select * from thong_ke_ho_so_admin()`; người dùng thường và khách bị từ chối.
+- Thử: `supabase/tests/ho_so_tests.py` (26 kiểm tra: mặc định, RLS tự sửa hồ sơ, ràng buộc, đếm và tỷ lệ, không đếm trùng, tự cập
+  nhật khi đổi đạo, đổi nhân vật không đổi nhóm, quyền xem).
 
 ## Phật đường 3D (chuyển từ bản thử Phatduong3D)
 
@@ -331,7 +386,7 @@ không có sẵn); file migration thật không bị đổi.
 ## Bước tiếp theo đề xuất
 
 1. Chạy app trên điện thoại thật, sửa bố cục theo bản mẫu. Kiểm tra nhúng YouTube có phát được khi tắt màn hình không.
-2. Nối Supabase: đăng nhập ẩn danh, `profiles`, `follows`, `attendances`, Realtime Presence cho hội trường.
+2. Nối Supabase: đăng nhập ẩn danh, `profiles` (cả cột hồ sơ / tôn giáo của 0002), `follows`, `attendances`, Realtime Presence cho hội trường.
 3. Web dashboard mỏng cho chùa (đăng thông báo, chọn kinh tối nay, dán link live) và job gửi push.
 4. Quét ảnh + báo cáo thật trước khi bật `PHOTO_UPLOAD`.
 4. Web dashboard mỏng cho chùa (đăng thông báo, chọn kinh hôm nay, dán link live).

@@ -12,7 +12,9 @@ import { XUNG_HO, light } from '@/lib/theme';
 /**
  * Bạn theo đạo (mở từ trang Tôn giáo). Màn đầu chỉ hỏi giới tính, tuổi, tên; phần riêng của từng đạo nhập ở đây:
  * - Phật giáo: nhân vật khi vào Phật đường (mặc định theo giới tính + tuổi), ảnh (không bắt buộc), pháp danh;
+ * - Khác (vào chùa): nhân vật, ảnh, không có pháp danh;
  * - Công giáo: tên thánh (ghép trước tên, vd "Giuse Minh").
+ * Đổi nhân vật chỉ đổi xưng hô / hình, không đụng giới tính và nhóm tuổi đã khai (thống kê dựa trên hai mục đó).
  * Lưu ngay khi đổi, như các cài đặt khác.
  */
 export default function NhanVat() {
@@ -80,19 +82,21 @@ export default function NhanVat() {
                   )}
                 </View>
                 <Text style={{ fontSize: 12, lineHeight: 17, color: light.soft, marginTop: 8 }}>
-                  Ảnh chỉ hiện trong khung tên khi người khác chạm vào hình của bạn, không hiện công khai.
+                  Ảnh chỉ hiển thị khi người khác xem thông tin nhân vật của bạn.
                 </Text>
               </View>
             )}
 
-            <O
-              ten="Pháp danh"
-              phu="(không bắt buộc)"
-              value={p.phapDanh ?? ''}
-              onChange={(v) => setProfile({ phapDanh: v })}
-              placeholder="Ví dụ: Minh Tâm"
-              ghiChu={`Trong Phật đường bạn hiện là “${tenPhatDuong}”. Không có pháp danh thì hiện tên hiển thị, chưa có tên thì hiện theo xưng hô.`}
-            />
+            {state.tonGiao === 'phat' && (
+              <O
+                ten="Pháp danh"
+                phu="(không bắt buộc)"
+                value={p.phapDanh ?? ''}
+                onChange={(v) => setProfile({ phapDanh: v })}
+                placeholder="Ví dụ: Minh Tâm"
+                ghiChu={`Trong Phật đường bạn hiện là “${tenPhatDuong}”. Không có pháp danh thì hiện tên hiển thị, chưa có tên thì hiện theo xưng hô.`}
+              />
+            )}
           </>
         )}
       </ScrollView>

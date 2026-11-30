@@ -32,7 +32,7 @@ export default function MoiChua() {
       {done ? (
         <View style={{ flex: 1 }}>
           <Body style={{ marginTop: 8, fontSize: 16, lineHeight: 24 }}>
-            Đã ghi nhận "{ten.trim()}". Chùa cần được xác minh trước khi lên app. Khi chùa tham gia, bạn sẽ thấy chùa trong danh sách và nút Theo dõi.
+            Đã ghi nhận “{ten.trim()}”. Chùa cần được xác minh trước khi lên app. Khi chùa tham gia, bạn sẽ thấy chùa trong danh sách và nút Kết nối.
           </Body>
           <Body style={{ marginTop: 10 }}>Bạn có thể nhờ thầy hoặc ban quản trị chùa liên hệ để đưa chùa lên app.</Body>
           <View style={{ marginTop: 16 }}>
