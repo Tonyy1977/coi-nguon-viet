@@ -21,6 +21,8 @@ may-sua-anh/chi_tieu_runware.json
 may-sua-anh/chi_tieu_runware.tmp
 # ảnh thử / ảnh so của máy sửa ảnh (ảnh người dùng): không đưa lên GitHub
 may-sua-anh/so-sanh/
+may-sua-anh/thu-nghiem/
+may-sua-anh/mo-hinh-phu/
 may-sua-anh/*.jpg
 may-sua-anh/*.jpeg
 may-sua-anh/*.png

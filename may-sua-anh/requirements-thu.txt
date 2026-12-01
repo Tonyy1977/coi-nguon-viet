@@ -1,0 +1,4 @@
+# Cho thu_nghiem.py (thử nhiều cách phục chế trên cùng ảnh): thêm OpenCV để chấm điểm giữ danh tính (SFace) và độ nét.
+#   .venv/bin/pip install -r requirements-thu.txt
+-r requirements-ai.txt
+opencv-python-headless>=4.8

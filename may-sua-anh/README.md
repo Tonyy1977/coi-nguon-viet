@@ -36,7 +36,7 @@ app hỏi lại 3 giây một lần, thấy "xong" ◄───────  (b�
 cd ~/coi-nguon-viet/may-sua-anh
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt     # Python 3.10 trở lên
 cp .env.example .env && chmod 600 .env                                 # rồi điền SUPABASE_URL, SUPABASE_SECRET_KEY
-.venv/bin/python -m unittest test_may_sua_anh                          # 60 bài thử, không cần mạng, không cần card
+.venv/bin/python -m unittest test_may_sua_anh                          # 60 bài thử, không cần mạng, không cần card (thêm test_thu_nghiem: 5)
 .venv/bin/python may_sua_anh.py                                        # chạy thử, Ctrl+C để dừng
 ```
 
@@ -80,6 +80,28 @@ sudo systemctl start may-sua-anh
   `so-sanh` là ảnh của người dùng: xem xong thì xoá (không lên GitHub).
 - Lần đầu có việc sửa AI, nhật ký hiện `sửa AI: đang nạp ...`, `sửa AI: đã nạp xong trong N giây, card đang giữ 35 GB`, rồi
   `sửa AI xong: N giây (30 bước, 896 x 1184)`.
+
+**Thử nghiệm trước khi đổi cách sửa AI** (`thu_nghiem.py`, Khoa yêu cầu 1/12/2026): chạy nhiều cách trên cùng ảnh rồi so,
+không đụng máy sửa ảnh đang chạy (máy đó thấy card bận thì chỉ làm sáng, việc sửa AI nằm chờ).
+
+```bash
+.venv/bin/pip install -r requirements-thu.txt               # một lần: OpenCV để chấm điểm giữ danh tính
+.venv/bin/python thu_nghiem.py ba.jpg ma.jpg                # ảnh gốc chụp từ điện thoại; công cụ thu về cỡ app gửi
+```
+
+| Cách | Lệnh | Bước | CFG | Mô hình |
+|---|---|---|---|---|
+| `app-1.2` | lệnh cũ (đúng như app đang chạy) | 30 | 4 | FP8 |
+| `app-1.3` | lệnh sửa 30/11 | 30 | 4 | FP8 |
+| `khoa-40`, `khoa-50` | lệnh Khoa đưa 1/12 | 40, 50 | 4 | FP8 |
+| `2buoc` | bước 1 chỉ sửa chỗ hỏng, bước 2 làm nét / ánh sáng / tương phản | 40 + 30 | 4 | FP8 |
+| `bf16` | lệnh Khoa | 40 | 4 | BF16 nguyên bản, không lượng tử hoá (cần RAM dư khoảng 58 GB, thiếu thì tự bỏ) |
+
+Ra `thu-nghiem/<ngày-giờ>/`: `bao-cao.txt` (thư viện, card, mô hình và commit, kiểu số từng phần, LoRA, bộ lấy mẫu, lệnh,
+bước, CFG, cỡ ảnh, thời gian, bộ nhớ card, điểm), `<ảnh>-luoi.jpg` (cả ảnh), `<ảnh>-co-ao.jpg` và `<ảnh>-toc.jpg` (phóng to
+chỗ hay hỏng). Điểm "giong": mặt kết quả giống mặt ảnh vào tới đâu (SFace; chính nó = 1, hai người khác nhau khoảng 0,2).
+"net": độ nét vùng mặt (ảnh mờ đi thì nhỏ lại). Chỉ để tham khảo cạnh mắt người xem. Chỉ chạy vài cách: `--cach khoa-40,2buoc`,
+bỏ BF16 `--khong-bf16`. Khoảng 20 phút mỗi ảnh (chưa kể BF16). Thư mục `thu-nghiem` là ảnh người dùng: xem xong thì xoá.
 
 **Hai cách nạp** (`QWEN_CACH`): `fp8` (mặc định) cất phần lớn nhất của mô hình ở dạng FP8 trên card, cả mô hình nằm sẵn trên
 card khoảng 35 GB, không phải chép qua lại mỗi ảnh. `bf16` là nguyên bản 58 GB (không vừa card), từng phần lần lượt lên card
