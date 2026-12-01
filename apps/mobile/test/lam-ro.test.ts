@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { cauCho, cauLoiViec, duongGoc, guiDuoc, loiLamRo, maViec, type TinhHinh } from '../src/lib/lamRo/thuan';
+import { SO_LUOT_MIEN_PHI, cauCho, cauLoiViec, duongGoc, guiDuoc, laAi, loiLamRo, maViec, maySong, type TinhHinh } from '../src/lib/lamRo/thuan';
 import { anhThanhChuoi, layNhap, luuNhap, nhapHopLe, NHAP_HET_HAN } from '../src/lib/nhapAnh';
 import { cachTuCaiDat, chuanMa, emailHopLe, hoSoLenMay, loiDangNhap, maHopLe, MOI_CACH, moTaNguoi, thamSoTuUrl } from '../src/lib/taiKhoan/thuan';
 
@@ -110,8 +110,15 @@ describe('làm rõ ảnh: mã việc, đường dẫn', () => {
 });
 
 describe('làm rõ ảnh: câu hiện lúc chờ', () => {
-  it('đang sửa', () => {
-    expect(cauCho({ trang_thai: 'dang_sua', vi_tri: 0, may_song: true }, true).tieuDe).toMatch(/Đang làm rõ/);
+  it('đang làm: theo loại', () => {
+    expect(cauCho({ trang_thai: 'dang_sua', vi_tri: 0, may_song: true, loai: 'lam_sang' }, true).tieuDe).toBe('Đang làm sáng ảnh…');
+    expect(cauCho({ trang_thai: 'dang_sua', vi_tri: 0, may_song: true, loai: 'sua_ai' }, true).tieuDe).toBe('Đang sửa ảnh bằng AI…');
+    expect(cauCho({ trang_thai: 'dang_sua', vi_tri: 0, may_song: true }, true).tieuDe).toBe('Đang làm sáng ảnh…'); // máy chủ cũ
+  });
+  it('sửa AI đang tạm nghỉ', () => {
+    const c = cauCho({ trang_thai: 'cho', vi_tri: 1, may_song: false, loai: 'sua_ai' }, true);
+    expect(c.tieuDe).toBe('Sửa ảnh AI đang tạm nghỉ');
+    expect(c.chiTiet).toMatch(/tự sửa/);
   });
   it('xếp hàng, máy chạy', () => {
     expect(cauCho({ trang_thai: 'cho', vi_tri: 1, may_song: true }, true).tieuDe).toMatch(/Sắp tới lượt/);
@@ -128,28 +135,63 @@ describe('làm rõ ảnh: câu hiện lúc chờ', () => {
 });
 
 describe('làm rõ ảnh: gửi được không', () => {
-  const th = (x: Partial<TinhHinh>): TinhHinh => ({ tong: 10, da_dung: 0, dang_cho: 0, con_lai: 10, may_song: true, ...x });
-  it('còn lượt, máy chạy', () => {
-    expect(guiDuoc(th({}), false)).toEqual({ duoc: true });
+  const th = (x: Partial<TinhHinh>): TinhHinh => ({
+    tong: 3,
+    da_dung: 0,
+    dang_cho: 0,
+    dang_cho_tat_ca: 0,
+    con_lai: 3,
+    may_song: true,
+    ai_song: true,
+    ...x,
   });
-  it('hết lượt', () => {
-    expect(guiDuoc(th({ con_lai: 0, da_dung: 10 }), true)).toEqual({ duoc: false, vi: 'Bạn đã dùng hết 10 lượt làm rõ ảnh miễn phí.' });
+  it('mỗi hồ sơ 3 lượt sửa AI', () => {
+    expect(SO_LUOT_MIEN_PHI).toBe(3);
   });
-  it('lượt cuối đang giữ cho ảnh đang chờ', () => {
-    expect(guiDuoc(th({ con_lai: 0, da_dung: 9, dang_cho: 1 }), true).vi).toMatch(/đang chờ/);
+  it('còn lượt, máy chạy: cả hai loại', () => {
+    expect(guiDuoc(th({}), false, 'lam_sang')).toEqual({ duoc: true });
+    expect(guiDuoc(th({}), false, 'sua_ai')).toEqual({ duoc: true });
   });
-  it('đang có 3 ảnh chờ', () => {
-    expect(guiDuoc(th({ dang_cho: 3, con_lai: 4 }), true).duoc).toBe(false);
+  it('hết lượt sửa AI: vẫn làm sáng được', () => {
+    const het = th({ con_lai: 0, da_dung: 3 });
+    expect(guiDuoc(het, true, 'sua_ai')).toEqual({ duoc: false, vi: 'Bạn đã dùng hết 3 lượt sửa ảnh AI miễn phí.' });
+    expect(guiDuoc(het, true, 'lam_sang')).toEqual({ duoc: true });
+  });
+  it('lượt cuối đang giữ cho ảnh đang chờ sửa', () => {
+    expect(guiDuoc(th({ con_lai: 0, da_dung: 2, dang_cho: 1, dang_cho_tat_ca: 1 }), true, 'sua_ai').vi).toMatch(/đang chờ sửa/);
+  });
+  it('đang có 3 ảnh chờ (tính cả làm sáng): loại nào cũng phải chờ', () => {
+    const day = th({ dang_cho: 0, dang_cho_tat_ca: 3 });
+    expect(guiDuoc(day, true, 'lam_sang').duoc).toBe(false);
+    expect(guiDuoc(day, true, 'sua_ai').duoc).toBe(false);
+    expect(guiDuoc({ tong: 3, da_dung: 0, dang_cho: 3, con_lai: 3, may_song: true }, true, 'lam_sang').duoc).toBe(false); // máy chủ cũ
   });
   it('máy nghỉ: ảnh đã lưu vẫn gửi được, ảnh chưa lưu thì bảo lưu trước', () => {
-    expect(guiDuoc(th({ may_song: false }), true)).toEqual({ duoc: true });
-    expect(guiDuoc(th({ may_song: false }), false).vi).toMatch(/lưu ảnh này trước/);
+    expect(guiDuoc(th({ may_song: false }), true, 'lam_sang')).toEqual({ duoc: true });
+    expect(guiDuoc(th({ may_song: false }), false, 'lam_sang').vi).toMatch(/lưu ảnh này trước/);
+  });
+  it('sửa AI tạm nghỉ (chưa cài Runware / hết ngân sách): làm sáng vẫn chạy', () => {
+    const nghi = th({ ai_song: false });
+    expect(maySong(nghi, 'sua_ai')).toBe(false);
+    expect(maySong(nghi, 'lam_sang')).toBe(true);
+    expect(guiDuoc(nghi, false, 'sua_ai').vi).toMatch(/Sửa ảnh AI đang tạm nghỉ/);
+    expect(guiDuoc(nghi, true, 'sua_ai')).toEqual({ duoc: true }); // ảnh đã lưu: nằm chờ
+    expect(guiDuoc(nghi, false, 'lam_sang')).toEqual({ duoc: true });
+  });
+  it('máy chủ bản cũ (không có ai_song): theo may_song', () => {
+    expect(maySong({ tong: 3, da_dung: 0, dang_cho: 0, con_lai: 3, may_song: false }, 'sua_ai')).toBe(false);
+  });
+  it('laAi', () => {
+    expect(laAi({ loai: 'sua_ai' })).toBe(true);
+    expect(laAi({ loai: 'lam_sang' })).toBe(false);
+    expect(laAi({})).toBe(false);
+    expect(laAi(null)).toBe(false);
   });
 });
 
 describe('làm rõ ảnh: câu báo lỗi', () => {
   it('lỗi từ hàm trên máy chủ', () => {
-    expect(loiLamRo({ message: 'het_luot', code: 'P0001' })).toMatch(/hết 10 lượt/);
+    expect(loiLamRo({ message: 'het_luot', code: 'P0001' })).toMatch(/hết 3 lượt sửa ảnh AI.*Làm sáng ảnh vẫn dùng được/);
     expect(loiLamRo({ message: 'cho_nhieu' })).toMatch(/3 ảnh chờ/);
     expect(loiLamRo({ message: 'can_ho_so' })).toMatch(/tạo hồ sơ/);
     expect(loiLamRo({ message: 'chua_co_anh' })).toMatch(/chưa gửi lên/);

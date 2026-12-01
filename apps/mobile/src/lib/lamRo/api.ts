@@ -1,6 +1,6 @@
 import { sb } from '../taiKhoan/client';
 import { docAnhGui, taiAnhXong } from './tep';
-import { KHO, duongGoc, maViec, type TinhHinh, type ViecXem } from './thuan';
+import { KHO, duongGoc, maViec, type LoaiViec, type TinhHinh, type ViecXem } from './thuan';
 
 /**
  * Làm rõ ảnh (AI) qua hàng đợi trên Supabase. App không gọi thẳng máy sửa ảnh: gửi ảnh gốc vào kho tạm, tạo việc, rồi hỏi
@@ -20,10 +20,11 @@ export async function layTinhHinh(): Promise<TinhHinh> {
 }
 
 /**
- * Gửi ảnh đi làm rõ. `anhTho`: id ảnh thờ đã lưu (để lần sau mở app gắn kết quả vào đúng ảnh), trống nếu ảnh chưa lưu.
- * `baoToi`: địa chỉ nhận thông báo của máy này (bản web), để máy sửa ảnh báo khi xong.
+ * Gửi ảnh đi làm rõ. `loai`: làm sáng (miễn phí) hay sửa bằng AI (tính lượt). `anhTho`: id ảnh thờ đã lưu (để lần sau mở app
+ * gắn kết quả vào đúng ảnh), trống nếu ảnh chưa lưu. `baoToi`: địa chỉ nhận thông báo của máy này (bản web), để máy sửa ảnh
+ * báo khi xong.
  */
-export async function guiLamRo(uri: string, anhTho: string | null, baoToi: string | null): Promise<ViecXem> {
+export async function guiLamRo(uri: string, anhTho: string | null, baoToi: string | null, loai: LoaiViec): Promise<ViecXem> {
   const s = canSb();
   const { data: phien } = await s.auth.getSession();
   const uid = phien.session?.user.id;
@@ -32,7 +33,7 @@ export async function guiLamRo(uri: string, anhTho: string | null, baoToi: strin
   const anh = await docAnhGui(uri);
   const { error: e1 } = await s.storage.from(KHO).upload(duongGoc(uid, id), anh, { contentType: 'image/jpeg', upsert: false });
   if (e1) throw e1;
-  const { error: e2 } = await s.rpc('tao_viec_sua_anh', { p_id: id, p_anh_tho: anhTho, p_bao_toi: baoToi });
+  const { error: e2 } = await s.rpc('tao_viec_sua_anh', { p_id: id, p_anh_tho: anhTho, p_bao_toi: baoToi, p_loai: loai });
   if (e2) throw e2;
   const v = await xemViec(id);
   if (!v) throw new Error('chua_co_viec');
@@ -73,15 +74,15 @@ export async function daChonKetQua(id: string): Promise<void> {
 }
 
 /** Việc của mình chưa xong hẳn (đang chờ, đang sửa, đã xong mà chưa chọn): để mở bàn thờ là thấy, mở lại được. */
-export async function viecChuaXong(): Promise<Pick<ViecXem, 'id' | 'trang_thai' | 'anh_tho' | 'anh_xong' | 'loi'>[]> {
+export async function viecChuaXong(): Promise<Pick<ViecXem, 'id' | 'loai' | 'trang_thai' | 'anh_tho' | 'anh_xong' | 'loi'>[]> {
   const { data, error } = await canSb()
     .from('viec_sua_anh')
-    .select('id, trang_thai, anh_tho, anh_xong, loi')
+    .select('id, loai, trang_thai, anh_tho, anh_xong, loi')
     .in('trang_thai', ['cho', 'dang_sua', 'xong'])
     .is('da_lay_luc', null)
     .is('da_don_luc', null)
     .order('tao_luc', { ascending: false })
     .limit(20);
   if (error) throw error;
-  return (data ?? []) as Pick<ViecXem, 'id' | 'trang_thai' | 'anh_tho' | 'anh_xong' | 'loi'>[];
+  return (data ?? []) as Pick<ViecXem, 'id' | 'loai' | 'trang_thai' | 'anh_tho' | 'anh_xong' | 'loi'>[];
 }

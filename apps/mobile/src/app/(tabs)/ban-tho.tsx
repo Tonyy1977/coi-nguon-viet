@@ -299,7 +299,7 @@ export default function BanThoTab() {
     setLanHoi((n) => n + 1);
   };
   const viecSel = selAnh && uid ? viecAnh[selAnh.id] : undefined;
-  const nutLamRo = viecSel?.trang_thai === 'xong' ? 'Xem ảnh đã làm rõ' : viecSel ? 'Đang làm rõ…' : 'Làm rõ ảnh (AI)';
+  const nutLamRo = viecSel?.trang_thai === 'xong' ? 'Xem ảnh đã làm rõ' : viecSel ? 'Đang làm rõ…' : 'Làm rõ ảnh';
 
   return (
     <Screen bg={dark.bg} pad={12} avoidKeyboard={false} style={{ paddingTop: insets.top + 4, paddingBottom: 8 }}>

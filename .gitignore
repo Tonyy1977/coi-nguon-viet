@@ -15,3 +15,7 @@ __pycache__/
 
 # dữ liệu của máy chủ nhắc (khoá gửi thông báo, lịch nhắc của từng máy): chỉ nằm trên server
 web-host/nhac/data/
+
+# máy sửa ảnh: tiền đã chi cho Runware trong tháng (chỉ nằm trên máy sửa ảnh)
+may-sua-anh/chi_tieu_runware.json
+may-sua-anh/chi_tieu_runware.tmp

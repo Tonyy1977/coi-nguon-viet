@@ -1,8 +1,8 @@
 """Bộ sửa ảnh: nhận ảnh gốc (byte JPEG/PNG), trả ảnh đã làm rõ (byte JPEG).
 
-Bản này là BƯỚC SỬA TẠM (chưa phải AI): xoay đúng chiều theo EXIF, kéo dãn sáng tối giữ nguyên màu, làm nét nhẹ. Dùng để chạy
-thử cả đường đi (app -> hàng đợi -> máy này -> app). Chọn được mô hình AI thật (thử trên ảnh thờ thật) thì viết một lớp mới
-cùng ba hàm tai / nha / sua rồi đặt BO_SUA=ten_file:TenLop trong .env, không phải sửa gì khác.
+Bản này là bước LÀM SÁNG (việc loại lam_sang, miễn phí, không giới hạn): xoay đúng chiều theo EXIF, kéo dãn sáng tối giữ
+nguyên màu, làm nét nhẹ. Việc sửa ảnh AI (sua_ai) do bo_runware.py làm. Muốn đổi bước làm sáng thì viết một lớp mới cùng
+ba hàm tai / nha / sua rồi đặt BO_SUA=ten_file:TenLop trong .env, không phải sửa gì khác.
 
 Ba hàm:
   tai()  nạp mô hình lên card (gọi trước ảnh đầu tiên, và sau mỗi lần đã nhả)
@@ -22,6 +22,11 @@ TOI_DA_DIEM_ANH = 40_000_000
 
 class AnhHong(Exception):
     """Ảnh không mở được / không hợp lệ: báo lỗi cho người dùng, không thử lại."""
+
+
+class TamNghi(Exception):
+    """Bộ sửa tạm thời không làm được (khoá dịch vụ sai, hết tiền trong tài khoản...): trả việc về hàng chờ. Bộ sửa tự biết
+    lúc nào làm lại được (san_sang()); trong lúc đó máy không nhận loại việc này."""
 
 
 def bang_keo_sang(histogram: list[int], cat: float = 0.01, keo_toi_da: float = 1.8, ve_giua: float = 0.5) -> list[int]:

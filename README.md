@@ -15,12 +15,13 @@ Trang chủ, Thờ phụng (bàn thờ), Tôn giáo (Phật giáo: chùa; Công 
 | `supabase/migrations/0002_ho_so_ton_giao.sql` | Hồ sơ theo màn đầu mới (giới tính, nhóm tuổi, xưng hô, pháp danh, tên thánh), tôn giáo + `da_chon_dao`, view thống kê và hàm cho quản trị viên (xem mục **Hồ sơ, tôn giáo và thống kê trong database**). |
 | `supabase/migrations/0003_sua_anh.sql` | Làm rõ ảnh (AI): lượt miễn phí, hàng đợi cho máy sửa ảnh, kho ảnh tạm `sua-anh` (riêng tư), quyền của máy (xem **Làm rõ ảnh bằng AI** trong mục Bàn thờ). |
 | `supabase/migrations/0004_khoa_ham_trigger.sql` | Hàm tạo hồ sơ (trigger trên `auth.users`) không gọi thẳng qua API được (trình kiểm tra bảo mật của Supabase). |
+| `supabase/migrations/0005_loai_viec.sql` | Hai loại việc: làm sáng (miễn phí, không giới hạn) và sửa ảnh AI (3 lượt mỗi tài khoản); máy sửa ảnh báo nó nhận loại nào. |
 | `supabase/functions/xoa-tai-khoan` | Hàm xoá tài khoản trên máy chủ (xoá ảnh trong kho rồi xoá tài khoản). |
 | `supabase/HUONG_DAN_SUA_ANH.md` | Cài Supabase (Free, Singapore), email gửi mã (Resend), Google, Apple, nối app. |
-| `may-sua-anh/` | Máy sửa ảnh chạy trên máy Khoa: lấy việc trong hàng đợi, làm rõ, trả kết quả, dọn kho. Python + Pillow, chạy nền bằng systemd. |
+| `may-sua-anh/` | Máy sửa ảnh chạy trên máy Khoa: lấy việc trong hàng đợi, làm sáng (ngay trên máy) hay sửa AI (qua Runware), trả kết quả, dọn kho. Python + Pillow, chạy nền bằng systemd. |
 | `supabase/seed.sql` | Dữ liệu mẫu GIẢ (3 chùa, 2 kinh chỗ giữ chỗ, lịch, 1 bài). |
 | `supabase/tests` | 72 kiểm tra hành vi RLS/ràng buộc + 26 kiểm tra hồ sơ, tôn giáo, thống kê + 141 kiểm tra hàng đợi làm rõ ảnh. |
-| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**; riêng tạo hồ sơ (Apple / Google / email) và Làm rõ ảnh (AI) đã nối Supabase (ẩn khi chưa đặt khoá). Có màn đầu một trang (giới tính, nhóm tuổi, tên), Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), **Phật đường online** và **Thánh đường online** (phòng chung, vào từ trang chủ), trình đọc kinh, Bàn thờ (bàn dưới chọn Gia tiên · Thần Tài · Ông Táo), tab Lịch âm kiểu lịch bloc (lịch tháng, đổi ngày, giờ đẹp, tiết khí, ngày lễ theo tôn giáo, giỗ và sự kiện gia đình). 484 test + typecheck + bundle iOS/Android đều qua. |
+| `apps/mobile` | App Expo (SDK 58, expo-router) chạy bằng **dữ liệu giả trên máy**; riêng tạo hồ sơ (Apple / Google / email) và Làm rõ ảnh đã nối Supabase (ẩn khi chưa đặt khoá). Có màn đầu một trang (giới tính, nhóm tuổi, tên), Trang chủ Cội Nguồn Việt, 5 tab (Trang chủ, Thờ phụng, Tôn giáo, Lịch âm, Tôi), ngày giỗ, phòng tụng kinh với **Phật đường 3D** (Sen, người ra vào giả lập, mời bạn), **Phật đường online** và **Thánh đường online** (phòng chung, vào từ trang chủ), trình đọc kinh, Bàn thờ (bàn dưới chọn Gia tiên · Thần Tài · Ông Táo), tab Lịch âm kiểu lịch bloc (lịch tháng, đổi ngày, giờ đẹp, tiết khí, ngày lễ theo tôn giáo, giỗ và sự kiện gia đình). 489 test + typecheck + bundle iOS/Android đều qua. |
 | Bản mẫu giao diện | Canvas 10 màn hình (xem artifact "Chùa App: giao diện phòng tụng kinh"). |
 | Web dashboard cho chùa | Chưa làm. |
 
@@ -228,11 +229,14 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
   - Làm hết trên máy bằng `expo-image-manipulator` (gói Expo, có sẵn trong Expo Go; bản tự dựng bằng EAS cần dựng lại vì gói
     có mã native). Toán cắt / xoay / giữ khung không lộ góc trống: `src/lib/suaAnh.ts`, bài thử `test/sua-anh.test.ts`.
   - Bản web: `resize` chỉ đưa bề ngang (bản web của thư viện coi `height: null` là cao 0 rồi lỗi).
-  - **Làm rõ ảnh bằng AI** (Khoa chốt 30/11/2026; đã làm app, hàng đợi, máy sửa ảnh; mô hình AI thật chưa chọn): nút **Làm rõ
-    ảnh (AI)** dưới ảnh thờ đang chọn và trong hộp thêm / sửa ảnh. Sửa cho rõ (bóng loá, nhoè, mờ, phai), không làm đẹp đổi mặt;
-    ảnh cũ giữ nguyên tới khi người dùng xem trước / sau rồi chọn **Dùng ảnh đã làm rõ**. Mỗi hồ sơ 10 lượt miễn phí, giao ảnh
-    xong mới trừ.
-    - Vào app dùng mọi thứ không cần đăng nhập (App Store 5.1.1(v)). Bấm **Làm rõ ảnh (AI)** lần đầu là mời tạo hồ sơ ngay cho
+  - **Làm rõ ảnh thờ** (Khoa chốt 30/11/2026): nút **Làm rõ ảnh** dưới ảnh thờ đang chọn và trong hộp thêm / sửa ảnh, mở màn
+    chọn một trong hai cách:
+    - **Làm sáng ảnh**: miễn phí, không giới hạn. Máy Khoa chỉnh sáng tối, làm nét nhẹ, giữ nguyên màu, vài giây là xong.
+    - **Sửa ảnh bằng AI**: mỗi hồ sơ 3 lượt miễn phí, giao ảnh xong mới trừ. Máy sửa ảnh gửi qua **Runware** (mô hình
+      Qwen-Image-Edit-2511, giấy phép Apache 2.0, trả theo lượt dùng) để xoá vết trầy, bụi, bóng loá, giữ nguyên khuôn mặt. Dùng thử
+      Runware, ra chính thức rồi tính (chạy ngay trên card máy Khoa, hay giữ Runware). Không làm đẹp, không đổi mặt.
+    - Ảnh cũ giữ nguyên tới khi người dùng xem trước / sau rồi chọn **Dùng ảnh mới**.
+    - Vào app dùng mọi thứ không cần đăng nhập (App Store 5.1.1(v)). Bấm **Làm rõ ảnh** lần đầu là mời tạo hồ sơ ngay cho
       người dùng tò mò: **Apple**, **Google** (một chạm), hoặc **email** gửi mã 6 số gõ ngay trong app (không bấm link: trên iPhone
       link mở Safari, không vào app ở màn hình chính). Chỉ hiện cách đã bật trên Supabase (app đọc `/auth/v1/settings`): chưa làm
       xong Apple thì không có nút Apple, bật trên trang Supabase là tự hiện. Email gửi qua Resend (gói Free) lúc thử; host thật
@@ -244,27 +248,28 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
     - **Hàng đợi trên Supabase** (dự án Free, vùng Singapore: người dùng chủ yếu ở Việt Nam, rồi Mỹ), app không gọi thẳng máy Khoa:
       ảnh gốc vào kho tạm riêng tư `sua-anh`, tạo việc; máy sửa ảnh (`may-sua-anh/`, trên máy Khoa) tự kết nối ra nhận việc, sửa,
       trả kết quả. Máy tắt / mất điện thì ảnh nằm chờ (app báo "Máy sửa ảnh đang nghỉ"), bật lại tự làm; làm dở quá 15 phút thì trả
-      lại hàng chờ, thử tối đa 3 lần; mỗi người tối đa 3 ảnh đang chờ. Ảnh chỉ nằm tạm: lấy kết quả xong, lỗi / huỷ quá 1 giờ, hay
-      quá 7 ngày là máy xoá.
+      lại hàng chờ, thử tối đa 3 lần; mỗi người tối đa 3 ảnh đang chờ (cả hai loại). Máy chưa cài khoá Runware, chạm trần chi tiêu
+      tháng, hay Runware báo khoá sai / hết tiền thì chỉ nhận làm sáng; app báo "Sửa ảnh AI đang tạm nghỉ". Ảnh chỉ nằm tạm: lấy
+      kết quả xong, lỗi / huỷ quá 1 giờ, hay quá 7 ngày là máy xoá.
     - Đóng app lúc đang chờ: mở lại bàn thờ thì báo "Ảnh ... đã làm rõ xong" (Để sau / Xem), nút dưới ảnh thành **Xem ảnh đã làm
       rõ**. Bản web có thêm **Báo cho tôi khi xong**: máy sửa ảnh nhờ máy chủ nhắc gửi thông báo, bấm vào mở thẳng trước / sau
       (`/ban-tho?lamRo=<ảnh>`). App điện thoại dựng riêng: thông báo đẩy để sau (cần dựng EAS có khoá APNs / FCM).
     - **Xóa tài khoản và dữ liệu** (mục Tôi): có hồ sơ thì xoá luôn trên máy chủ (hàm `supabase/functions/xoa-tai-khoan`: xoá ảnh
       trong kho rồi xoá tài khoản; hồ sơ, lượt, việc xoá theo), rồi mới xoá trên máy.
-    - Mô hình AI thật: chưa chọn (thử trên ảnh thờ thật). Máy đang chạy **bước sửa tạm** (kéo sáng tối trên kênh độ sáng, giữ
-      nguyên màu; làm nét nhẹ) để chạy thử trọn đường đi; gắn mô hình thật chỉ thêm một file (`may-sua-anh/README.md`).
-    - Không xác nhận số điện thoại: mỗi lần sửa chỉ tốn tiền điện máy Khoa (dưới 0,3 cent), còn một tin SMS xác nhận về Việt Nam
-      đã $0.12–0.34; Zalo ZNS rẻ nhưng cần công ty ở Việt Nam.
+    - Tiền: làm sáng chỉ tốn điện máy Khoa (dưới 0,3 cent mỗi ảnh). Sửa AI trả Runware theo từng ảnh; máy ghi giá thật của mỗi
+      ảnh vào nhật ký và dừng nhận sửa AI khi chạm trần tháng (`RUNWARE_TRAN_THANG_USD`, mặc định $20). Cài đặt: `may-sua-anh/README.md`.
+    - Không xác nhận số điện thoại: một tin SMS xác nhận về Việt Nam đã $0.12–0.34; Zalo ZNS rẻ nhưng cần công ty ở Việt Nam.
     - Cài đặt: `supabase/HUONG_DAN_SUA_ANH.md`. Chưa đặt `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY` thì app ẩn phần
       này, mọi thứ khác như cũ.
     - **Dự án Supabase đã tạo** (30/11/2026): `coi-nguon-viet`, mã `jnipwsipasynlewedjam`, gói Free, vùng Singapore; đã chạy SQL
-      0001–0004, có hàm `xoa-tai-khoan`, kho `sua-anh`; đã thử quyền thẳng trên database thật. Khoa cài xong Auth (email qua
-      Resend, Google, địa chỉ quay về `coinguonviet.tabx.app`) và khoá báo xong của máy chủ nhắc; bản web host đã dựng lại có khoá
-      nên nút Làm rõ ảnh (AI) đã bật. Còn: chạy máy sửa ảnh với Secret key, Apple khi có Apple Developer.
-    - Thử: `supabase/tests/sua_anh_tests.py` (141 kiểm tra), `may-sua-anh/test_may_sua_anh.py` (21), `test/lam-ro.test.ts` (30), và
-      chạy thử tự động trên trình duyệt thật cả đường đi, 36 bước (Supabase giả dựng trên PostgREST thật + Postgres 16, máy sửa ảnh
-      thật): mời tạo hồ sơ, mã email, Google rời trang rồi quay về đúng chỗ, máy nghỉ rồi bật lại, trước / sau, huỷ, báo xong khi
-      mở lại, bấm thông báo, xoá tài khoản.
+      0001–0005, có hàm `xoa-tai-khoan`, kho `sua-anh`; đã thử quyền thẳng trên database thật. Khoa cài xong Auth (email qua
+      Resend, Google, địa chỉ quay về `coinguonviet.tabx.app`), khoá báo xong của máy chủ nhắc, và máy sửa ảnh đang chạy (làm
+      sáng); bản web host có khoá nên nút Làm rõ ảnh đã bật. Còn: khoá Runware cho máy sửa ảnh, Apple khi có Apple Developer.
+    - Thử: `supabase/tests/sua_anh_tests.py` (193 kiểm tra), `may-sua-anh/test_may_sua_anh.py` (37, có Runware giả),
+      `test/lam-ro.test.ts` (35), và chạy thử tự động trên trình duyệt thật cả đường đi, 43 bước (Supabase giả dựng trên PostgREST
+      thật + Postgres 16, máy sửa ảnh thật, Runware giả): mời tạo hồ sơ, mã email, sửa AI khi máy nghỉ rồi bật lại, trước / sau,
+      trừ lượt, Google rời trang rồi quay về đúng chỗ, làm sáng cả khi hết lượt AI (không trừ lượt, không gọi Runware), huỷ, báo
+      xong khi mở lại, bấm thông báo, xoá tài khoản.
     - Để sau: sao lưu ảnh thờ, ngày giỗ lên tài khoản (khi người dùng đã quen app); quét ảnh tự nắn thẳng (VisionKit / ML Kit); nút
       Apple của chính máy (`expo-apple-authentication`) khi đưa app lên App Store; Google Play cần thêm một trang web để yêu cầu xoá
       tài khoản.

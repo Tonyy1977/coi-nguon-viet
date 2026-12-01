@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Image, Modal, ScrollView, Text, View, useWind
 import { useBanPhimChe } from '@/components/banPhim';
 import { MAU_THO, MoiTaoHoSo } from '@/components/taiKhoan/MoiTaoHoSo';
 import { baoKhiXong, daChonKetQua, guiLamRo, huyViec, layTinhHinh, taiKetQua, viecChuaXong, xemViec } from '@/lib/lamRo/api';
-import { cauCho, cauLoiViec, guiDuoc, loiLamRo, type TinhHinh, type ViecXem } from '@/lib/lamRo/thuan';
+import { SO_LUOT_MIEN_PHI, cauCho, cauLoiViec, guiDuoc, laAi, loiLamRo, maySong, type LoaiViec, type TinhHinh, type ViecXem } from '@/lib/lamRo/thuan';
 import { askPermission, diaChiNhanThongBao, rescheduleAll, trangThaiNhac, type TrangThaiNhac } from '@/lib/notify';
 import { useStore } from '@/lib/store';
 import { useTaiKhoan } from '@/lib/taiKhoan/TaiKhoan';
@@ -37,10 +37,48 @@ function AnhNho({ src, nhan, rong }: { src: string | null; nhan: string; rong: n
   );
 }
 
+/** Một cách làm rõ ở màn chọn: tên, giá (miễn phí / còn mấy lượt), làm gì, nút gửi hoặc lý do chưa gửi được. */
+function CachLam({
+  tieuDe,
+  phu,
+  moTa,
+  nut,
+  chinh,
+  g,
+  ghiChu,
+  onGui,
+}: {
+  tieuDe: string;
+  phu: string;
+  moTa: string;
+  nut: string;
+  chinh?: boolean;
+  g: { duoc: boolean; vi?: string };
+  ghiChu?: string | null;
+  onGui: () => void;
+}) {
+  return (
+    <View style={{ borderWidth: 1.5, borderColor: EDGE, borderRadius: 12, padding: 12, gap: 8, backgroundColor: '#2A1C15' }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: 8 }}>
+        <Text style={{ color: GOLD, fontSize: 16, fontWeight: '700' }}>{tieuDe}</Text>
+        <Text style={{ color: '#B8A48C', fontSize: 13, fontWeight: '600' }}>{phu}</Text>
+      </View>
+      <Text style={{ color: '#F3E7D3', fontSize: 14, lineHeight: 20 }}>{moTa}</Text>
+      {ghiChu ? <Text style={{ color: '#B8A48C', fontSize: 13, lineHeight: 18 }}>{ghiChu}</Text> : null}
+      {g.vi ? <Text style={{ color: '#FF9B85', fontSize: 13, lineHeight: 18 }}>{g.vi}</Text> : null}
+      {g.duoc && (
+        <View style={{ flexDirection: 'row' }}>
+          <Btn title={nut} onPress={onGui} primary={chinh} />
+        </View>
+      )}
+    </View>
+  );
+}
+
 /**
- * Làm rõ ảnh thờ bằng AI (Khoa chốt 30/11/2026). Chưa có hồ sơ thì mời tạo ngay (Apple / Google / email). Có rồi thì báo còn
- * mấy lượt, gửi ảnh vào hàng đợi, chờ máy sửa ảnh làm (máy nghỉ thì nằm chờ), xong cho xem TRƯỚC / SAU rồi người dùng chọn:
- * dùng ảnh đã làm rõ hay giữ ảnh cũ. Không tự thay ảnh.
+ * Làm rõ ảnh thờ (Khoa chốt 30/11/2026). Chưa có hồ sơ thì mời tạo ngay (Apple / Google / email). Có rồi thì cho chọn: làm
+ * sáng (miễn phí, không giới hạn) hay sửa bằng AI (mỗi hồ sơ 3 lượt), gửi ảnh vào hàng đợi, chờ máy sửa ảnh làm (máy nghỉ thì
+ * nằm chờ), xong cho xem TRƯỚC / SAU rồi người dùng chọn: dùng ảnh mới hay giữ ảnh cũ. Không tự thay ảnh.
  * `anh`: ảnh thờ đã lưu (đóng màn khi đang chờ vẫn theo dõi được, mở bàn thờ là thấy); trống = ảnh chưa lưu, chờ tại đây.
  * `viecCo`: mở lại một việc đã gửi (từ thông báo / bàn thờ).
  */
@@ -155,12 +193,12 @@ export function LamRoAnh({
     };
   }, [mo, choId]);
 
-  async function gui() {
+  async function gui(loai: LoaiViec) {
     if (!uri) return;
     setBuoc({ k: 'gui' });
     try {
       const bao = await diaChiNhanThongBao();
-      const v = await guiLamRo(uri, anh?.id ?? null, bao);
+      const v = await guiLamRo(uri, anh?.id ?? null, bao, loai);
       setBaoDaBat(!!bao);
       setBuoc({ k: 'cho', v });
       void taiLaiTinhHinh();
@@ -196,8 +234,8 @@ export function LamRoAnh({
       Alert.alert(
         'Bỏ ảnh đang chờ?',
         dangSua
-          ? 'Máy đang làm rõ ảnh này. Ảnh chưa lưu nên đóng màn là không xem được kết quả, mà vẫn tính một lượt.'
-          : 'Ảnh này chưa lưu nên đóng màn là bỏ. Lượt chưa bị trừ.',
+          ? `Máy đang làm rõ ảnh này. Ảnh chưa lưu nên đóng màn là không xem được kết quả${laAi(buoc.v) ? ', mà vẫn tính một lượt' : ''}.`
+          : `Ảnh này chưa lưu nên đóng màn là bỏ.${laAi(buoc.v) ? ' Lượt chưa bị trừ.' : ''}`,
         [
           { text: 'Ở lại', style: 'cancel' },
           {
@@ -229,8 +267,8 @@ export function LamRoAnh({
     noiDung = (
       <MoiTaoHoSo
         mau={MAU_THO}
-        tieuDe="Làm rõ ảnh thờ bằng AI"
-        loiMoi="Sửa ảnh bị bóng loá, nhoè, giữ nguyên khuôn mặt. Tạo hồ sơ để dùng: mỗi hồ sơ được làm rõ 10 ảnh miễn phí."
+        tieuDe="Làm rõ ảnh thờ"
+        loiMoi={`Làm sáng ảnh miễn phí, không giới hạn. Sửa bằng AI (xoá vết trầy, bụi, bóng loá, giữ nguyên khuôn mặt): mỗi hồ sơ ${SO_LUOT_MIEN_PHI} ảnh miễn phí. Tạo hồ sơ để dùng.`}
         veTrang={veTrang}
         truocKhiRoiTrang={truocKhiRoiTrang}
         onXong={() => setBuoc({ k: 'tai' })}
@@ -245,31 +283,39 @@ export function LamRoAnh({
       </View>
     );
   } else if (buoc.k === 'san') {
-    const g = guiDuoc(buoc.th, daLuu);
+    const th = buoc.th;
+    const gSang = guiDuoc(th, daLuu, 'lam_sang');
+    const gAi = guiDuoc(th, daLuu, 'sua_ai');
     noiDung = (
       <View style={{ gap: 12 }}>
-        <Text style={{ color: GOLD, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>Làm rõ ảnh thờ bằng AI</Text>
+        <Text style={{ color: GOLD, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>Làm rõ ảnh thờ</Text>
         <View style={{ alignItems: 'center' }}>
           <AnhNho src={uri} nhan={anh?.ten ?? 'Ảnh đang chọn'} rong={rongAnh} />
         </View>
-        <Text style={{ color: '#F3E7D3', fontSize: 15, lineHeight: 22, textAlign: 'center' }}>
-          Sửa bóng loá, ảnh nhoè, giữ nguyên khuôn mặt. Xong bạn xem trước / sau rồi mới chọn, ảnh cũ không bị thay.
-        </Text>
-        <Text style={{ color: GOLD, fontSize: 15, fontWeight: '700', textAlign: 'center' }}>
-          Còn {buoc.th.con_lai}/{buoc.th.tong} lượt miễn phí
-        </Text>
-        {!buoc.th.may_song && g.duoc && (
-          <Text style={{ color: '#B8A48C', fontSize: 14, lineHeight: 20, textAlign: 'center' }}>
-            Máy sửa ảnh đang nghỉ: ảnh sẽ nằm trong hàng chờ, máy mở lại sẽ tự làm rõ.
-          </Text>
-        )}
-        {g.vi ? <Text style={{ color: '#FF9B85', fontSize: 14, lineHeight: 20, textAlign: 'center' }}>{g.vi}</Text> : null}
-        <View style={{ flexDirection: 'row', gap: 10 }}>
+        <CachLam
+          tieuDe="Làm sáng ảnh"
+          phu="Miễn phí, không giới hạn"
+          moTa="Chỉnh sáng tối, làm nét nhẹ, giữ nguyên màu. Xong trong vài giây."
+          nut="Làm sáng"
+          g={gSang}
+          ghiChu={!maySong(th, 'lam_sang') && gSang.duoc ? 'Máy đang nghỉ: ảnh nằm trong hàng chờ, máy mở lại sẽ tự làm.' : null}
+          onGui={() => void gui('lam_sang')}
+        />
+        <CachLam
+          tieuDe="Sửa ảnh bằng AI"
+          phu={`Còn ${th.con_lai}/${th.tong} lượt miễn phí`}
+          moTa="Xoá vết trầy, bụi, bóng loá, giữ nguyên khuôn mặt. Thường chưa tới một phút."
+          nut="Sửa bằng AI"
+          chinh
+          g={gAi}
+          ghiChu={!maySong(th, 'sua_ai') && gAi.duoc ? 'Sửa AI đang tạm nghỉ: ảnh nằm trong hàng chờ, mở lại sẽ tự sửa.' : null}
+          onGui={() => void gui('sua_ai')}
+        />
+        <View style={{ flexDirection: 'row' }}>
           <Btn title="Để sau" onPress={onDong} />
-          {g.duoc && <Btn title="Gửi làm rõ" onPress={() => void gui()} primary />}
         </View>
         <Text style={{ color: '#8A7A66', fontSize: 12, lineHeight: 17, textAlign: 'center' }}>
-          Ảnh gửi lên chỉ nằm tạm để làm rõ, bạn chọn xong là xoá.
+          Xong bạn xem trước / sau rồi mới chọn, ảnh cũ không bị thay. Ảnh gửi lên chỉ nằm tạm, bạn chọn xong là xoá.
         </Text>
       </View>
     );
@@ -294,16 +340,17 @@ export function LamRoAnh({
       </View>
     );
   } else if (buoc.k === 'xong') {
+    const ai = laAi(buoc.v);
     noiDung = (
       <View style={{ gap: 14 }}>
-        <Text style={{ color: GOLD, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>Ảnh đã làm rõ xong</Text>
+        <Text style={{ color: GOLD, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>{ai ? 'Ảnh đã sửa xong' : 'Ảnh đã làm sáng xong'}</Text>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 12 }}>
           <AnhNho src={uri} nhan="Trước" rong={rongAnh} />
-          <AnhNho src={buoc.uri} nhan="Sau (đã làm rõ)" rong={rongAnh} />
+          <AnhNho src={buoc.uri} nhan={ai ? 'Sau (sửa bằng AI)' : 'Sau (làm sáng)'} rong={rongAnh} />
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <Btn title="Giữ ảnh cũ" onPress={() => void chon(false)} dim={dangChon} />
-          <Btn title="Dùng ảnh đã làm rõ" onPress={() => void chon(true)} primary dim={dangChon} />
+          <Btn title="Dùng ảnh mới" onPress={() => void chon(true)} primary dim={dangChon} />
         </View>
       </View>
     );

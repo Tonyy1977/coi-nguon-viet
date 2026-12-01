@@ -61,8 +61,12 @@ class SupabaseApi:
         )
         return json.loads(tra) if tra else None
 
-    def nhan_viec(self, may: str, phien_ban: str | None = None) -> dict | None:
-        ds = self.rpc("nhan_viec_sua_anh", {"p_may": may, "p_phien_ban": phien_ban})
+    def nhan_viec(self, may: str, phien_ban: str | None = None, loai: list[str] | None = None) -> dict | None:
+        """loai: loại việc máy nhận (lam_sang, sua_ai); None thì như máy bản cũ (chỉ làm sáng)."""
+        doi_so = {"p_may": may, "p_phien_ban": phien_ban}
+        if loai is not None:
+            doi_so["p_loai"] = list(loai)
+        ds = self.rpc("nhan_viec_sua_anh", doi_so)
         return ds[0] if ds else None
 
     def xong_viec(self, viec: str, anh_xong: str) -> bool:

@@ -8,6 +8,7 @@ import { MoiTaoHoSo, type MauMoi } from '@/components/taiKhoan/MoiTaoHoSo';
 import { Body, Btn, Card, H1, Screen } from '@/components/ui';
 import { TEMPLES } from '@/lib/mock';
 import { NHOM_TUOI } from '@/lib/hoSo';
+import { SO_LUOT_MIEN_PHI } from '@/lib/lamRo/thuan';
 import { askPermission, ghiChuNhac, rescheduleAll, trangThaiNhac, type TrangThaiNhac, xoaHetNhac } from '@/lib/notify';
 import { NotifPrefs, useStore } from '@/lib/store';
 import { dangXuat, xoaTaiKhoanMayChu } from '@/lib/taiKhoan/dangNhap';
@@ -195,7 +196,7 @@ export default function Toi() {
                 <Text style={{ fontSize: 15, color: light.ink }}>Đã tạo hồ sơ: {moTaNguoi(nguoi)}</Text>
                 {tinhHinh && (
                   <Body>
-                    Làm rõ ảnh (AI): còn {tinhHinh.con_lai}/{tinhHinh.tong} lượt miễn phí
+                    Sửa ảnh bằng AI: còn {tinhHinh.con_lai}/{tinhHinh.tong} lượt miễn phí. Làm sáng ảnh: không giới hạn.
                   </Body>
                 )}
                 <Btn
@@ -209,7 +210,9 @@ export default function Toi() {
               </Card>
             ) : (
               <>
-                <Body style={{ marginTop: 6 }}>Tạo hồ sơ để dùng Làm rõ ảnh (AI): mỗi hồ sơ được làm rõ 10 ảnh thờ miễn phí.</Body>
+                <Body style={{ marginTop: 6 }}>
+                  Tạo hồ sơ để làm rõ ảnh thờ: làm sáng không giới hạn, sửa bằng AI {SO_LUOT_MIEN_PHI} ảnh miễn phí.
+                </Body>
                 <Btn title="Tạo hồ sơ" variant="outline" bg={light.accent} fg={light.accentText} style={{ marginTop: 10, minHeight: 46 }} onPress={() => setMoHoSo(true)} />
               </>
             )}
@@ -243,7 +246,7 @@ export default function Toi() {
             <MoiTaoHoSo
               mau={MAU_TOI}
               tieuDe="Tạo hồ sơ"
-              loiMoi="Mỗi hồ sơ được làm rõ 10 ảnh thờ miễn phí. Những gì bạn đã nhập trên máy được dùng luôn, không phải gõ lại."
+              loiMoi={`Làm sáng ảnh thờ không giới hạn, sửa bằng AI ${SO_LUOT_MIEN_PHI} ảnh miễn phí. Những gì bạn đã nhập trên máy được dùng luôn, không phải gõ lại.`}
               veTrang="/toi"
               onXong={() => setMoHoSo(false)}
               onDeSau={() => setMoHoSo(false)}

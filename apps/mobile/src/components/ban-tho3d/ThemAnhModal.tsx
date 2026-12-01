@@ -20,7 +20,7 @@ const Lb = ({ t }: { t: string }) => <Text style={{ color: '#B8A48C', fontSize: 
  * Thêm hoặc sửa ảnh thờ. Ngày giỗ là bắt buộc và được lưu luôn vào mục Ngày giỗ
  * (nhắc nhở, văn khấn giỗ dùng chung dữ liệu này). Ảnh lưu trên máy.
  * Người đã có trong mục Ngày giỗ (nhập ở đó trước) thì chọn tên là điền sẵn, ảnh gắn vào đúng ngày giỗ đó, không tạo trùng.
- * Có ảnh thì có nút Làm rõ ảnh (AI) (khi đã cấu hình máy chủ). `nhap`: bản web quay về sau đăng nhập Apple / Google, mở lại
+ * Có ảnh thì có nút Làm rõ ảnh (làm sáng / sửa bằng AI, khi đã cấu hình máy chủ). `nhap`: bản web quay về sau đăng nhập Apple / Google, mở lại
  * hộp với đúng những gì đang nhập dở (nhapAnh.ts).
  */
 export function ThemAnhModal({ open, onClose, init, nhap }: { open: boolean; onClose: () => void; init?: AnhTho; nhap?: NhapThemAnh | null }) {
@@ -165,7 +165,7 @@ export function ThemAnhModal({ open, onClose, init, nhap }: { open: boolean; onC
                 <Btn title="Chọn từ thư viện" onPress={() => chon(false)} />
                 <Btn title="Chụp ảnh" onPress={() => chon(true)} />
                 {preview && <Btn title="Chỉnh ảnh" onPress={() => setSua(preview)} />}
-                {preview && co && <Btn title="Làm rõ ảnh (AI)" onPress={() => setLamRo(true)} />}
+                {preview && co && <Btn title="Làm rõ ảnh" onPress={() => setLamRo(true)} />}
               </View>
             </View>
             {goiY.length > 0 && (

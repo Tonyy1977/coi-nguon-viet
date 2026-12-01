@@ -1,4 +1,4 @@
-# Cài Supabase cho Tạo hồ sơ và Làm rõ ảnh (AI)
+# Cài Supabase cho Tạo hồ sơ và Làm rõ ảnh thờ (làm sáng, sửa AI)
 
 Làm một lần. Thứ tự dưới đây là thứ tự nên làm; Apple làm sau cùng cũng được (chưa bật Apple thì app tự ẩn nút Apple).
 
@@ -23,24 +23,30 @@ Bước 1, 2, 3 đã xong (làm qua Supabase connector):
 | Dự án | `coi-nguon-viet`, mã (`<ref>`) **`jnipwsipasynlewedjam`**, vùng Singapore (`ap-southeast-1`), Postgres 17 |
 | Địa chỉ | `https://jnipwsipasynlewedjam.supabase.co` |
 | Khoá công khai (cho app) | `sb_publishable_dMW-jz_3us8HUBnjE27FXw_Adm7zafJ` |
-| SQL đã chạy | `0001_init`, `0002_ho_so_ton_giao`, `0003_sua_anh`, `0004_khoa_ham_trigger` (PostGIS 3.3.7 nằm trong schema `extensions`) |
+| SQL đã chạy | `0001_init`, `0002_ho_so_ton_giao`, `0003_sua_anh`, `0004_khoa_ham_trigger`, `0005_loai_viec` (PostGIS 3.3.7 nằm trong schema `extensions`) |
 | Hàm | `xoa-tai-khoan` (Verify JWT bật) |
 | Kho | bucket `sua-anh` riêng tư, tối đa 10 MB, chỉ nhận JPEG |
 
 Đã thử thẳng trên database thật (đóng vai từng người trong một giao dịch rồi huỷ, không để lại dữ liệu): tạo tài khoản là có
 hồ sơ; người dùng gửi ảnh được vào thư mục mình, bị chặn khi gửi vào thư mục người khác hay tự gửi `xong.jpg`; tạo việc, còn
-10/10 lượt; không gọi được hàm của máy, không sửa được lượt, không thấy việc / ảnh của người khác; tài khoản ẩn danh và người
+10/10 lượt (trước 0005); không gọi được hàm của máy, không sửa được lượt, không thấy việc / ảnh của người khác; tài khoản ẩn danh và người
 chưa đăng nhập bị chặn; máy sửa ảnh nhận đúng việc, báo xong thì trừ 1 lượt (còn 9/10), app thấy "máy đang chạy"; lấy kết quả
 xong thì việc vào danh sách dọn kho. Trình kiểm tra bảo mật của Supabase không còn cảnh báo nào ngoài các hàm cố ý cho gọi
 (ghi trong `0004_khoa_ham_trigger.sql`).
 
 Khoa làm xong bước 4–9 trên trang Supabase cùng ngày (nhật ký Supabase cho thấy SMTP riêng đã bật: giới hạn thư đổi từ 2 / giờ
 lên 30 / giờ; đăng nhập Google chuyển sang Google được, quay về `https://coinguonviet.tabx.app/dang-nhap`). Bản web host đã dựng
-lại với hai khoá ở bước 8 (`web-host/web`), nên nút Làm rõ ảnh (AI) và mục Hồ sơ đã bật. Supabase connector không có công cụ đổi
-cài đặt Auth (SMTP, mẫu thư, Google / Apple, địa chỉ quay về), nên mấy bước đó làm trên trang Supabase.
+lại với hai khoá ở bước 8 (`web-host/web`), nên nút Làm rõ ảnh và mục Hồ sơ đã bật. Supabase connector không có công cụ đổi
+cài đặt Auth (SMTP, mẫu thư, Google / Apple, địa chỉ quay về), nên mấy bước đó làm trên trang Supabase. Bước 10 (máy sửa ảnh)
+cũng đã chạy: tối 30/11 Khoa tạo hồ sơ bằng email, gửi một ảnh và nhận lại kết quả (bước làm sáng).
 
-**Còn lại:** bước 10 (máy sửa ảnh: dán **Secret key** vào `may-sua-anh/.env`, chạy nền; chưa chạy thì ảnh nằm chờ, app báo "Máy
-sửa ảnh đang nghỉ"), bước 11 (thử trên điện thoại), Apple khi có Apple Developer.
+`0005_loai_viec` (cùng tối): hai loại việc, **làm sáng** miễn phí không giới hạn và **sửa ảnh AI** (Runware) 3 lượt mỗi tài
+khoản; mọi tài khoản đã có đặt lại 3/3. Đã thử trên database thật (trong giao dịch rồi huỷ): người mới 3/3, gửi một việc sửa AI
+và một việc làm sáng thì chỉ việc sửa AI giữ chỗ lượt (còn 2), máy sửa ảnh bản cũ đang chạy vẫn nhận việc làm sáng bình
+thường, loại lạ bị từ chối. Trình kiểm tra bảo mật không thêm cảnh báo mới.
+
+**Còn lại:** khoá Runware cho máy sửa ảnh (`may-sua-anh/README.md`, mục Sửa ảnh AI qua Runware; chưa có thì việc sửa AI nằm chờ,
+app báo "Sửa ảnh AI đang tạm nghỉ"), Apple khi có Apple Developer.
 
 ## 1. Tạo dự án
 
@@ -60,6 +66,7 @@ lần lượt (mỗi file một lần, đúng thứ tự):
 2. `supabase/migrations/0002_ho_so_ton_giao.sql`
 3. `supabase/migrations/0003_sua_anh.sql` (hàng đợi, lượt, kho ảnh tạm `sua-anh`, quyền của máy sửa ảnh)
 4. `supabase/migrations/0004_khoa_ham_trigger.sql` (hàm tạo hồ sơ chỉ chạy như trigger, không gọi thẳng qua API)
+5. `supabase/migrations/0005_loai_viec.sql` (hai loại việc: làm sáng miễn phí, sửa AI 3 lượt)
 
 Hoặc bằng Supabase CLI: `supabase link --project-ref <ref>` rồi `supabase db push` (CLI cần tên file dạng
 `<giờ>_<tên>.sql`; dự án hiện tại ghi các bản đã chạy là `20261201004833_0001_init` ... nên SQL mới về sau chạy qua
@@ -179,7 +186,7 @@ EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_dMW-jz_3us8HUBnjE27FXw_Adm7zafJ
 Khoá công khai được phép nằm trong app và trong mã nguồn (Supabase làm ra nó cho việc đó); quyền thật do RLS giữ. Secret key
 thì không bao giờ ghi vào đây.
 
-Chưa có hai biến này thì app ẩn mục Hồ sơ và nút Làm rõ ảnh (AI), mọi thứ khác chạy như cũ. Có rồi thì dựng lại bản web (đưa
+Chưa có hai biến này thì app ẩn mục Hồ sơ và nút Làm rõ ảnh, mọi thứ khác chạy như cũ. Có rồi thì dựng lại bản web (đưa
 hai biến vào lúc dựng), chạy lại `npx expo start`; bản dựng EAS thì khai báo hai biến trong môi trường của EAS.
 
 ## 9. Báo "ảnh đã làm rõ xong" (bản web, không bắt buộc)
@@ -196,19 +203,21 @@ App điện thoại dựng riêng: thông báo đẩy cần dựng bằng EAS c�
 
 ## 10. Máy sửa ảnh
 
-Xem `may-sua-anh/README.md` (cài, `.env` với Secret key, chạy nền bằng systemd, gắn mô hình AI thật).
+Xem `may-sua-anh/README.md` (cài, `.env` với Secret key, chạy nền bằng systemd, khoá Runware cho sửa ảnh AI).
 
 ## 11. Thử
 
-1. Mở bản web trên điện thoại > Thờ phụng > chạm một ảnh thờ > **Làm rõ ảnh (AI)** > hiện mời tạo hồ sơ.
-2. **Dùng email** > gõ email > mã tới trong vài giây (xem cả Thư rác) > gõ mã > hiện "Còn 10/10 lượt miễn phí".
-3. **Gửi làm rõ**: máy sửa ảnh đang chạy thì vài giây sau hiện trước / sau; tắt máy thì hiện "Máy sửa ảnh đang nghỉ", bật lại
-   là tự làm. **Dùng ảnh đã làm rõ** thay ảnh thờ; mục Tôi hiện "còn 9/10 lượt".
+1. Mở bản web trên điện thoại > Thờ phụng > chạm một ảnh thờ > **Làm rõ ảnh** > hiện mời tạo hồ sơ.
+2. **Dùng email** > gõ email > mã thường tới trong vài giây, có khi vài phút (xem cả Thư rác) > gõ mã của thư MỚI NHẤT (xin mã
+   lại thì mã cũ hết dùng được) > hiện hai cách: **Làm sáng** (miễn phí) và **Sửa bằng AI** (còn 3/3 lượt).
+3. **Làm sáng**: vài giây sau hiện trước / sau, không trừ lượt. **Sửa bằng AI** (máy đã có khoá Runware): thường dưới một phút,
+   trừ một lượt khi giao; mục Tôi hiện "còn 2/3 lượt". Tắt máy thì ảnh nằm chờ ("Máy sửa ảnh đang nghỉ" / "Sửa ảnh AI đang tạm
+   nghỉ"), bật lại là tự làm. **Dùng ảnh mới** thay ảnh thờ.
 4. Thử **Google**, **Apple** (bản web rời trang rồi quay về đúng chỗ đang dở).
 5. Mục Tôi > **Xóa tài khoản và dữ liệu**: Authentication > Users không còn người đó, Storage > `sua-anh` không còn thư mục của họ.
 
 Cả đường đi trên đã chạy thử tự động (trình duyệt thật, Supabase giả dựng trên PostgREST thật + Postgres 16, máy sửa ảnh
-thật): 36 / 36 bước đạt.
+thật, Runware giả): 43 / 43 bước đạt.
 
 ## 12. Quản lý hằng ngày
 
