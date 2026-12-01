@@ -104,6 +104,15 @@ Bản mới được đẩy lên kho này. Trên máy chủ: `git pull`. Nếu t
 Người xem: tải lại trang; trên iPhone đóng hẳn app (vuốt lên khỏi đa nhiệm) rồi mở lại. Link giữ nguyên nên dữ liệu người
 xem đã nhập vẫn còn.
 
+Không còn màn trắng sau khi cập nhật:
+
+- `web/_expo/static/js/web` giữ thêm tệp JS của 12 bản trước, nên máy (hay Cloudflare, bộ đệm giữa đường) còn giữ
+  `index.html` cũ vẫn mở được bản cũ, lần sau tự lên bản mới.
+- Tệp JS của app không tải được, hay máy chủ trả HTML thay cho JS: trang tự tải lại một lần (đường dẫn thêm `?cnv=...`, app
+  tự bỏ đi). Vẫn không được, hay app lỗi khi mở: hiện "Chưa mở được Cội Nguồn Việt", dòng lỗi và nút Tải lại. Mạng chậm:
+  hiện "Đang tải", 20 giây thì thêm nút Tải lại. Phần này nằm trong `index.html` (mẫu ở `apps/mobile/public/index.html`).
+- Muốn chắc lấy trang mới: mở `https://demo.tenmien.com/?cnv=1` (đổi thành tên miền của bạn).
+
 ## 5. Riêng tư
 
 - `robots.txt` và header `X-Robots-Tag: noindex` chặn máy tìm kiếm. Muốn công khai thì xoá cả hai.

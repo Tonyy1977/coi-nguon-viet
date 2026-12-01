@@ -17,6 +17,156 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Cội Nguồn Việt" />
     <script>
+      // Không bao giờ để màn trắng. Chỉ lo lúc mở app; app đã vẽ ra rồi thì không đụng tới nữa.
+      // - Tệp JS của app không tải được (máy hay bộ đệm giữa đường còn giữ trang cũ trỏ tới tệp của bản trước, mạng chập
+      //   chờn) hay nhận về trang HTML thay cho JS: tự tải lại MỘT lần, thêm ?cnv=... cho khỏi lấy trang trong bộ đệm.
+      // - Vẫn không được, hay app lỗi khi mở: hiện "Chưa mở được", dòng lỗi (chụp lại gửi người làm app) và nút Tải lại.
+      // - 20 giây chưa vẽ ra gì mà không có lỗi (mạng chậm): hiện "Đang tải" với nút Tải lại, vẫn chờ tiếp.
+      // App vẽ ra được thì tự bỏ hết. Đánh dấu đã thử nằm ở cả đường dẫn (?cnv=) lẫn sessionStorage nên không lặp mãi.
+      (function () {
+        var KHOA = 'cnv-tai-lai';
+        var THAM_SO = /([?&])cnv=\d+(&?)/;
+        var daThu = THAM_SO.test(location.search);
+        try {
+          daThu = daThu || sessionStorage.getItem(KHOA) === '1';
+        } catch (e) {}
+        // vừa tải lại: bỏ cnv=... khỏi đường dẫn trước khi app đọc đường dẫn (giữ nguyên các tham số khác)
+        if (THAM_SO.test(location.search)) {
+          var q = location.search.replace(THAM_SO, function (_, dau, sau) {
+            return sau ? dau : '';
+          });
+          try {
+            history.replaceState(history.state, '', location.pathname + q + location.hash);
+          } catch (e) {}
+        }
+        var batDau = Date.now();
+        var luc = 0; // lúc trang tải xong (sự kiện load)
+        var loi = ''; // lỗi đầu tiên
+        var xong = false; // app đã vẽ ra
+        var phaiHien = false;
+        var dangMo = false;
+        function tenTep(u) {
+          return String(u).split('?')[0].split('/').pop();
+        }
+        function ghiLoi(m) {
+          if (!loi && m) loi = String(m).slice(0, 240);
+        }
+        function moLai() {
+          dangMo = true;
+          location.replace(
+            location.pathname + (location.search ? location.search + '&' : '?') + 'cnv=' + Date.now() + location.hash,
+          );
+        }
+        function ve() {
+          if (xong || dangMo || !document.body) return;
+          var d = document.getElementById('cnv-loi-tai');
+          if (!d) {
+            d = document.createElement('div');
+            d.id = 'cnv-loi-tai';
+            d.setAttribute('role', 'alert');
+            d.setAttribute(
+              'style',
+              'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:#faf5ea;color:#3b2a1a;text-align:center;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif',
+            );
+            d.innerHTML =
+              '<div data-o="tieu-de" style="font-size:19px;font-weight:700;margin-bottom:12px"></div>' +
+              '<div data-o="chu" style="font-size:16px;line-height:23px;max-width:320px;margin-bottom:20px"></div>';
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = 'Tải lại';
+            b.setAttribute(
+              'style',
+              'font-size:17px;font-weight:700;padding:13px 36px;border-radius:12px;border:0;background:#e8c06a;color:#2b1810',
+            );
+            // người dùng tự bấm: tải lại đúng một lần, hỏng nữa thì hiện lại chữ này (không tự tải thêm)
+            b.onclick = function () {
+              try {
+                sessionStorage.setItem(KHOA, '1');
+              } catch (e) {}
+              moLai();
+            };
+            d.appendChild(b);
+            var ct = document.createElement('div');
+            ct.setAttribute('data-o', 'loi');
+            ct.setAttribute(
+              'style',
+              'font-size:12px;line-height:17px;max-width:340px;margin-top:20px;color:#8a7560;word-break:break-word',
+            );
+            d.appendChild(ct);
+            document.body.appendChild(d);
+          }
+          d.querySelector('[data-o=tieu-de]').textContent = loi ? 'Chưa mở được Cội Nguồn Việt' : 'Đang tải Cội Nguồn Việt…';
+          d.querySelector('[data-o=chu]').textContent = loi
+            ? 'Bạn kiểm tra mạng rồi bấm Tải lại.'
+            : 'Mạng đang chậm. Bạn chờ thêm chút hoặc bấm Tải lại.';
+          d.querySelector('[data-o=loi]').textContent = loi ? 'Lỗi: ' + loi : '';
+        }
+        function taiLai() {
+          if (daThu) {
+            phaiHien = true;
+            return ve();
+          }
+          daThu = true;
+          try {
+            sessionStorage.setItem(KHOA, '1');
+          } catch (e) {}
+          moLai();
+        }
+        window.addEventListener(
+          'error',
+          function (e) {
+            if (xong) return;
+            var t = e.target;
+            // một tệp không tải được (ảnh, css, js): chỉ tính tệp JS của app
+            if (t && t !== window && t.nodeType === 1) {
+              if (t.tagName === 'SCRIPT' && String(t.src || '').indexOf('/_expo/static/js/') >= 0) {
+                ghiLoi('Không tải được ' + tenTep(t.src));
+                taiLai();
+              }
+              return;
+            }
+            var tep = e.filename || '';
+            ghiLoi(
+              (e.message || 'Lỗi') +
+                (tep ? ' (' + tenTep(tep) + (e.lineno ? ':' + e.lineno + ':' + (e.colno || 0) : '') + ')' : ''),
+            );
+            // trang HTML bị chạy như JS (máy chủ trả index.html cho tệp JS không còn)
+            if (
+              tep.indexOf('/_expo/static/js/') >= 0 &&
+              /SyntaxError|Unexpected token|Unexpected '<'|expected expression/i.test(e.message || '')
+            )
+              taiLai();
+          },
+          true,
+        );
+        window.addEventListener('unhandledrejection', function (e) {
+          if (xong) return;
+          var r = e && e.reason;
+          ghiLoi('Promise: ' + ((r && r.message) || String(r)));
+        });
+        window.addEventListener('load', function () {
+          luc = Date.now();
+        });
+        var hen = setInterval(function () {
+          var r = document.getElementById('root');
+          if (r && r.firstChild) {
+            xong = true;
+            clearInterval(hen);
+            try {
+              sessionStorage.removeItem(KHOA);
+            } catch (e) {}
+            var bo = ['cnv-loi-tai', 'cnv-cho'];
+            for (var i = 0; i < bo.length; i++) {
+              var el = document.getElementById(bo[i]);
+              if (el && el.parentNode) el.parentNode.removeChild(el);
+            }
+            return;
+          }
+          var bay = Date.now();
+          if (phaiHien || bay - batDau > 20000 || (luc && bay - luc > (loi ? 4000 : 10000))) ve();
+        }, 500);
+      })();
+
       // Cài như app (Chrome, Edge, Samsung Internet): trình duyệt đưa hộp cài trước khi app chạy, nên giữ lại ở đây để nút
       // "Cài app" (src/components/CaiApp.web.tsx) bật đúng hộp đó; không để Chrome tự hiện thanh cài nhỏ của nó.
       window.addEventListener('beforeinstallprompt', function (e) {
@@ -49,6 +199,45 @@
         flex: 1;
       }
     </style>
+    <style>
+      /* Chữ "Đang tải" trong lúc chờ tệp JS (mạng chậm): hiện ra sau 1 giây (mạng nhanh thì không thấy), app vẽ ra là ẩn */
+      #cnv-cho {
+        position: fixed;
+        left: 0;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #3b2a1a;
+        font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        text-align: center;
+        pointer-events: none;
+        animation: cnv-hien 0.4s ease 1s both;
+      }
+      #cnv-cho div:first-child {
+        font-size: 22px;
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+      #cnv-cho div:last-child {
+        font-size: 15px;
+        color: #8a7560;
+      }
+      #root:not(:empty) ~ #cnv-cho {
+        display: none;
+      }
+      @keyframes cnv-hien {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+    </style>
   </head>
 
   <body>
@@ -56,6 +245,7 @@
     <noscript> Bạn cần bật JavaScript để dùng Cội Nguồn Việt. </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
+    <div id="cnv-cho" role="status"><div>Cội Nguồn Việt</div><div>Đang tải…</div></div>
     <script>
       // Nhận nhắc nhở (web push): đăng ký service worker sau khi trang tải xong
       if ('serviceWorker' in navigator) {
