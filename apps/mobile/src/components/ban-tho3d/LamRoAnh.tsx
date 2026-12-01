@@ -77,7 +77,7 @@ function CachLam({
 
 /**
  * Làm rõ ảnh thờ (Khoa chốt 30/11/2026). Chưa có hồ sơ thì mời tạo ngay (Apple / Google / email). Có rồi thì cho chọn: làm
- * sáng (miễn phí, không giới hạn) hay sửa bằng AI (mỗi hồ sơ 3 lượt), gửi ảnh vào hàng đợi, chờ máy sửa ảnh làm (máy nghỉ thì
+ * sáng (miễn phí, không giới hạn) hay sửa bằng AI (mỗi hồ sơ 10 lượt), gửi ảnh vào hàng đợi, chờ máy sửa ảnh làm (máy nghỉ thì
  * nằm chờ), xong cho xem TRƯỚC / SAU rồi người dùng chọn: dùng ảnh mới hay giữ ảnh cũ. Không tự thay ảnh.
  * `anh`: ảnh thờ đã lưu (đóng màn khi đang chờ vẫn theo dõi được, mở bàn thờ là thấy); trống = ảnh chưa lưu, chờ tại đây.
  * `viecCo`: mở lại một việc đã gửi (từ thông báo / bàn thờ).
@@ -304,7 +304,7 @@ export function LamRoAnh({
         <CachLam
           tieuDe="Sửa ảnh bằng AI"
           phu={`Còn ${th.con_lai}/${th.tong} lượt miễn phí`}
-          moTa="Xoá vết trầy, bụi, bóng loá, giữ nguyên khuôn mặt. Thường chưa tới một phút."
+          moTa="Xoá vết trầy, bụi, bóng loá, giữ nguyên khuôn mặt. Thường mất vài phút."
           nut="Sửa bằng AI"
           chinh
           g={gAi}

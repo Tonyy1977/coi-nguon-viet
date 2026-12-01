@@ -1,8 +1,9 @@
 """Máy sửa ảnh của Cội Nguồn Việt: chạy trên máy của Khoa, lấy ảnh trong hàng đợi trên Supabase, làm rõ, gửi trả.
 
 Hai loại việc (Khoa chốt 30/11/2026): làm sáng (lam_sang, bo_sua.py, miễn phí, không giới hạn) và sửa ảnh AI (sua_ai,
-bo_runware.py qua Runware, mỗi tài khoản 3 lượt). Có RUNWARE_API_KEY trong .env thì máy nhận cả hai, không thì chỉ làm sáng;
-hết ngân sách tháng (RUNWARE_TRAN_THANG_USD) hay Runware báo khoá sai / hết tiền thì tạm chỉ làm sáng.
+bo_qwen.py: Qwen-Image-Edit-2511 chạy ngay trên card máy này, mỗi tài khoản 10 lượt). Máy nhận sửa AI khi bộ AI sẵn sàng (đã
+cài thư viện, đã tải mô hình, card còn đủ chỗ); không thì chỉ làm sáng, việc sửa AI nằm chờ. Làm sáng (vài giây) đi trước
+sửa AI (vài phút); trong lúc sửa một ảnh lâu, máy vẫn báo "còn chạy" mỗi phút.
 
 App không gọi thẳng máy này. Người dùng gửi ảnh vào kho tạm và tạo việc; máy này tự kết nối RA Supabase hỏi việc (không phải
 mở cổng, người dùng không biết IP nhà), sửa xong gửi ảnh kết quả về kho rồi báo xong (giao xong mới trừ lượt). Máy tắt / mất
@@ -15,6 +16,7 @@ Chạy:  python3 may_sua_anh.py          (đọc .env cạnh file này; xem READ
 """
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -30,7 +32,7 @@ from pathlib import Path
 from bo_sua import AnhHong, TamNghi, nap_bo_sua
 from supabase_api import LoiApi, LoiMang, SupabaseApi
 
-PHIEN_BAN = "1.1"
+PHIEN_BAN = "1.2"
 log = logging.getLogger("may-sua-anh")
 
 
@@ -64,7 +66,7 @@ def bao_qua_may_chu_nhac(nhac_url: str, khoa: str, cho_giay: float = 15):
 
 class MaySuaAnh:
     def __init__(self, api, bo, may_id: str, bao=None, nha_sau: float = 600, nhip: float = 5, nhip_ranh: float = 15,
-                 don_moi: float = 600, dong_ho=time.monotonic, bo_ai=None):
+                 don_moi: float = 600, dong_ho=time.monotonic, bo_ai=None, nhip_song: float = 60):
         self.api = api
         self.bo = bo                    # làm sáng (lam_sang)
         self.bo_ai = bo_ai              # sửa ảnh AI (sua_ai); None: máy chỉ làm sáng
@@ -74,11 +76,13 @@ class MaySuaAnh:
         self.nhip = nhip                # hỏi việc mỗi chừng này giây khi mới rảnh
         self.nhip_ranh = nhip_ranh      # rảnh lâu (quá nha_sau) thì hỏi thưa hơn
         self.don_moi = don_moi          # dọn kho mỗi chừng này giây
+        self.nhip_song = nhip_song      # đang làm một việc lâu: chừng này giây báo "máy còn chạy" một lần
         self.dong_ho = dong_ho
         self.da_nap: set[int] = set()   # bộ sửa nào đang nạp trên card
         self.luc_viec = dong_ho()
         self.luc_don = float("-inf")
-        self.dang_nghi_ai = ""
+        self.dang_nghi_ai = ""          # (phần đầu) lý do bộ AI đang tạm không nhận việc
+        self.luc_bao_nghi = float("-inf")
 
     def loai_nhan(self) -> list[str]:
         """Loại việc nhận ở lần hỏi này: luôn làm sáng; sửa AI khi có bộ sửa AI và nó đang làm được."""
@@ -91,17 +95,49 @@ class MaySuaAnh:
                 self.dang_nghi_ai = ""
             else:
                 ly_do = getattr(self.bo_ai, "vi_sao_nghi", lambda: "")() or "tạm nghỉ"
-                if ly_do != self.dang_nghi_ai:
+                # ghi khi đổi lý do (so phần trước dấu ":", số GB trống thay đổi liên tục), còn nghỉ thì 30 phút nhắc lại
+                khoa = ly_do.split(":", 1)[0]
+                bay = self.dong_ho()
+                if khoa != self.dang_nghi_ai or bay - self.luc_bao_nghi >= 1800:
                     log.warning("sửa AI: tạm không nhận việc (%s)", ly_do)
-                self.dang_nghi_ai = ly_do
+                    self.luc_bao_nghi = bay
+                self.dang_nghi_ai = khoa
         return ds
 
     def phien_ban(self) -> str:
-        """Ghi vào bảng may_sua_anh: bản máy + bộ sửa (vd. "1.1 tam-1+runware-2511")."""
+        """Ghi vào bảng may_sua_anh: bản máy + bộ sửa (vd. "1.2 tam-1+qwen-image-edit-2511-fp8")."""
         ten = getattr(self.bo, "ten", "?") + (f"+{getattr(self.bo_ai, 'ten', '?')}" if self.bo_ai is not None else "")
         return f"{PHIEN_BAN} {ten}"[:60]
 
     # ---------- một việc ----------
+    @contextlib.contextmanager
+    def giu_song(self):
+        """Trong lúc nạp mô hình / sửa một ảnh lâu, cứ nhip_song giây báo "máy còn chạy" (app báo "máy đang nghỉ" khi quá
+        3 phút không thấy máy)."""
+        bao = getattr(self.api, "bao_song", None)
+        if bao is None or self.nhip_song <= 0:
+            yield
+            return
+        xong = threading.Event()
+
+        def chay() -> None:
+            da_ghi_loi = False
+            while not xong.wait(self.nhip_song):
+                try:
+                    bao(self.may_id)
+                except Exception as e:  # noqa: BLE001  (không báo được thì thôi, việc vẫn chạy)
+                    if not da_ghi_loi:
+                        log.info("chưa báo được máy còn chạy (%s)", e)
+                        da_ghi_loi = True
+
+        t = threading.Thread(target=chay, name="bao-song", daemon=True)
+        t.start()
+        try:
+            yield
+        finally:
+            xong.set()
+            t.join(timeout=5)
+
     def lam(self, viec: dict) -> str:
         """Làm một việc. Trả về: xong / loi / thu-lai / mat (việc không còn: trả lại hàng chờ, tài khoản đã xoá...)."""
         vid = viec["id"]
@@ -122,16 +158,19 @@ class MaySuaAnh:
             self.api.loi_viec(vid, "Chưa tải được ảnh gốc", True)
             return "thu-lai"
         try:
-            if id(bo) not in self.da_nap:
-                bo.tai()
-                self.da_nap.add(id(bo))
-            xong = bo.sua(goc)
+            with self.giu_song():
+                if id(bo) not in self.da_nap:
+                    bo.tai()
+                    self.da_nap.add(id(bo))
+                xong = bo.sua(goc)
         except AnhHong as e:
             self.api.loi_viec(vid, str(e) or "Không mở được ảnh này", False)
             return "loi"
-        except TamNghi:
-            # khoá Runware sai / hết tiền: việc về lại hàng chờ, máy tạm chỉ nhận làm sáng
-            self.api.loi_viec(vid, "Sửa ảnh AI đang tạm nghỉ, máy sẽ tự làm lại", True)
+        except TamNghi as e:
+            # vì máy (card hết bộ nhớ, đang bận, máy đang tắt...), không phải vì ảnh: việc về lại hàng chờ, không tính lần
+            # thử; máy tạm chỉ nhận làm sáng tới khi bộ AI làm được lại
+            log.warning("việc %s về lại hàng chờ: %s", vid, e)
+            self.api.loi_viec(vid, "Sửa ảnh AI đang tạm nghỉ, máy sẽ tự làm lại", True, khong_tinh=True)
             return "thu-lai"
         except Exception:  # noqa: BLE001
             log.exception("bộ sửa ảnh lỗi (việc %s)", vid)
@@ -201,6 +240,9 @@ class MaySuaAnh:
         return self.nhip if self.dong_ho() - self.luc_viec < self.nha_sau else self.nhip_ranh
 
     def chay(self, dung: threading.Event) -> None:
+        for bo in (self.bo, self.bo_ai):
+            if bo is not None and hasattr(bo, "dung"):
+                bo.dung = dung  # đang sửa dở một ảnh lâu mà máy tắt: bộ sửa thôi luôn, ảnh về hàng chờ
         cho_loi = 5.0
         log.info("máy sửa ảnh %s bắt đầu (%s)", self.may_id, self.phien_ban())
         while not dung.is_set():
@@ -236,31 +278,25 @@ def doc_env(tep: Path) -> None:
         os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
-def tao_bo_ai(env) -> object | None:
-    """Bộ sửa ảnh AI: BO_AI=ten_file:TenLop nếu có (vd. mô hình chạy ngay trên card của máy này, cùng ba hàm tai / nha /
-    sua như bo_sua.py), không thì Runware nếu .env có RUNWARE_API_KEY; không có cả hai thì máy chỉ làm sáng."""
-    if env.get("BO_AI", "").strip():
-        bo = nap_bo_sua(env["BO_AI"].strip())
-        log.info("sửa AI: bật (%s)", getattr(bo, "ten", type(bo).__name__))
-        return bo
-    khoa = env.get("RUNWARE_API_KEY", "").strip()
-    if not khoa:
-        log.info("sửa AI: tắt (chưa có RUNWARE_API_KEY trong .env), máy chỉ làm sáng")
-        return None
-    from bo_runware import MO_HINH, URL, BoRunware, SoChiTieu
+TAT_AI = ("tat", "tắt", "off", "0", "khong", "không")
 
-    tran = float(env.get("RUNWARE_TRAN_THANG_USD", "20") or 20)
-    buoc = env.get("RUNWARE_BUOC", "").strip()
-    bo = BoRunware(
-        khoa,
-        SoChiTieu(Path(__file__).with_name("chi_tieu_runware.json")),
-        tran_thang=tran,
-        mo_hinh=env.get("RUNWARE_MO_HINH", "").strip() or MO_HINH,
-        buoc=int(buoc) if buoc else None,
-        url=env.get("RUNWARE_URL", "").strip() or URL,  # (chỉ để thử với Runware giả)
-    )
-    log.info("sửa AI: bật (Runware %s, trần $%.2f/tháng, tháng này đã chi $%.2f cho %d ảnh)", bo.mo_hinh, tran,
-             bo.so.da_chi(), bo.so.so_anh())
+
+def tao_bo_ai(env) -> object | None:
+    """Bộ sửa ảnh AI (việc sua_ai). Mặc định Qwen-Image-Edit-2511 chạy ngay trên card máy này (bo_qwen.py: chưa cài thư viện
+    hay chưa tải mô hình thì nó tự báo chưa sẵn sàng, máy chỉ làm sáng). BO_AI=ten_file:TenLop để đổi bộ khác (cùng các hàm
+    tai / nha / sua như bo_sua.py), BO_AI=tat để tắt hẳn sửa AI."""
+    ten = (env.get("BO_AI") or "").strip() or "bo_qwen:BoQwen"
+    if ten.lower() in TAT_AI:
+        log.info("sửa AI: tắt (BO_AI=%s), máy chỉ làm sáng", ten)
+        return None
+    if (env.get("RUNWARE_API_KEY") or "").strip():
+        log.warning("RUNWARE_API_KEY trong .env không còn dùng (sửa AI chạy ngay trên card): xoá dòng đó đi")
+    try:
+        bo = nap_bo_sua(ten)
+    except Exception as e:  # noqa: BLE001  (cấu hình sai: vẫn chạy làm sáng)
+        log.error("sửa AI: tắt (không nạp được %s: %s), máy chỉ làm sáng", ten, e)
+        return None
+    log.info("sửa AI: %s", getattr(bo, "ten", type(bo).__name__))
     return bo
 
 

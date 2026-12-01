@@ -72,8 +72,20 @@ class SupabaseApi:
     def xong_viec(self, viec: str, anh_xong: str) -> bool:
         return self.rpc("xong_viec_sua_anh", {"p_id": viec, "p_anh_xong": anh_xong}) is True
 
-    def loi_viec(self, viec: str, loi: str, thu_lai: bool = True):
-        return self.rpc("loi_viec_sua_anh", {"p_id": viec, "p_loi": loi, "p_thu_lai": thu_lai})
+    def loi_viec(self, viec: str, loi: str, thu_lai: bool = True, khong_tinh: bool = False):
+        """khong_tinh: trả về hàng chờ vì máy (không phải vì ảnh), không tính là một lần thử."""
+        doi_so = {"p_id": viec, "p_loi": loi, "p_thu_lai": thu_lai}
+        if khong_tinh:
+            try:
+                return self.rpc("loi_viec_sua_anh", {**doi_so, "p_khong_tinh": True})
+            except LoiApi as e:
+                if e.ma not in (400, 404):  # máy chủ chưa chạy 0006 (chưa có p_khong_tinh): báo như cũ
+                    raise
+        return self.rpc("loi_viec_sua_anh", doi_so)
+
+    def bao_song(self, may: str) -> bool:
+        """Báo "máy còn chạy" trong lúc đang làm một việc lâu (không nhận thêm việc)."""
+        return self.rpc("bao_song_may_sua_anh", {"p_may": may}) is True
 
     def viec_can_don(self, gioi_han: int = 50) -> list[dict]:
         return self.rpc("viec_can_don_sua_anh", {"p_gioi_han": gioi_han}) or []

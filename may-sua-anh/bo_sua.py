@@ -1,8 +1,8 @@
 """Bộ sửa ảnh: nhận ảnh gốc (byte JPEG/PNG), trả ảnh đã làm rõ (byte JPEG).
 
 Bản này là bước LÀM SÁNG (việc loại lam_sang, miễn phí, không giới hạn): xoay đúng chiều theo EXIF, kéo dãn sáng tối giữ
-nguyên màu, làm nét nhẹ. Việc sửa ảnh AI (sua_ai) do bo_runware.py làm. Muốn đổi bước làm sáng thì viết một lớp mới cùng
-ba hàm tai / nha / sua rồi đặt BO_SUA=ten_file:TenLop trong .env, không phải sửa gì khác.
+nguyên màu, làm nét nhẹ. Việc sửa ảnh AI (sua_ai) do bo_qwen.py làm, ngay trên card của máy này. Muốn đổi bước làm sáng thì
+viết một lớp mới cùng ba hàm tai / nha / sua rồi đặt BO_SUA=ten_file:TenLop trong .env, không phải sửa gì khác.
 
 Ba hàm:
   tai()  nạp mô hình lên card (gọi trước ảnh đầu tiên, và sau mỗi lần đã nhả)
@@ -25,8 +25,24 @@ class AnhHong(Exception):
 
 
 class TamNghi(Exception):
-    """Bộ sửa tạm thời không làm được (khoá dịch vụ sai, hết tiền trong tài khoản...): trả việc về hàng chờ. Bộ sửa tự biết
-    lúc nào làm lại được (san_sang()); trong lúc đó máy không nhận loại việc này."""
+    """Bộ sửa tạm thời không làm được vì máy (card hết bộ nhớ, đang bận việc khác, máy đang tắt...), không phải vì ảnh: trả
+    việc về hàng chờ, không tính là một lần thử. Bộ sửa tự biết lúc nào làm lại được (san_sang()); trong lúc đó máy không
+    nhận loại việc này."""
+
+
+def mo_anh(du_lieu: bytes):
+    """Mở ảnh người dùng gửi (PIL, RGB, đã xoay đúng chiều theo EXIF). Ảnh hỏng / quá lớn thì AnhHong."""
+    from PIL import Image, ImageOps
+
+    Image.MAX_IMAGE_PIXELS = TOI_DA_DIEM_ANH
+    try:
+        im = Image.open(io.BytesIO(du_lieu))
+        im.load()
+    except Exception as e:  # noqa: BLE001
+        raise AnhHong("Không mở được ảnh này. Bạn thử ảnh khác.") from e
+    if im.width * im.height > TOI_DA_DIEM_ANH:
+        raise AnhHong("Ảnh quá lớn. Bạn thử ảnh nhỏ hơn.")
+    return ImageOps.exif_transpose(im).convert("RGB")
 
 
 def bang_keo_sang(histogram: list[int], cat: float = 0.01, keo_toi_da: float = 1.8, ve_giua: float = 0.5) -> list[int]:
@@ -63,17 +79,9 @@ class BoSuaTam:
         pass
 
     def sua(self, du_lieu: bytes) -> bytes:
-        from PIL import Image, ImageFilter, ImageOps
+        from PIL import Image, ImageFilter
 
-        Image.MAX_IMAGE_PIXELS = TOI_DA_DIEM_ANH
-        try:
-            im = Image.open(io.BytesIO(du_lieu))
-            im.load()
-        except Exception as e:  # noqa: BLE001
-            raise AnhHong("Không mở được ảnh này. Bạn thử ảnh khác.") from e
-        if im.width * im.height > TOI_DA_DIEM_ANH:
-            raise AnhHong("Ảnh quá lớn. Bạn thử ảnh nhỏ hơn.")
-        im = ImageOps.exif_transpose(im).convert("RGB")
+        im = mo_anh(du_lieu)
         # chỉ đụng tới độ sáng (kênh Y), giữ nguyên hai kênh màu: không đổi màu da, màu áo
         y, cb, cr = im.convert("YCbCr").split()
         y = y.point(bang_keo_sang(y.histogram()))

@@ -2,14 +2,14 @@
  * Làm rõ ảnh thờ: phần thuần (không đụng mạng, máy). Kiểu dữ liệu trả về từ máy chủ (supabase/migrations/0003_sua_anh.sql,
  * 0005_loai_viec.sql), câu hiện cho người dùng theo trạng thái việc, câu báo lỗi, mã việc. Thử được bằng vitest.
  *
- * Hai loại (Khoa chốt 30/11/2026): làm sáng (lam_sang) miễn phí, không giới hạn; sửa ảnh bằng AI (sua_ai, qua Runware) mỗi
- * hồ sơ 3 lượt, giao xong mới trừ.
+ * Hai loại (Khoa chốt 30/11/2026): làm sáng (lam_sang) miễn phí, không giới hạn, vài giây; sửa ảnh bằng AI (sua_ai,
+ * Qwen-Image-Edit chạy trên card máy sửa ảnh) mỗi hồ sơ 10 lượt, giao xong mới trừ, vài phút một ảnh.
  */
 
 /** Kho ảnh tạm trên Supabase Storage (riêng tư). */
 export const KHO = 'sua-anh';
 /** Lượt sửa ảnh AI miễn phí của mỗi hồ sơ (làm sáng không tính lượt). */
-export const SO_LUOT_MIEN_PHI = 3;
+export const SO_LUOT_MIEN_PHI = 10;
 
 export type TrangThaiViec = 'cho' | 'dang_sua' | 'xong' | 'loi' | 'huy';
 export type LoaiViec = 'lam_sang' | 'sua_ai';
@@ -75,7 +75,7 @@ export function cauCho(v: Pick<ViecXem, 'trang_thai' | 'vi_tri' | 'may_song' | '
   const ai = laAi(v);
   if (v.trang_thai === 'dang_sua') {
     return ai
-      ? { tieuDe: 'Đang sửa ảnh bằng AI…', chiTiet: `Thường chưa tới một phút. ${dong}` }
+      ? { tieuDe: 'Đang sửa ảnh bằng AI…', chiTiet: `Thường mất vài phút. ${dong}` }
       : { tieuDe: 'Đang làm sáng ảnh…', chiTiet: `Chỉ vài giây. ${dong}` };
   }
   if (!v.may_song) {

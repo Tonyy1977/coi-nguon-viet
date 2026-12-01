@@ -40,13 +40,22 @@ lại với hai khoá ở bước 8 (`web-host/web`), nên nút Làm rõ ảnh v
 cài đặt Auth (SMTP, mẫu thư, Google / Apple, địa chỉ quay về), nên mấy bước đó làm trên trang Supabase. Bước 10 (máy sửa ảnh)
 cũng đã chạy: tối 30/11 Khoa tạo hồ sơ bằng email, gửi một ảnh và nhận lại kết quả (bước làm sáng).
 
-`0005_loai_viec` (cùng tối): hai loại việc, **làm sáng** miễn phí không giới hạn và **sửa ảnh AI** (Runware) 3 lượt mỗi tài
-khoản; mọi tài khoản đã có đặt lại 3/3. Đã thử trên database thật (trong giao dịch rồi huỷ): người mới 3/3, gửi một việc sửa AI
+`0005_loai_viec` (cùng tối): hai loại việc, **làm sáng** miễn phí không giới hạn và **sửa ảnh AI** (lúc đó qua Runware) 3 lượt
+mỗi tài khoản; mọi tài khoản đã có đặt lại 3/3 (0006 nâng lên 10). Đã thử trên database thật (trong giao dịch rồi huỷ): người mới 3/3, gửi một việc sửa AI
 và một việc làm sáng thì chỉ việc sửa AI giữ chỗ lượt (còn 2), máy sửa ảnh bản cũ đang chạy vẫn nhận việc làm sáng bình
 thường, loại lạ bị từ chối. Trình kiểm tra bảo mật không thêm cảnh báo mới.
 
-**Còn lại:** khoá Runware cho máy sửa ảnh (`may-sua-anh/README.md`, mục Sửa ảnh AI qua Runware; chưa có thì việc sửa AI nằm chờ,
-app báo "Sửa ảnh AI đang tạm nghỉ"), Apple khi có Apple Developer.
+`0006_ai_tren_card` (30/11, khuya): bỏ Runware, sửa AI chạy Qwen-Image-Edit-2511 ngay trên card RTX 6000 Ada của máy sửa ảnh;
+mỗi tài khoản **10 lượt** sửa AI (tài khoản đang 3 nâng lên 10, lượt đã dùng giữ nguyên); làm sáng (vài giây) đi trước sửa AI
+(vài phút), thứ tự chờ tính trong từng loại; máy báo "còn chạy" trong lúc sửa lâu (`bao_song_may_sua_anh`); trả việc vì máy
+(card bận, máy đang tắt) thì không tính lần thử (`loi_viec_sua_anh`, đối số mới `p_khong_tinh`). Supabase hỏi xác nhận vì có
+lệnh `drop function` (đổi đối số của `loi_viec_sua_anh`); Khoa ok rồi mới chạy. Đã thử trên database thật (trong giao dịch rồi
+huỷ): tài khoản có sẵn 10/10, làm sáng gửi sau vẫn được nhận trước việc sửa AI gửi trước, trả việc vì máy về hàng chờ không
+tính lần thử, gọi kiểu cũ 3 đối số vẫn được (máy sửa ảnh bản cũ đang chạy không lỗi), báo còn chạy đúng máy. Trình kiểm tra bảo
+mật không thêm cảnh báo mới.
+
+**Còn lại:** cài phần AI và tải mô hình trên máy sửa ảnh (`may-sua-anh/README.md`, mục Sửa ảnh AI trên card; chưa có thì việc
+sửa AI nằm chờ, app báo "Sửa ảnh AI đang tạm nghỉ"), Apple khi có Apple Developer.
 
 ## 1. Tạo dự án
 
@@ -203,21 +212,21 @@ App điện thoại dựng riêng: thông báo đẩy cần dựng bằng EAS c�
 
 ## 10. Máy sửa ảnh
 
-Xem `may-sua-anh/README.md` (cài, `.env` với Secret key, chạy nền bằng systemd, khoá Runware cho sửa ảnh AI).
+Xem `may-sua-anh/README.md` (cài, `.env` với Secret key, chạy nền bằng systemd, cài phần AI + tải mô hình cho sửa ảnh AI).
 
 ## 11. Thử
 
 1. Mở bản web trên điện thoại > Thờ phụng > chạm một ảnh thờ > **Làm rõ ảnh** > hiện mời tạo hồ sơ.
 2. **Dùng email** > gõ email > mã thường tới trong vài giây, có khi vài phút (xem cả Thư rác) > gõ mã của thư MỚI NHẤT (xin mã
-   lại thì mã cũ hết dùng được) > hiện hai cách: **Làm sáng** (miễn phí) và **Sửa bằng AI** (còn 3/3 lượt).
-3. **Làm sáng**: vài giây sau hiện trước / sau, không trừ lượt. **Sửa bằng AI** (máy đã có khoá Runware): thường dưới một phút,
-   trừ một lượt khi giao; mục Tôi hiện "còn 2/3 lượt". Tắt máy thì ảnh nằm chờ ("Máy sửa ảnh đang nghỉ" / "Sửa ảnh AI đang tạm
+   lại thì mã cũ hết dùng được) > hiện hai cách: **Làm sáng** (miễn phí) và **Sửa bằng AI** (còn 10/10 lượt).
+3. **Làm sáng**: vài giây sau hiện trước / sau, không trừ lượt. **Sửa bằng AI** (máy đã cài phần AI, đã tải mô hình): vài phút,
+   trừ một lượt khi giao; mục Tôi hiện "còn 9/10 lượt". Tắt máy thì ảnh nằm chờ ("Máy sửa ảnh đang nghỉ" / "Sửa ảnh AI đang tạm
    nghỉ"), bật lại là tự làm. **Dùng ảnh mới** thay ảnh thờ.
 4. Thử **Google**, **Apple** (bản web rời trang rồi quay về đúng chỗ đang dở).
 5. Mục Tôi > **Xóa tài khoản và dữ liệu**: Authentication > Users không còn người đó, Storage > `sua-anh` không còn thư mục của họ.
 
 Cả đường đi trên đã chạy thử tự động (trình duyệt thật, Supabase giả dựng trên PostgREST thật + Postgres 16, máy sửa ảnh
-thật, Runware giả): 43 / 43 bước đạt.
+thật với bộ AI thật, chỉ mô hình là giả): 46 / 46 bước đạt.
 
 ## 12. Quản lý hằng ngày
 

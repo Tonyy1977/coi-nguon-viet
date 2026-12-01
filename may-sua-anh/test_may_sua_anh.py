@@ -1,9 +1,9 @@
 """Bài thử máy sửa ảnh (không cần mạng, không cần Supabase thật).  Chạy:  python3 -m unittest -v"""
 from __future__ import annotations
 
-import base64
 import io
 import json
+import os
 import tempfile
 import threading
 import time
@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from bo_runware import BoRunware, SoChiTieu, kich_thuoc_ai
+from bo_qwen import LENH, LENH_TRANH, BoQwen, co_anh_ra, doc_card, la_het_bo_nho, thieu_mo_hinh
 from bo_sua import AnhHong, BoSuaTam, TamNghi, bang_keo_sang, nap_bo_sua
 from may_sua_anh import MaySuaAnh, bao_qua_may_chu_nhac, tao_bo_ai
 from supabase_api import LoiApi, LoiMang, SupabaseApi
@@ -73,9 +73,15 @@ class ApiGia:
         self.goi.append(("xong", vid, duong))
         return self.xong_tra
 
-    def loi_viec(self, vid, loi, thu_lai=True):
-        self.goi.append(("loi", vid, loi, thu_lai))
+    def loi_viec(self, vid, loi, thu_lai=True, khong_tinh=False):
+        self.goi.append(("loi", vid, loi, thu_lai, khong_tinh))
         return "cho" if thu_lai else "loi"
+
+    def bao_song(self, may):
+        self.goi.append(("song", may))
+        if getattr(self, "loi_song", None):
+            raise self.loi_song
+        return True
 
     def xoa(self, ten):
         self.goi.append(("xoa", tuple(ten)))
@@ -229,8 +235,8 @@ class ThuMaySuaAnh(unittest.TestCase):
         self.assertEqual(Image.open(io.BytesIO(api.anh[f"{UID}/v1/xong.jpg"])).format, "JPEG")
         self.assertEqual(da_bao, ["v1"])
         self.assertEqual(self.bo.lan_tai, 1)
-        self.assertEqual(api.phien_ban, "1.1 tam-1")  # bảng may_sua_anh biết máy đang chạy bộ sửa nào
-        self.assertEqual(api.loai, ["lam_sang"])  # chưa có Runware: chỉ nhận làm sáng
+        self.assertEqual(api.phien_ban, "1.2 tam-1")  # bảng may_sua_anh biết máy đang chạy bộ sửa nào
+        self.assertEqual(api.loai, ["lam_sang"])  # không có bộ AI: chỉ nhận làm sáng
         self.assertFalse(may.mot_vong())  # hết việc
 
     def test_khong_dia_chi_bao_thi_khong_bao(self):
@@ -341,7 +347,7 @@ class ThuMaySuaAnh(unittest.TestCase):
         may = MaySuaAnh(api, BoGia(), "may-thu", dong_ho=DongHo(), bo_ai=ai)
         self.assertTrue(may.mot_vong())
         self.assertEqual(api.loai, ["lam_sang", "sua_ai"])
-        self.assertEqual(api.phien_ban, "1.1 tam-1+ai-gia")
+        self.assertEqual(api.phien_ban, "1.2 tam-1+ai-gia")
         self.assertEqual(ai.lan_sua, 1)
         self.assertEqual(Image.open(io.BytesIO(api.anh[f"{UID}/v1/xong.jpg"])).getpixel((45, 60))[0] > 150, True)
         self.assertTrue(may.mot_vong())
@@ -367,184 +373,399 @@ class ThuMaySuaAnh(unittest.TestCase):
         self.assertEqual(api.loai, ["lam_sang", "sua_ai"])
         self.assertIn(("xong", "v1", f"{UID}/v1/xong.jpg"), api.goi)
 
-    def test_tam_nghi_tra_viec_ve_hang_cho(self):
+    def test_tam_nghi_tra_viec_ve_hang_cho_khong_tinh_lan_thu(self):
         api = ApiGia([viec("v1", loai="sua_ai")], {f"{UID}/v1/goc.jpg": anh_jpeg()})
-        may = MaySuaAnh(api, BoGia(), "may-thu", dong_ho=DongHo(), bo_ai=BoAiGia(loi=TamNghi("hết tiền")))
+        may = MaySuaAnh(api, BoGia(), "may-thu", dong_ho=DongHo(), bo_ai=BoAiGia(loi=TamNghi("card hết bộ nhớ")))
         may.mot_vong()
         loi = [g for g in api.goi if g[0] == "loi"]
         self.assertEqual(len(loi), 1)
         self.assertTrue(loi[0][3])  # thử lại
+        self.assertTrue(loi[0][4])  # vì máy, không phải vì ảnh: không tính lần thử
         self.assertNotIn("xong", [g[0] for g in api.goi])
 
     def test_tao_bo_ai_theo_env(self):
-        self.assertIsNone(tao_bo_ai({}))
-        self.assertIsInstance(tao_bo_ai({"BO_AI": "bo_sua:BoSuaTam", "RUNWARE_API_KEY": "k"}), BoSuaTam)  # mô hình trên máy
-        bo = tao_bo_ai({"RUNWARE_API_KEY": "k", "RUNWARE_TRAN_THANG_USD": "5", "RUNWARE_BUOC": "25"})
-        self.assertIsInstance(bo, BoRunware)
-        self.assertEqual((bo.tran_thang, bo.buoc, bo.mo_hinh), (5.0, 25, "alibaba:qwen-image-edit@2511"))
+        self.assertIsInstance(tao_bo_ai({}), BoQwen)  # mặc định: Qwen trên card (tự báo chưa sẵn sàng nếu chưa cài)
+        self.assertIsNone(tao_bo_ai({"BO_AI": "tat"}))
+        self.assertIsNone(tao_bo_ai({"BO_AI": "Tắt"}))
+        with self.assertLogs("may-sua-anh", "WARNING") as cm:
+            self.assertIsInstance(tao_bo_ai({"BO_AI": "bo_sua:BoSuaTam", "RUNWARE_API_KEY": "k"}), BoSuaTam)
+        self.assertIn("RUNWARE_API_KEY", cm.output[0])  # Runware đã bỏ: nhắc xoá khoá cũ
+        with self.assertLogs("may-sua-anh", "ERROR"):
+            self.assertIsNone(tao_bo_ai({"BO_AI": "khong_co_file:Lop"}))  # cấu hình sai: vẫn làm sáng
+
+    def test_ly_do_nghi_khong_ghi_lap(self):
+        class BoNghi(BoAiGia):
+            ly_do = "card đang bận: còn trống 10.1 GB"
+
+            def vi_sao_nghi(self):
+                return self.ly_do
+
+        ai = BoNghi(san=False)
+        dh = DongHo()
+        may = MaySuaAnh(ApiGia(), BoGia(), "may-thu", dong_ho=dh, bo_ai=ai)
+        with self.assertLogs("may-sua-anh", "WARNING") as cm:
+            may.loai_nhan()
+            ai.ly_do = "card đang bận: còn trống 9.8 GB"  # chỉ số GB đổi: không ghi lại
+            may.loai_nhan()
+            ai.ly_do = "chưa tải mô hình: chạy  hf download x"  # đổi lý do: ghi
+            may.loai_nhan()
+            dh.t += 1800  # còn nghỉ: nửa giờ nhắc lại
+            may.loai_nhan()
+        self.assertEqual(len(cm.output), 3, cm.output)
+
+    # ---------- việc lâu: báo máy còn chạy, máy tắt thì thôi ----------
+    def test_viec_lau_van_bao_may_con_chay(self):
+        class BoCham(BoAiGia):
+            def sua(self, du_lieu):
+                time.sleep(0.35)
+                return super().sua(du_lieu)
+
+        api = ApiGia([viec("v1", loai="sua_ai")], {f"{UID}/v1/goc.jpg": anh_jpeg()})
+        may = MaySuaAnh(api, BoGia(), "may-thu", dong_ho=DongHo(), bo_ai=BoCham(), nhip_song=0.1)
+        self.assertTrue(may.mot_vong())
+        song = [g for g in api.goi if g[0] == "song"]
+        self.assertGreaterEqual(len(song), 2)
+        self.assertEqual(song[0], ("song", "may-thu"))
+        self.assertIn(("xong", "v1", f"{UID}/v1/xong.jpg"), api.goi)
+        time.sleep(0.25)
+        self.assertEqual(len([g for g in api.goi if g[0] == "song"]), len(song))  # xong việc thì thôi báo
+
+    def test_bao_song_loi_thi_viec_van_xong(self):
+        class BoCham(BoAiGia):
+            def sua(self, du_lieu):
+                time.sleep(0.25)
+                return super().sua(du_lieu)
+
+        api = ApiGia([viec("v1", loai="sua_ai")], {f"{UID}/v1/goc.jpg": anh_jpeg()})
+        api.loi_song = LoiApi(404, "Could not find the function")  # máy chủ chưa chạy 0006
+        may = MaySuaAnh(api, BoGia(), "may-thu", dong_ho=DongHo(), bo_ai=BoCham(), nhip_song=0.05)
+        may.mot_vong()
+        self.assertIn(("xong", "v1", f"{UID}/v1/xong.jpg"), api.goi)
+
+    def test_viec_nhanh_khong_bao_them(self):
+        api = ApiGia([viec()], {f"{UID}/v1/goc.jpg": anh_jpeg()})
+        self.tao(api).mot_vong()
+        self.assertNotIn("song", [g[0] for g in api.goi])
+
+    def test_may_chay_dua_hieu_dung_cho_bo_ai(self):
+        ai = BoQwen(env={}, nap_pipe=lambda bo: None)
+        may = MaySuaAnh(ApiGia(), BoGia(), "may-thu", dong_ho=DongHo(), bo_ai=ai)
+        dung = threading.Event()
+        dung.set()
+        may.chay(dung)
+        self.assertIs(ai.dung, dung)
 
 
-# ---------- Runware giả ----------
-class RunwareGia(BaseHTTPRequestHandler):
-    nhan = []
-    che_do = "ok"     # ok / cham / 401 / 402 / 400 / 500
-    gia = 0.0525
-    lan_hoi = 0
-
-    def do_POST(self):
-        n = int(self.headers.get("Content-Length") or 0)
-        viec = json.loads(self.rfile.read(n))
-        RunwareGia.nhan.append(({k.lower(): v for k, v in self.headers.items()}, viec))
-        t = viec[0]
-        cd = RunwareGia.che_do
-        if cd in ("401", "402", "400", "500"):
-            loi = {"401": ("invalidApiKey", "Invalid API key"), "402": ("insufficientCredits", "Insufficient credits"),
-                   "400": ("invalidReferenceImages", "Bad image"), "500": ("internal", "boom")}[cd]
-            return self.tra(int(cd), {"errors": [{"code": loi[0], "message": loi[1], "taskUUID": t.get("taskUUID")}]})
-        if t["taskType"] == "imageInference" and cd == "cham":
-            return self.tra(200, {"data": [{"taskType": "imageInference", "taskUUID": t["taskUUID"], "status": "processing"}]})
-        if t["taskType"] == "getResponse":
-            RunwareGia.lan_hoi += 1
-            if RunwareGia.lan_hoi < 2:
-                return self.tra(200, {"data": [{"taskType": "imageInference", "taskUUID": t["taskUUID"], "status": "processing"}]})
-        w, h = (t.get("width") or 768), (t.get("height") or 1024)
-        ra = io.BytesIO()
-        Image.new("RGB", (w, h), (10, 200, 10)).save(ra, "JPEG")
-        return self.tra(200, {"data": [{"taskType": "imageInference", "taskUUID": t["taskUUID"], "imageUUID": "x",
-                                         "imageBase64Data": base64.b64encode(ra.getvalue()).decode(), "cost": RunwareGia.gia,
-                                         "status": "success"}]})
-
-    def tra(self, ma, d):
-        b = json.dumps(d).encode()
-        self.send_response(ma)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(b)))
-        self.end_headers()
-        self.wfile.write(b)
-
-    def log_message(self, *a):
-        pass
+# ---------- Sửa ảnh AI trên card (bo_qwen.py), với mô hình giả ----------
+class OutOfMemoryError(RuntimeError):
+    """Như torch.cuda.OutOfMemoryError (bo_qwen nhận ra theo tên, không cần torch)."""
 
 
-class ThuBoRunware(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.srv = HTTPServer(("127.0.0.1", 0), RunwareGia)
-        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
-        cls.url = f"http://127.0.0.1:{cls.srv.server_port}/v1"
+class PipeGia:
+    """Giả QwenImageEditPlusPipeline: ghi lại đối số, gọi callback mỗi bước như diffusers, trả ảnh xanh đúng cỡ xin."""
 
-    @classmethod
-    def tearDownClass(cls):
-        cls.srv.shutdown()
+    def __init__(self, loi=None, dong_ho=None, giay_moi_buoc=0.0, guidance_embeds=False):
+        self.loi = loi
+        self.dong_ho = dong_ho
+        self.giay_moi_buoc = giay_moi_buoc
+        self.goi = []
+        self.transformer = type("T", (), {"config": type("C", (), {"guidance_embeds": guidance_embeds})()})()
 
+    def __call__(self, **kw):
+        self.goi.append(kw)
+        if self.loi:
+            raise self.loi
+        for i in range(kw["num_inference_steps"]):
+            if self.dong_ho is not None:
+                self.dong_ho.t += self.giay_moi_buoc
+            ra = kw["callback_on_step_end"](self, i, 1000 - i, {"latents": "L"})
+            assert ra == {"latents": "L"}
+        anh = Image.new("RGB", (kw["width"], kw["height"]), (10, 200, 10))
+        return type("Ra", (), {"images": [anh]})()
+
+
+class ThuBoQwen(unittest.TestCase):
     def setUp(self):
-        RunwareGia.nhan.clear()
-        RunwareGia.che_do = "ok"
-        RunwareGia.gia = 0.0525
-        RunwareGia.lan_hoi = 0
-        self.thu_muc = tempfile.TemporaryDirectory()
-        self.tep = Path(self.thu_muc.name) / "chi_tieu_runware.json"
-        self.gio = [time.mktime((2026, 12, 1, 10, 0, 0, 0, 0, -1))]
-        self.da_ngu = []
+        self.dh = DongHo()
+        self.card = (46.5, 48.0)
+        self.ram = 120.0
+        self.thieu_tv = []
+        self.thieu_mh = ""
+        self.pipe = PipeGia(dong_ho=self.dh)
+        self.lan_nap = 0
+        self.loi_nap = None
 
-    def tearDown(self):
-        self.thu_muc.cleanup()
+    def nap(self, bo):
+        self.lan_nap += 1
+        if self.loi_nap:
+            raise self.loi_nap
+        return self.pipe
 
-    def bo(self, tran=20.0, buoc=None):
-        dh = lambda: self.gio[0]  # noqa: E731
-        return BoRunware("rw-khoa", SoChiTieu(self.tep, dong_ho=dh), tran_thang=tran, buoc=buoc, url=self.url,
-                         cho_giay=10, dong_ho=dh, ngu=lambda g: self.da_ngu.append(g))
+    def bo(self, **env):
+        return BoQwen(env=env, nap_pipe=self.nap, doc_card=lambda so: self.card, doc_ram=lambda: self.ram,
+                      thieu_thu_vien=lambda: self.thieu_tv, thieu_mo_hinh=lambda m: self.thieu_mh,
+                      tao_seed=lambda s: ("seed", s), dong_ho=self.dh)
 
-    def test_kich_thuoc(self):
-        self.assertEqual(kich_thuoc_ai(900, 1200), (768, 1024))   # ảnh thờ 3:4
-        self.assertEqual(kich_thuoc_ai(1200, 900), (1024, 768))
-        self.assertEqual(kich_thuoc_ai(500, 500), (1024, 1024))
-        self.assertEqual(kich_thuoc_ai(300, 1200), (512, 2048))   # dài quá: cạnh ngắn vẫn đủ 512
-        for w, h in ((901, 1203), (640, 480), (3000, 4000), (37, 50)):
-            a, b = kich_thuoc_ai(w, h)
-            self.assertTrue(a % 16 == 0 and b % 16 == 0 and 512 <= a <= 2048 and 512 <= b <= 2048, (w, h, a, b))
+    def test_co_anh_ra(self):
+        self.assertEqual(co_anh_ra(900, 1200), (896, 1184))    # ảnh thờ 3:4 app gửi lên (như diffusers tự tính)
+        self.assertEqual(co_anh_ra(1200, 900), (1184, 896))
+        self.assertEqual(co_anh_ra(500, 500), (1024, 1024))
+        self.assertEqual(co_anh_ra(300, 1200), (512, 2048))
+        for w, h in ((901, 1203), (640, 480), (3000, 4000), (37, 50), (100, 5000)):
+            a, b = co_anh_ra(w, h)
+            self.assertTrue(a % 32 == 0 and b % 32 == 0 and 256 <= a <= 2048 and 256 <= b <= 2048, (w, h, a, b))
+        with self.assertRaises(ValueError):
+            co_anh_ra(0, 10)
 
-    def test_gui_dung_yeu_cau_va_tra_dung_co(self):
-        bo = self.bo(buoc=25)
+    def test_cau_hinh(self):
+        bo = self.bo()
+        self.assertEqual((bo.mo_hinh, bo.cach, bo.buoc, bo.cfg, bo.so_card, bo.can_gb, bo.toi_da_giay),
+                         ("Qwen/Qwen-Image-Edit-2511", "fp8", 30, 4.0, 0, 40.0, 600.0))
+        self.assertEqual(bo.ten, "qwen-image-edit-2511-fp8")  # hiện trong bảng may_sua_anh
+        bo = self.bo(QWEN_CACH="BF16", QWEN_BUOC="40", QWEN_CFG="3.5", QWEN_CARD="1", QWEN_TOI_DA_PHUT="15",
+                     QWEN_MO_HINH="/data/mo-hinh/Qwen-Image-Edit-2511/")
+        self.assertEqual((bo.cach, bo.buoc, bo.cfg, bo.so_card, bo.can_gb, bo.toi_da_giay), ("bf16", 40, 3.5, 1, 44.0, 900.0))
+        self.assertEqual(bo.ten, "qwen-image-edit-2511-bf16")
+        self.assertEqual(self.bo(QWEN_CAN_GB="30").can_gb, 30.0)
+        for sai in ({"QWEN_CACH": "int4"}, {"QWEN_BUOC": "0"}, {"QWEN_CFG": "50"}, {"QWEN_BUOC": "ba"}):
+            with self.assertRaises(ValueError, msg=sai):
+                self.bo(**sai)
+
+    def test_san_sang_theo_dieu_kien(self):
+        bo = self.bo()
+        self.assertTrue(bo.san_sang())
+        self.assertEqual(self.lan_nap, 0)  # chỉ xem, chưa nạp
+        cases = [
+            ("thieu_tv", ["torch", "diffusers"], "chưa cài torch, diffusers: pip install -r requirements-ai.txt"),
+            ("thieu_mh", "chưa tải mô hình: chạy  hf download Qwen/Qwen-Image-Edit-2511", "chưa tải mô hình"),
+            ("card", None, "nvidia-smi"),
+            ("card", (10.2, 48.0), "card đang bận: còn trống 10.2 / 48 GB, cần 40 GB"),
+            ("ram", 12.0, "RAM máy còn trống 12 GB, cần khoảng 18 GB"),
+        ]
+        for ten, gia_tri, chu in cases:
+            self.setUp()
+            setattr(self, ten, gia_tri)
+            bo = self.bo()
+            self.assertFalse(bo.san_sang(), ten)
+            self.assertIn(chu, bo.vi_sao_nghi(), ten)
+        self.setUp()
+        self.ram = 40.0
+        bo = self.bo(QWEN_CACH="bf16")
+        self.assertIn("hay dùng QWEN_CACH=fp8", bo.vi_sao_nghi())  # bf16 cần dư khoảng 58 GB RAM
+
+    def test_nho_ket_qua_30_giay(self):
+        bo = self.bo()
+        self.card = (5.0, 48.0)
+        self.assertIn("card đang bận", bo.vi_sao_nghi())
+        self.card = (46.0, 48.0)
+        self.dh.t += 10
+        self.assertFalse(bo.san_sang())  # chưa tới 30 giây: chưa xem lại
+        self.dh.t += 25
+        self.assertTrue(bo.san_sang())
+
+    def test_da_nap_thi_khong_xem_card(self):
+        bo = self.bo()
+        bo.tai()
+        self.card = (3.0, 48.0)  # mô hình của chính mình đang giữ card
+        self.dh.t += 60
+        self.assertTrue(bo.san_sang())
+        bo.tai()
+        self.assertEqual(self.lan_nap, 1)  # nạp rồi thì thôi
+
+    def test_sua_goi_dung_mo_hinh_tra_dung_co(self):
+        bo = self.bo()
         ra = bo.sua(anh_jpeg(900, 1200))
         im = Image.open(io.BytesIO(ra))
         self.assertEqual((im.format, im.size), ("JPEG", (900, 1200)))  # trả đúng cỡ ảnh gốc
-        self.assertGreater(im.getpixel((450, 600))[1], 150)            # là ảnh Runware trả
-        h, ds = RunwareGia.nhan[0]
-        self.assertEqual(h["authorization"], "Bearer rw-khoa")
-        self.assertEqual(len(ds), 1)
-        t = ds[0]
-        self.assertEqual((t["taskType"], t["model"], t["width"], t["height"]), ("imageInference", "alibaba:qwen-image-edit@2511", 768, 1024))
-        self.assertEqual((t["outputType"], t["outputFormat"], t["includeCost"], t["numberResults"], t["steps"]), ("base64Data", "JPG", True, 1, 25))
-        anh_vao = t["inputs"]["referenceImages"][0]
-        self.assertTrue(anh_vao.startswith("data:image/jpeg;base64,"))
-        self.assertEqual(Image.open(io.BytesIO(base64.b64decode(anh_vao.split(",", 1)[1]))).size, (768, 1024))
-        self.assertIn("Keep the person's face", t["positivePrompt"])
-        self.assertIn("colorized", t["negativePrompt"])
-        # ghi tiền đã chi
-        self.assertEqual(json.loads(self.tep.read_text()), {"thang": "2026-12", "usd": 0.0525, "so_anh": 1})
+        self.assertGreater(im.getpixel((450, 600))[1], 150)            # là ảnh mô hình vẽ
+        self.assertEqual(self.lan_nap, 1)                               # chưa nạp thì tự nạp
+        kw = self.pipe.goi[0]
+        self.assertEqual(len(kw["image"]), 1)
+        self.assertEqual((kw["image"][0].mode, kw["image"][0].size), ("RGB", (900, 1200)))
+        self.assertEqual((kw["prompt"], kw["negative_prompt"]), (LENH, LENH_TRANH))
+        self.assertEqual((kw["true_cfg_scale"], kw["num_inference_steps"], kw["width"], kw["height"]), (4.0, 30, 896, 1184))
+        self.assertEqual((kw["num_images_per_prompt"], kw["generator"], kw["output_type"]), (1, ("seed", 0), "pil"))
+        self.assertNotIn("guidance_scale", kw)  # mô hình không chưng cất guidance: không gửi (diffusers chỉ cảnh báo)
+        self.assertIn("Keep the person's face", LENH)
+        self.assertIn("colorized", LENH_TRANH)
 
-    def test_tran_thang_va_sang_thang_moi(self):
-        bo = self.bo(tran=0.05)
-        self.assertTrue(bo.san_sang())
+    def test_guidance_embeds(self):
+        self.pipe = PipeGia(guidance_embeds=True)
+        self.bo().sua(anh_jpeg())
+        self.assertEqual(self.pipe.goi[0]["guidance_scale"], 1.0)
+
+    def test_xoay_dung_chieu_theo_exif(self):
+        im = Image.new("RGB", (120, 90), (200, 100, 50))
+        exif = im.getexif()
+        exif[0x0112] = 6
+        ra = io.BytesIO()
+        im.save(ra, "JPEG", exif=exif)
+        self.assertEqual(Image.open(io.BytesIO(self.bo().sua(ra.getvalue()))).size, (90, 120))
+        self.assertEqual(self.pipe.goi[0]["image"][0].size, (90, 120))
+
+    def test_anh_hong_anh_nho(self):
+        bo = self.bo()
+        with self.assertRaises(AnhHong):
+            bo.sua(b"khong phai anh")
+        with self.assertRaises(AnhHong):
+            bo.sua(anh_jpeg(50, 60))
+        self.assertEqual((self.lan_nap, self.pipe.goi), (0, []))  # ảnh hỏng: không nạp mô hình
+
+    def test_het_bo_nho_khi_sua(self):
+        bo = self.bo()
+        bo.tai()
+        self.pipe.loi = OutOfMemoryError("CUDA out of memory. Tried to allocate 2.00 GiB")
+        with self.assertRaises(TamNghi):
+            bo.sua(anh_jpeg())
+        self.assertIsNone(bo.pipe)  # nhả hẳn
+        self.assertFalse(bo.san_sang())
+        self.assertIn("hết bộ nhớ", bo.vi_sao_nghi())
+        self.dh.t += 301
+        self.assertTrue(bo.san_sang())  # 5 phút sau xem lại card
+        self.pipe.loi = None
         bo.sua(anh_jpeg())
-        self.assertFalse(bo.san_sang())  # đã chi $0.0525 >= $0.05
-        self.assertIn("trần", bo.vi_sao_nghi())
-        bo2 = self.bo(tran=0.05)        # bật lại máy: đọc từ file, vẫn hết
-        self.assertFalse(bo2.san_sang())
-        self.gio[0] = time.mktime((2027, 1, 1, 0, 5, 0, 0, 0, -1))
-        self.assertTrue(bo2.san_sang())  # tháng mới
-        self.assertEqual(bo2.so.da_chi(), 0.0)
+        self.assertEqual(self.lan_nap, 2)  # nạp lại
 
-    def test_qua_120_giay_thi_hoi_lai(self):
-        RunwareGia.che_do = "cham"
-        ra = self.bo().sua(anh_jpeg())
-        self.assertEqual(Image.open(io.BytesIO(ra)).size, (90, 120))
-        loai = [ds[0]["taskType"] for _, ds in RunwareGia.nhan]
-        self.assertEqual(loai, ["imageInference", "getResponse", "getResponse"])
-        self.assertEqual(len(self.da_ngu), 2)
+    def test_het_bo_nho_khi_nap(self):
+        self.loi_nap = OutOfMemoryError("CUDA out of memory")
+        bo = self.bo()
+        with self.assertRaises(TamNghi):
+            bo.tai()
+        self.assertIsNone(bo.pipe)
+        self.assertIn("không đủ bộ nhớ để nạp", bo.vi_sao_nghi())
+        self.dh.t += 599
+        self.assertFalse(bo.san_sang())
+        self.dh.t += 2
+        self.assertTrue(bo.san_sang())
 
-    def test_sai_khoa_thi_tam_nghi_15_phut(self):
-        RunwareGia.che_do = "401"
+    def test_nap_loi_khac(self):
+        self.loi_nap = OSError("Error no file named diffusion_pytorch_model.safetensors found")
+        bo = self.bo()
+        with self.assertLogs("may-sua-anh", "ERROR"):
+            with self.assertRaises(TamNghi):
+                bo.tai()
+        self.assertIn("chưa nạp được mô hình: OSError", bo.vi_sao_nghi())
+        self.dh.t += 901
+        self.assertTrue(bo.san_sang())
+
+    def test_loi_khac_khi_sua_thi_nem_ra(self):
+        bo = self.bo()
+        self.pipe.loi = ValueError("lạ")
+        with self.assertRaises(ValueError):  # máy trả việc về hàng chờ, có tính lần thử
+            bo.sua(anh_jpeg())
+        self.assertIsNotNone(bo.pipe)
+        self.assertTrue(bo.san_sang())
+
+    def test_may_tat_giua_chung(self):
+        bo = self.bo()
+        bo.dung = threading.Event()
+        bo.dung.set()
+        with self.assertRaises(TamNghi) as cm:
+            bo.sua(anh_jpeg())
+        self.assertIn("máy đang tắt", str(cm.exception))
+        self.assertIsNotNone(bo.pipe)
+        self.assertTrue(bo.san_sang())  # không tạm nghỉ
+        self.assertIsNone(cm.exception.__context__)  # lỗi mới, không giữ lại lỗi cũ (và mô hình trong đó)
+
+    def test_qua_gio_thi_thoi_va_nha(self):
+        self.pipe = PipeGia(dong_ho=self.dh, giay_moi_buoc=30)  # 30 bước x 30 giây > 10 phút
         bo = self.bo()
         with self.assertRaises(TamNghi):
             bo.sua(anh_jpeg())
-        self.assertFalse(bo.san_sang())
-        self.assertIn("khoá", bo.vi_sao_nghi())
-        self.gio[0] += 901
+        self.assertIsNone(bo.pipe)
+        self.assertIn("quá 10 phút", bo.vi_sao_nghi())
+        self.dh.t += 1801
         self.assertTrue(bo.san_sang())
-        self.assertFalse(self.tep.exists())  # lỗi thì không tính tiền
 
-    def test_het_tien_thi_tam_nghi_1_gio(self):
-        RunwareGia.che_do = "402"
+    def test_nha(self):
         bo = self.bo()
-        with self.assertRaises(TamNghi):
-            bo.sua(anh_jpeg())
-        self.gio[0] += 1000
-        self.assertFalse(bo.san_sang())
-        self.gio[0] += 2700
-        self.assertTrue(bo.san_sang())
+        bo.nha()  # chưa nạp: không sao
+        bo.tai()
+        self.assertIsNotNone(bo.pipe)
+        bo.nha()
+        self.assertIsNone(bo.pipe)
 
-    def test_yeu_cau_hong_thi_bao_loi_khong_thu_lai(self):
-        RunwareGia.che_do = "400"
-        with self.assertRaises(AnhHong):
-            self.bo().sua(anh_jpeg())
+    def test_la_het_bo_nho(self):
+        self.assertTrue(la_het_bo_nho(OutOfMemoryError("x")))
+        self.assertTrue(la_het_bo_nho(RuntimeError("CUDA out of memory. Tried to allocate 20.00 MiB")))
+        self.assertFalse(la_het_bo_nho(ValueError("x")))
 
-    def test_runware_loi_phia_ho_thi_thu_lai(self):
-        RunwareGia.che_do = "500"
-        with self.assertRaises(RuntimeError):
-            self.bo().sua(anh_jpeg())
+    def test_may_sua_anh_dung_bo_qwen(self):
+        anh = {f"{UID}/v1/goc.jpg": anh_jpeg(900, 1200), f"{UID}/v2/goc.jpg": anh_jpeg()}
+        api = ApiGia([viec("v1", loai="sua_ai")], anh)
+        may = MaySuaAnh(api, BoGia(), "may-thu", dong_ho=DongHo(), bo_ai=self.bo())
+        self.assertTrue(may.mot_vong())
+        self.assertEqual(api.loai, ["lam_sang", "sua_ai"])
+        self.assertEqual(api.phien_ban, "1.2 tam-1+qwen-image-edit-2511-fp8")
+        self.assertEqual(Image.open(io.BytesIO(api.anh[f"{UID}/v1/xong.jpg"])).size, (900, 1200))
+        # card bị việc khác chiếm, mô hình đã nhả: chỉ nhận làm sáng
+        may.nha_het()
+        self.card = (8.0, 48.0)
+        self.dh.t += 60
+        api.viec.append(viec("v2", loai="sua_ai"))
+        self.assertFalse(may.mot_vong())
+        self.assertEqual(api.loai, ["lam_sang"])
 
-    def test_mat_mang_thi_thu_lai(self):
-        bo = BoRunware("k", SoChiTieu(self.tep), url="http://127.0.0.1:9/v1", cho_giay=2)
-        with self.assertRaises(ConnectionError):
-            bo.sua(anh_jpeg())
 
-    def test_anh_hong(self):
-        with self.assertRaises(AnhHong):
-            self.bo().sua(b"khong phai anh")
-        self.assertEqual(RunwareGia.nhan, [])  # không gửi đi
+class ThuMoHinhTrenDia(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.goc = Path(self.td.name) / "Qwen-Image-Edit-2511"
+        (self.goc / "transformer").mkdir(parents=True)
+        (self.goc / "text_encoder").mkdir()
+        (self.goc / "vae").mkdir()
+        (self.goc / "model_index.json").write_text("{}")
+        map_tf = {"a": "diffusion_pytorch_model-00001-of-00002.safetensors", "b": "diffusion_pytorch_model-00002-of-00002.safetensors"}
+        (self.goc / "transformer" / "diffusion_pytorch_model.safetensors.index.json").write_text(json.dumps({"weight_map": map_tf}))
+        (self.goc / "transformer" / map_tf["a"]).write_bytes(b"x")
+        (self.goc / "text_encoder" / "model.safetensors.index.json").write_text(json.dumps({"weight_map": {"c": "model-00001-of-00001.safetensors"}}))
+        (self.goc / "text_encoder" / "model-00001-of-00001.safetensors").write_bytes(b"x")
+        (self.goc / "vae" / "diffusion_pytorch_model.safetensors").write_bytes(b"x")
 
+    def tearDown(self):
+        self.td.cleanup()
+
+    def test_thu_muc_mo_hinh(self):
+        ly_do = thieu_mo_hinh(str(self.goc))
+        self.assertIn("tải chưa xong (thiếu 1 tệp, vd. transformer/diffusion_pytorch_model-00002-of-00002.safetensors)", ly_do)
+        (self.goc / "transformer" / "diffusion_pytorch_model-00002-of-00002.safetensors").write_bytes(b"x")
+        self.assertEqual(thieu_mo_hinh(str(self.goc)), "")
+        (self.goc / "vae" / "diffusion_pytorch_model.safetensors").unlink()
+        self.assertIn("vae/*.safetensors", thieu_mo_hinh(str(self.goc)))
+        (self.goc / "model_index.json").unlink()
+        self.assertIn("thiếu model_index.json", thieu_mo_hinh(str(self.goc)))
+        self.assertIn("không thấy thư mục mô hình", thieu_mo_hinh(str(self.goc) + "-khong-co"))
+
+    def test_chua_tai_tu_hugging_face(self):
+        cu = os.environ.get("HF_HUB_CACHE")
+        os.environ["HF_HUB_CACHE"] = self.td.name  # bộ nhớ đệm trống
+        try:
+            self.assertIn("chưa tải mô hình: chạy  hf download Qwen/Qwen-Image-Edit-2511", thieu_mo_hinh("Qwen/Qwen-Image-Edit-2511"))
+        finally:
+            if cu is None:
+                os.environ.pop("HF_HUB_CACHE", None)
+            else:
+                os.environ["HF_HUB_CACHE"] = cu
+
+    def test_doc_card_qua_nvidia_smi(self):
+        bin_ = Path(self.td.name) / "bin"
+        bin_.mkdir()
+        smi = bin_ / "nvidia-smi"
+        cu = os.environ["PATH"]
+        os.environ["PATH"] = str(bin_)
+        try:
+            self.assertIsNone(doc_card(0))  # không có nvidia-smi
+            smi.write_text("#!/bin/sh\necho \"$1\" > \"${0%/*}/doi_so\"\necho '48128, 49140'\n")  # (PATH chỉ còn bin_: không gọi lệnh ngoài)
+            smi.chmod(0o755)
+            trong, tong = doc_card(1)
+            self.assertEqual((round(trong, 1), round(tong, 1)), (47.0, 48.0))
+            self.assertEqual((bin_ / "doi_so").read_text().strip(), "--id=1")
+            smi.write_text("#!/bin/sh\necho 'No devices were found'\nexit 6\n")
+            self.assertIsNone(doc_card(0))
+            smi.write_text("#!/bin/sh\necho 'rác'\n")
+            self.assertIsNone(doc_card(0))
+        finally:
+            os.environ["PATH"] = cu
 
 class MayChuGia(BaseHTTPRequestHandler):
     """Máy chủ HTTP giả để thử đúng địa chỉ, đầu thư, thân thư SupabaseApi gửi đi."""

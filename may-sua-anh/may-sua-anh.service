@@ -17,7 +17,8 @@ ExecStart=/home/khoa/coi-nguon-viet/may-sua-anh/.venv/bin/python may_sua_anh.py
 Environment=PYTHONUNBUFFERED=1
 Restart=always
 RestartSec=10
-# lúc tắt: làm cho xong ảnh đang làm (thường vài giây) rồi mới dừng
+# lúc tắt: ảnh làm sáng đang làm thì làm cho xong (vài giây); ảnh sửa AI đang làm dở thì thôi sau bước đang chạy (vài
+# giây), về lại hàng chờ, bật lại làm tiếp
 TimeoutStopSec=120
 NoNewPrivileges=true
 PrivateTmp=true

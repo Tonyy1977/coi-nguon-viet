@@ -1,2 +1,2 @@
-# Bước sửa tạm (bo_sua.py) chỉ cần Pillow. Gắn mô hình AI thật thì thêm thư viện của mô hình vào đây (torch, ...).
+# Máy sửa ảnh và bước làm sáng (bo_sua.py) chỉ cần Pillow. Sửa ảnh AI trên card cần thêm requirements-ai.txt.
 Pillow>=10.0

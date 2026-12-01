@@ -1,0 +1,11 @@
+# Sửa ảnh AI ngay trên card (bo_qwen.py): Qwen-Image-Edit-2511 qua diffusers (0.37.1 trở lên mới có bản 2511). Cần
+# Python 3.10 trở lên, card NVIDIA còn trống khoảng 40 GB (RTX 6000 Ada 48 GB), driver NVIDIA mới, đĩa trống khoảng 60 GB.
+#   .venv/bin/pip install -r requirements-ai.txt
+#   .venv/bin/hf download Qwen/Qwen-Image-Edit-2511
+# Trên Linux, pip lấy torch bản có CUDA. "torch không thấy card CUDA" thì cài lại torch theo pytorch.org/get-started.
+-r requirements.txt
+torch>=2.6
+diffusers>=0.37.1
+transformers>=4.57
+accelerate>=1.0
+safetensors>=0.8
