@@ -36,7 +36,7 @@ app hỏi lại 3 giây một lần, thấy "xong" ◄───────  (b�
 cd ~/coi-nguon-viet/may-sua-anh
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt     # Python 3.10 trở lên
 cp .env.example .env && chmod 600 .env                                 # rồi điền SUPABASE_URL, SUPABASE_SECRET_KEY
-.venv/bin/python -m unittest test_may_sua_anh                          # 60 bài thử, không cần mạng, không cần card (thêm test_thu_nghiem: 5)
+.venv/bin/python -m unittest test_may_sua_anh                          # 60 bài thử, không cần mạng, không cần card (thêm test_thu_nghiem: 6)
 .venv/bin/python may_sua_anh.py                                        # chạy thử, Ctrl+C để dừng
 ```
 

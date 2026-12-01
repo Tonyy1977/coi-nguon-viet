@@ -390,7 +390,12 @@ def chay(anh_vao: list[Path], cach: list[str], ra: Path, tao_bo=BoQwen, cham: Ch
             bao += [f"== Nạp {cach_nap}: BỎ QUA ({ly_do}) ==", ""]
             continue
         t0 = time.monotonic()
-        bo.tai()
+        try:
+            bo.tai()
+        except TamNghi as e:  # (vd. BF16 nạp lỗi): ghi lại, chạy tiếp phần còn lại, vẫn ra báo cáo
+            in_ra(f"Bỏ các cách {', '.join(ds)} ({cach_nap}): {e}")
+            bao += [f"== Nạp {cach_nap}: LỖI ({e}) ==", ""]
+            continue
         bao += [f"== Nạp {cach_nap}: {time.monotonic() - t0:.0f} giây ==", *mo_ta_pipe(bo), ""]
         tong_buoc = sum(b[2] for c in ds for b in CACH[c][1]) * len(anh)
         in_ra(f"Nạp {cach_nap} xong. Chạy {len(ds)} cách x {len(anh)} ảnh, ước chừng {tong_buoc * GIAY_MOI_BUOC / 60:.0f} phút")
@@ -398,9 +403,9 @@ def chay(anh_vao: list[Path], cach: list[str], ra: Path, tao_bo=BoQwen, cham: Ch
             for c in ds:
                 try:
                     kq, nk = chay_mot_cach(bo, vao, c)
-                except TamNghi as e:
-                    in_ra(f"  {ten_anh} / {c}: thôi ({e})")
-                    bao.append(f"{ten_anh} / {c}: thôi ({e})")
+                except Exception as e:  # noqa: BLE001  (một cách lỗi thì ghi lại, các cách khác vẫn chạy)
+                    in_ra(f"  {ten_anh} / {c}: thôi ({type(e).__name__}: {e})")
+                    bao.append(f"{ten_anh} / {c}: thôi ({type(e).__name__}: {e})")
                     continue
                 kq.save(ra / f"{ten_anh}-{c}.jpg", quality=95)
                 giong = cham.giong(vao, kq)

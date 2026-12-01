@@ -100,6 +100,37 @@ class ThuThuNghiem(unittest.TestCase):
         self.assertIn("Nạp bf16: BỎ QUA (RAM máy còn trống 30 GB, cần khoảng 58 GB", (ra / "bao-cao.txt").read_text())
         self.assertEqual(len(self.pipe.goi), 1)
 
+    def test_loi_mot_phan_van_ra_bao_cao(self):
+        luu_anh(self.goc / "ba.jpg")
+        goc_tao = self.tao_bo
+
+        def tao_bo(env):
+            bo = goc_tao(env)
+            if env["QWEN_CACH"] == "bf16":
+                bo._nap_pipe = lambda b: (_ for _ in ()).throw(RuntimeError("offload hỏng"))
+            return bo
+
+        lan = {"n": 0}
+        goi_that = self.pipe.__call__
+
+        def pipe_loi(**kw):
+            lan["n"] += 1
+            if lan["n"] == 1:
+                raise ValueError("lỗi lạ ở cách đầu")
+            return goi_that(**kw)
+
+        self.pipe.__call__ = pipe_loi
+        nap = self.pipe
+        self.pipe = type("P", (), {"__call__": lambda s, **kw: pipe_loi(**kw), "scheduler": nap.scheduler})()
+        with self.assertLogs("may-sua-anh", "ERROR"):
+            ra = chay([self.goc / "ba.jpg"], ["app-1.2", "khoa-40", "bf16"], self.goc / "ra", tao_bo, cham_tat(),
+                      in_ra=lambda *a: None)
+        bao = (ra / "bao-cao.txt").read_text()
+        self.assertIn("ba / app-1.2: thôi (ValueError: lỗi lạ ở cách đầu)", bao)
+        self.assertIn("== Nạp bf16: LỖI (chưa nạp được mô hình: RuntimeError: offload hỏng) ==", bao)
+        self.assertTrue((ra / "ba-khoa-40.jpg").exists())
+        self.assertTrue((ra / "ba-luoi.jpg").exists())
+
     def test_cach_va_vung(self):
         self.assertEqual(list(CACH), ["app-1.2", "app-1.3", "khoa-40", "khoa-50", "2buoc", "bf16"])
         self.assertEqual([b[2] for b in CACH["2buoc"][1]], [40, 30])
