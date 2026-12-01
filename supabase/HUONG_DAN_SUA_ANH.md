@@ -13,6 +13,32 @@ Làm một lần. Thứ tự dưới đây là thứ tự nên làm; Apple làm 
 Trong hướng dẫn: `<ref>` là mã dự án Supabase (phần đầu của `https://<ref>.supabase.co`), `<web>` là tên miền bản web
 (vd. `demo.tenmien.com`).
 
+## Đã làm (30/11/2026)
+
+Bước 1, 2, 3 đã xong (làm qua Supabase connector):
+
+| | |
+|---|---|
+| Organization | `Coinguonviet` (gói Free) |
+| Dự án | `coi-nguon-viet`, mã (`<ref>`) **`jnipwsipasynlewedjam`**, vùng Singapore (`ap-southeast-1`), Postgres 17 |
+| Địa chỉ | `https://jnipwsipasynlewedjam.supabase.co` |
+| Khoá công khai (cho app) | `sb_publishable_dMW-jz_3us8HUBnjE27FXw_Adm7zafJ` |
+| SQL đã chạy | `0001_init`, `0002_ho_so_ton_giao`, `0003_sua_anh`, `0004_khoa_ham_trigger` (PostGIS 3.3.7 nằm trong schema `extensions`) |
+| Hàm | `xoa-tai-khoan` (Verify JWT bật) |
+| Kho | bucket `sua-anh` riêng tư, tối đa 10 MB, chỉ nhận JPEG |
+
+Đã thử thẳng trên database thật (đóng vai từng người trong một giao dịch rồi huỷ, không để lại dữ liệu): tạo tài khoản là có
+hồ sơ; người dùng gửi ảnh được vào thư mục mình, bị chặn khi gửi vào thư mục người khác hay tự gửi `xong.jpg`; tạo việc, còn
+10/10 lượt; không gọi được hàm của máy, không sửa được lượt, không thấy việc / ảnh của người khác; tài khoản ẩn danh và người
+chưa đăng nhập bị chặn; máy sửa ảnh nhận đúng việc, báo xong thì trừ 1 lượt (còn 9/10), app thấy "máy đang chạy"; lấy kết quả
+xong thì việc vào danh sách dọn kho. Trình kiểm tra bảo mật của Supabase không còn cảnh báo nào ngoài các hàm cố ý cho gọi
+(ghi trong `0004_khoa_ham_trigger.sql`).
+
+**Còn lại cần tài khoản / trang quản trị của Khoa:** bước 4 (Resend + mẫu thư), 5 (Google), 6 (Apple), 7 (địa chỉ quay về), lấy
+**Secret key** cho máy sửa ảnh (Project Settings > API Keys > Secret keys), bước 9 (không bắt buộc). Xong bước 4 và 7 (hoặc 5 và
+7) là đăng nhập chạy được; khi đó dựng lại bản web có hai khoá ở bước 8 để bật nút Làm rõ ảnh (AI). Supabase connector không
+có công cụ đổi cài đặt Auth (SMTP, mẫu thư, Google / Apple, địa chỉ quay về), nên mấy bước này phải làm trên trang Supabase.
+
 ## 1. Tạo dự án
 
 1. supabase.com > tạo organization gói **Free** (nếu chưa có) > **New project**.
@@ -24,13 +50,17 @@ Trong hướng dẫn: `<ref>` là mã dự án Supabase (phần đầu của `ht
 
 ## 2. Chạy SQL
 
-**SQL Editor**, dán và chạy lần lượt (mỗi file một lần, đúng thứ tự):
+Dự án `jnipwsipasynlewedjam` đã chạy xong (xem **Đã làm**); phần này để dựng lại trên dự án khác. **SQL Editor**, dán và chạy
+lần lượt (mỗi file một lần, đúng thứ tự):
 
 1. `supabase/migrations/0001_init.sql` (bật PostGIS, bảng, RLS, tự tạo hồ sơ khi có tài khoản mới)
 2. `supabase/migrations/0002_ho_so_ton_giao.sql`
 3. `supabase/migrations/0003_sua_anh.sql` (hàng đợi, lượt, kho ảnh tạm `sua-anh`, quyền của máy sửa ảnh)
+4. `supabase/migrations/0004_khoa_ham_trigger.sql` (hàm tạo hồ sơ chỉ chạy như trigger, không gọi thẳng qua API)
 
-Hoặc bằng Supabase CLI: `supabase link --project-ref <ref>` rồi `supabase db push`.
+Hoặc bằng Supabase CLI: `supabase link --project-ref <ref>` rồi `supabase db push` (CLI cần tên file dạng
+`<giờ>_<tên>.sql`; dự án hiện tại ghi các bản đã chạy là `20261201004833_0001_init` ... nên SQL mới về sau chạy qua
+connector hoặc SQL Editor cho khỏi lệch).
 
 Kiểm tra: **Storage** có bucket `sua-anh` (Private); **Table Editor** có `viec_sua_anh`, `luot_sua_anh`, `may_sua_anh`.
 
@@ -139,9 +169,12 @@ App đọc hai biến lúc dựng (`apps/mobile/src/lib/taiKhoan/cauHinh.ts`):
 
 ```bash
 # apps/mobile/.env (đã có trong .gitignore)
-EXPO_PUBLIC_SUPABASE_URL=https://<ref>.supabase.co
-EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_...
+EXPO_PUBLIC_SUPABASE_URL=https://jnipwsipasynlewedjam.supabase.co
+EXPO_PUBLIC_SUPABASE_KEY=sb_publishable_dMW-jz_3us8HUBnjE27FXw_Adm7zafJ
 ```
+
+Khoá công khai được phép nằm trong app và trong mã nguồn (Supabase làm ra nó cho việc đó); quyền thật do RLS giữ. Secret key
+thì không bao giờ ghi vào đây.
 
 Chưa có hai biến này thì app ẩn mục Hồ sơ và nút Làm rõ ảnh (AI), mọi thứ khác chạy như cũ. Có rồi thì dựng lại bản web (đưa
 hai biến vào lúc dựng), chạy lại `npx expo start`; bản dựng EAS thì khai báo hai biến trong môi trường của EAS.

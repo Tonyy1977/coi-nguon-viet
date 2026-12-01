@@ -11,9 +11,10 @@ Trang chủ, Thờ phụng (bàn thờ), Tôn giáo (Phật giáo: chùa; Công 
 | Phần | Trạng thái |
 |---|---|
 | `packages/lunar` | Lịch âm Việt (UTC+7), ngày lễ Phật giáo, tiết khí, can chi ngày, giờ hoàng đạo, 35 test. Xong. |
-| `supabase/migrations/0001_init.sql` | Schema + RLS (15 bảng, 36 chính sách). Đã chạy thử trên Postgres 16. |
+| `supabase/migrations/0001_init.sql` | Schema + RLS (15 bảng, 36 chính sách). Đã chạy thử trên Postgres 16, và đã chạy trên dự án Supabase thật (Postgres 17, PostGIS trong schema `extensions`). |
 | `supabase/migrations/0002_ho_so_ton_giao.sql` | Hồ sơ theo màn đầu mới (giới tính, nhóm tuổi, xưng hô, pháp danh, tên thánh), tôn giáo + `da_chon_dao`, view thống kê và hàm cho quản trị viên (xem mục **Hồ sơ, tôn giáo và thống kê trong database**). |
 | `supabase/migrations/0003_sua_anh.sql` | Làm rõ ảnh (AI): lượt miễn phí, hàng đợi cho máy sửa ảnh, kho ảnh tạm `sua-anh` (riêng tư), quyền của máy (xem **Làm rõ ảnh bằng AI** trong mục Bàn thờ). |
+| `supabase/migrations/0004_khoa_ham_trigger.sql` | Hàm tạo hồ sơ (trigger trên `auth.users`) không gọi thẳng qua API được (trình kiểm tra bảo mật của Supabase). |
 | `supabase/functions/xoa-tai-khoan` | Hàm xoá tài khoản trên máy chủ (xoá ảnh trong kho rồi xoá tài khoản). |
 | `supabase/HUONG_DAN_SUA_ANH.md` | Cài Supabase (Free, Singapore), email gửi mã (Resend), Google, Apple, nối app. |
 | `may-sua-anh/` | Máy sửa ảnh chạy trên máy Khoa: lấy việc trong hàng đợi, làm rõ, trả kết quả, dọn kho. Python + Pillow, chạy nền bằng systemd. |
@@ -256,6 +257,10 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
       đã $0.12–0.34; Zalo ZNS rẻ nhưng cần công ty ở Việt Nam.
     - Cài đặt: `supabase/HUONG_DAN_SUA_ANH.md`. Chưa đặt `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY` thì app ẩn phần
       này, mọi thứ khác như cũ.
+    - **Dự án Supabase đã tạo** (30/11/2026): `coi-nguon-viet`, mã `jnipwsipasynlewedjam`, gói Free, vùng Singapore; đã chạy SQL
+      0001–0004, có hàm `xoa-tai-khoan`, kho `sua-anh`; đã thử quyền thẳng trên database thật. Còn cài đặt Auth trên trang Supabase
+      (email qua Resend + mẫu thư có mã, Google, Apple, địa chỉ quay về) và Secret key cho máy sửa ảnh; xong thì dựng lại bản web
+      có khoá để bật nút.
     - Thử: `supabase/tests/sua_anh_tests.py` (141 kiểm tra), `may-sua-anh/test_may_sua_anh.py` (21), `test/lam-ro.test.ts` (30), và
       chạy thử tự động trên trình duyệt thật cả đường đi, 36 bước (Supabase giả dựng trên PostgREST thật + Postgres 16, máy sửa ảnh
       thật): mời tạo hồ sơ, mã email, Google rời trang rồi quay về đúng chỗ, máy nghỉ rồi bật lại, trước / sau, huỷ, báo xong khi
@@ -621,8 +626,8 @@ App chưa nối Supabase (dữ liệu vẫn trên máy); migration này chuẩn 
   quan trọng, vẫn nên đối chiếu thêm lịch chính thức khi phát hành.
 - Danh sách ngày vía trong `observances.ts` là mặc định tham khảo; mỗi chùa có thể khác.
   Cần một vị trong ban hộ tự xác nhận. (Vía Địa Tạng 30/7 chưa đưa vào vì tháng thiếu không có ngày 30.)
-- `nearby_temples()` và cột `geography` **chưa được chạy thử với PostGIS thật** (môi trường kiểm tra không có).
-  Hãy thử trên dự án Supabase thật.
+- `nearby_temples()` và cột `geography` đã tạo được trên Supabase thật (PostGIS 3.3.7 trong schema `extensions`), **chưa chạy
+  với dữ liệu chùa thật** (môi trường kiểm tra cục bộ không có PostGIS).
 - **Seed là dữ liệu giả.** Không dùng địa chỉ/giờ giấc của chùa thật khi chưa được chùa đồng ý.
 - **Nội dung kinh là chỗ giữ chỗ.** Bản dịch/phiên âm thường có bản quyền; cần bản được phép dùng.
 - Chỗ ngồi hội trường: app đã có luồng giữ chỗ (chọn trùng thì báo chọn lại), còn thiếu phía máy chủ (bảng giữ chỗ, tự nhả khi rời nệm / rớt mạng).

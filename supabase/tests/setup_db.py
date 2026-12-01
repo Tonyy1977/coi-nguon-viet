@@ -41,8 +41,8 @@ cur = db.cursor()
 cur.execute(open(STUB).read())
 
 mig = open(MIGRATION).read()
-assert "create extension if not exists postgis;" in mig
-mig = mig.replace("create extension if not exists postgis;", "-- (postgis bỏ qua khi kiểm tra)")
+assert "create extension if not exists postgis with schema extensions;" in mig
+mig = mig.replace("create extension if not exists postgis with schema extensions;", "-- (postgis bỏ qua khi kiểm tra)")
 assert "geography (point, 4326)" in mig
 mig = mig.replace("geography (point, 4326)", "text")
 assert "using gist (location)" in mig

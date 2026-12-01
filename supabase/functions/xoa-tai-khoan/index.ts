@@ -1,7 +1,7 @@
 // Xoá tài khoản: người dùng bấm "Xóa tài khoản và dữ liệu" ở mục Tôi (Apple 5.1.1(v), Google Play bắt phải có).
 // Supabase không xoá được tài khoản còn file trong Storage, nên xoá hết ảnh của người đó trong kho tạm 'sua-anh' trước
-// (qua Storage API: xoá thẳng bằng SQL thì file còn nằm lại), rồi mới xoá tài khoản. Hồ sơ, lượt, việc làm rõ ảnh xoá theo
-// (on delete cascade).
+// (qua Storage API: Supabase chặn xoá thẳng trong storage.objects bằng SQL), rồi mới xoá tài khoản. Hồ sơ, lượt, việc làm rõ
+// ảnh xoá theo (on delete cascade).
 //
 // Triển khai: Supabase > Edge Functions > Deploy a new function, tên "xoa-tai-khoan", dán file này
 // (hoặc `supabase functions deploy xoa-tai-khoan`). Hàm tự có SUPABASE_URL và khoá bí mật trong biến môi trường.

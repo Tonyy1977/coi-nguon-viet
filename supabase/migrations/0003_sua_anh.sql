@@ -9,7 +9,7 @@
 --   * Mỗi tài khoản 10 lượt miễn phí (luot_sua_anh.tong, quản trị viên đổi được). Giao ảnh xong mới trừ lượt: máy lỗi
 --     giữa chừng thì người dùng không mất lượt. Việc đang chờ / đang sửa vẫn giữ chỗ, để không gửi quá số lượt còn lại.
 --   * Ảnh chỉ nằm tạm: người dùng lấy kết quả về máy, việc lỗi / huỷ quá 1 giờ, hoặc quá 7 ngày thì máy sửa ảnh xoá cả ảnh
---     gốc lẫn kết quả (qua Storage API; xoá thẳng trong storage.objects bằng SQL thì file còn nằm lại).
+--     gốc lẫn kết quả (qua Storage API; Supabase chặn xoá thẳng trong storage.objects bằng SQL).
 --   * Máy sửa ảnh dùng khoá bí mật (service_role), chỉ để trên máy đó. Các hàm cho máy chỉ service_role gọi được.
 -- =====================================================================
 
@@ -67,9 +67,9 @@ alter table public.may_sua_anh enable row level security;
 
 -- Người dùng chỉ ĐỌC lượt và việc của mình. Mọi thay đổi đi qua các hàm bên dưới (không có policy thêm / sửa / xoá).
 create policy luot_sua_anh_select_own on public.luot_sua_anh
-  for select using (user_id = auth.uid());
+  for select using (user_id = (select auth.uid()));
 create policy viec_sua_anh_select_own on public.viec_sua_anh
-  for select using (user_id = auth.uid());
+  for select using (user_id = (select auth.uid()));
 -- may_sua_anh: không ai đọc thẳng; app hỏi qua tinh_hinh_sua_anh() / xem_viec_sua_anh().
 
 -- Tài khoản thật (không phải ẩn danh) mới dùng được.
@@ -77,6 +77,7 @@ create or replace function public.la_tai_khoan_that()
 returns boolean
 language sql
 stable
+set search_path = public
 as $$
   select auth.uid() is not null and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) = false
 $$;

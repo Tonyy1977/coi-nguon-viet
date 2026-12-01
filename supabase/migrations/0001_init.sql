@@ -10,7 +10,8 @@
 --   * Hội trường ảo dùng Supabase Realtime Presence (không có bảng ghế).
 -- =====================================================================
 
-create extension if not exists postgis;
+-- PostGIS nằm trong schema extensions như Supabase khuyên (để ở public thì bảng spatial_ref_sys lộ qua API, không có RLS).
+create extension if not exists postgis with schema extensions;
 
 -- ---------- Kiểu liệt kê ----------
 create type public.temple_tradition as enum (
@@ -32,6 +33,7 @@ create type public.report_status as enum ('open', 'reviewed', 'dismissed');
 create or replace function public.set_updated_at()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   new.updated_at = now();
@@ -44,6 +46,7 @@ create or replace function public.is_app_admin()
 returns boolean
 language sql
 stable
+set search_path = public
 as $$
   select coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'admin', false)
 $$;
@@ -128,6 +131,7 @@ create trigger temples_updated_at before update on public.temples
 create or replace function public.protect_temple_status()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 begin
   if auth.uid() is not null
@@ -366,6 +370,7 @@ returns table (
 )
 language sql
 stable
+set search_path = public, extensions
 as $$
   select t.id, t.slug, t.name, t.tradition, t.city, t.region, t.status,
          st_distance(t.location, st_setsrid(st_makepoint(p_lng, p_lat), 4326)::geography) as distance_m
@@ -408,17 +413,17 @@ alter table public.reports enable row level security;
 
 -- profiles: chỉ chủ hồ sơ đọc/sửa. Xóa tài khoản = xóa auth.users (cascade).
 create policy profiles_select_own on public.profiles
-  for select using (id = auth.uid());
+  for select using (id = (select auth.uid()));
 create policy profiles_insert_own on public.profiles
-  for insert with check (id = auth.uid());
+  for insert with check (id = (select auth.uid()));
 create policy profiles_update_own on public.profiles
-  for update using (id = auth.uid()) with check (id = auth.uid());
+  for update using (id = (select auth.uid())) with check (id = (select auth.uid()));
 create policy profiles_delete_own on public.profiles
-  for delete using (id = auth.uid());
+  for delete using (id = (select auth.uid()));
 
 -- push_tokens
 create policy push_tokens_own on public.push_tokens
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for all using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 -- temples: ai cũng xem được (trừ chùa bị từ chối); chỉ thành viên sửa; chỉ admin tạo/xóa.
 create policy temples_select on public.temples
@@ -439,7 +444,7 @@ create policy temples_delete_admin on public.temples
 -- temple_members
 create policy temple_members_select on public.temple_members
   for select using (
-    user_id = auth.uid()
+    user_id = (select auth.uid())
     or public.is_app_admin()
     or public.is_temple_member(temple_id, array['owner']::public.member_role[])
   );
@@ -456,9 +461,9 @@ create policy temple_members_delete on public.temple_members
 
 -- temple_claims: người gửi tạo và xem yêu cầu của mình; admin duyệt.
 create policy temple_claims_insert_own on public.temple_claims
-  for insert with check (user_id = auth.uid());
+  for insert with check (user_id = (select auth.uid()));
 create policy temple_claims_select on public.temple_claims
-  for select using (user_id = auth.uid() or public.is_app_admin());
+  for select using (user_id = (select auth.uid()) or public.is_app_admin());
 create policy temple_claims_update_admin on public.temple_claims
   for update using (public.is_app_admin()) with check (public.is_app_admin());
 
@@ -517,7 +522,7 @@ create policy events_write on public.events
   with check (public.is_app_admin() or public.is_temple_member(temple_id, array['owner', 'editor']::public.member_role[]));
 
 create policy event_rsvps_own on public.event_rsvps
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for all using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 create policy live_sessions_select on public.live_sessions
   for select using (exists (select 1 from public.temples t where t.id = live_sessions.temple_id));
@@ -535,7 +540,7 @@ create policy posts_select on public.posts
   );
 create policy posts_insert on public.posts
   for insert with check (
-    author_id = auth.uid()
+    author_id = (select auth.uid())
     and public.is_temple_member(temple_id, array['owner', 'editor']::public.member_role[])
     and exists (select 1 from public.temples t where t.id = posts.temple_id and t.status = 'verified')
   );
@@ -551,13 +556,13 @@ create policy posts_delete on public.posts
 
 -- follows, attendances: của riêng từng người.
 create policy follows_own on public.follows
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for all using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy attendances_own on public.attendances
-  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+  for all using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 -- reports: ai đăng nhập cũng gửi được; chỉ admin đọc và xử lý.
 create policy reports_insert on public.reports
-  for insert with check (auth.uid() is not null and reporter_id = auth.uid());
+  for insert with check ((select auth.uid()) is not null and reporter_id = (select auth.uid()));
 create policy reports_admin_select on public.reports
   for select using (public.is_app_admin());
 create policy reports_admin_update on public.reports
