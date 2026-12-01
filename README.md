@@ -258,9 +258,9 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
     - Cài đặt: `supabase/HUONG_DAN_SUA_ANH.md`. Chưa đặt `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY` thì app ẩn phần
       này, mọi thứ khác như cũ.
     - **Dự án Supabase đã tạo** (30/11/2026): `coi-nguon-viet`, mã `jnipwsipasynlewedjam`, gói Free, vùng Singapore; đã chạy SQL
-      0001–0004, có hàm `xoa-tai-khoan`, kho `sua-anh`; đã thử quyền thẳng trên database thật. Còn cài đặt Auth trên trang Supabase
-      (email qua Resend + mẫu thư có mã, Google, Apple, địa chỉ quay về) và Secret key cho máy sửa ảnh; xong thì dựng lại bản web
-      có khoá để bật nút.
+      0001–0004, có hàm `xoa-tai-khoan`, kho `sua-anh`; đã thử quyền thẳng trên database thật. Khoa cài xong Auth (email qua
+      Resend, Google, địa chỉ quay về `coinguonviet.tabx.app`) và khoá báo xong của máy chủ nhắc; bản web host đã dựng lại có khoá
+      nên nút Làm rõ ảnh (AI) đã bật. Còn: chạy máy sửa ảnh với Secret key, Apple khi có Apple Developer.
     - Thử: `supabase/tests/sua_anh_tests.py` (141 kiểm tra), `may-sua-anh/test_may_sua_anh.py` (21), `test/lam-ro.test.ts` (30), và
       chạy thử tự động trên trình duyệt thật cả đường đi, 36 bước (Supabase giả dựng trên PostgREST thật + Postgres 16, máy sửa ảnh
       thật): mời tạo hồ sơ, mã email, Google rời trang rồi quay về đúng chỗ, máy nghỉ rồi bật lại, trước / sau, huỷ, báo xong khi

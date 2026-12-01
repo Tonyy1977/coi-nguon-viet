@@ -2,7 +2,7 @@
 
 Bản web của app Cội Nguồn Việt, chạy trong Safari / Chrome trên điện thoại, dùng y như app: thêm vào màn hình chính là mở
 toàn màn hình với icon cây đa, có hộp thoại, nhắc giỗ / mùng 1 / rằm / tụng kinh bằng thông báo, Phật đường chạm một lần là ăn.
-Người xem không cài gì, chỉ mở link. Dựng từ dự án `coi-nguon-viet` ngày 28/11/2026.
+Người xem không cài gì, chỉ mở link. Dựng từ dự án `coi-nguon-viet` ngày 30/11/2026, có khoá công khai của dự án Supabase `jnipwsipasynlewedjam` (bật tạo hồ sơ và Làm rõ ảnh AI; muốn tắt thì dựng lại không đặt `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_KEY`).
 
 Thư mục này (`web-host/`) nằm trong kho mã nguồn Cội Nguồn Việt.
 

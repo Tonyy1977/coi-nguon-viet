@@ -11,7 +11,7 @@ Làm một lần. Thứ tự dưới đây là thứ tự nên làm; Apple làm 
 | Máy sửa ảnh | máy Khoa (`may-sua-anh/`) | tiền điện, chưa tới 1 kWh cho 1.000 ảnh |
 
 Trong hướng dẫn: `<ref>` là mã dự án Supabase (phần đầu của `https://<ref>.supabase.co`), `<web>` là tên miền bản web
-(vd. `demo.tenmien.com`).
+(bản thử hiện tại: `coinguonviet.tabx.app`).
 
 ## Đã làm (30/11/2026)
 
@@ -34,10 +34,13 @@ chưa đăng nhập bị chặn; máy sửa ảnh nhận đúng việc, báo xon
 xong thì việc vào danh sách dọn kho. Trình kiểm tra bảo mật của Supabase không còn cảnh báo nào ngoài các hàm cố ý cho gọi
 (ghi trong `0004_khoa_ham_trigger.sql`).
 
-**Còn lại cần tài khoản / trang quản trị của Khoa:** bước 4 (Resend + mẫu thư), 5 (Google), 6 (Apple), 7 (địa chỉ quay về), lấy
-**Secret key** cho máy sửa ảnh (Project Settings > API Keys > Secret keys), bước 9 (không bắt buộc). Xong bước 4 và 7 (hoặc 5 và
-7) là đăng nhập chạy được; khi đó dựng lại bản web có hai khoá ở bước 8 để bật nút Làm rõ ảnh (AI). Supabase connector không
-có công cụ đổi cài đặt Auth (SMTP, mẫu thư, Google / Apple, địa chỉ quay về), nên mấy bước này phải làm trên trang Supabase.
+Khoa làm xong bước 4–9 trên trang Supabase cùng ngày (nhật ký Supabase cho thấy SMTP riêng đã bật: giới hạn thư đổi từ 2 / giờ
+lên 30 / giờ; đăng nhập Google chuyển sang Google được, quay về `https://coinguonviet.tabx.app/dang-nhap`). Bản web host đã dựng
+lại với hai khoá ở bước 8 (`web-host/web`), nên nút Làm rõ ảnh (AI) và mục Hồ sơ đã bật. Supabase connector không có công cụ đổi
+cài đặt Auth (SMTP, mẫu thư, Google / Apple, địa chỉ quay về), nên mấy bước đó làm trên trang Supabase.
+
+**Còn lại:** bước 10 (máy sửa ảnh: dán **Secret key** vào `may-sua-anh/.env`, chạy nền; chưa chạy thì ảnh nằm chờ, app báo "Máy
+sửa ảnh đang nghỉ"), bước 11 (thử trên điện thoại), Apple khi có Apple Developer.
 
 ## 1. Tạo dự án
 
