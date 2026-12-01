@@ -108,9 +108,9 @@ Không còn màn trắng sau khi cập nhật:
 
 - `web/_expo/static/js/web` giữ thêm tệp JS của 12 bản trước, nên máy (hay Cloudflare, bộ đệm giữa đường) còn giữ
   `index.html` cũ vẫn mở được bản cũ, lần sau tự lên bản mới.
-- Tệp JS của app không tải được, hay máy chủ trả HTML thay cho JS: trang tự tải lại một lần (đường dẫn thêm `?cnv=...`, app
-  tự bỏ đi). Vẫn không được, hay app lỗi khi mở: hiện "Chưa mở được Cội Nguồn Việt", dòng lỗi và nút Tải lại. Mạng chậm:
-  hiện "Đang tải", 20 giây thì thêm nút Tải lại. Phần này nằm trong `index.html` (mẫu ở `apps/mobile/public/index.html`).
+- Tệp JS của app không tải được, máy chủ trả HTML thay cho JS, hay app lỗi khi mở: trang tự tải lại một lần (đường dẫn thêm
+  `?cnv=...`, app tự bỏ đi). Vẫn không được: hiện "Chưa mở được Cội Nguồn Việt", dòng lỗi và nút Tải lại. Mạng chậm: hiện
+  "Đang tải", 20 giây thì thêm nút Tải lại. Phần này nằm trong `index.html` (mẫu ở `apps/mobile/public/index.html`).
 - Muốn chắc lấy trang mới: mở `https://demo.tenmien.com/?cnv=1` (đổi thành tên miền của bạn).
 
 ## 5. Riêng tư

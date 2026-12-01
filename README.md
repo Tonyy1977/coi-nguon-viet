@@ -591,8 +591,11 @@ App chưa nối Supabase (dữ liệu vẫn trên máy); migration này chuẩn 
   lại, chữ xuống từng dòng); ba ô ngày / tháng / năm mất trong màn thêm ảnh thờ thêm `minWidth: 0` (ô nhập trên web có bề
   ngang tối thiểu nên bị tràn).
 - Bản web còn khác app: mở trang cần có mạng (app mở được khi không có mạng). Dữ liệu nằm trong trình duyệt của từng người.
-- Dự án chưa cài gói chạy web (`react-dom`, `react-native-web`); bản web dựng ở máy làm việc của Claude (`~/looks/web_host.sh`:
-  chép `src`, `assets`, `public`, thêm bản cỡ gốc cho ảnh sảnh chỉ có @2x / @3x) rồi chép vào `web-host/web`.
+- `apps/mobile` khai báo gói chạy web đúng bản Expo SDK 58: `react-dom` 19.3.0 (bằng `react`) và `react-native-web` ~0.21.4.
+  Trước 30/11/2026 thiếu `react-dom`, npm tự kéo react-dom 19.3.1 về trong khi app dùng react 19.3.0: dựng web từ mã nguồn
+  (`npm ci` rồi `npx expo export -p web`) ra trang chết ngay lúc mở, lỗi React #527. Đã thử dựng lại từ đầu bằng lockfile mới:
+  chỉ còn 19.3.0, trang mở được. Bản web trong `web-host/web` dựng ở máy làm việc của Claude (`~/looks/web_host.sh`: chép
+  `src`, `assets`, `public`, thêm bản cỡ gốc cho ảnh sảnh chỉ có @2x / @3x) rồi chép vào `web-host/web`.
 
 ## Giới hạn đã biết (cần đọc)
 

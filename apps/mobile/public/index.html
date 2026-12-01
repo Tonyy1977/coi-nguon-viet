@@ -20,7 +20,9 @@
       // Không bao giờ để màn trắng. Chỉ lo lúc mở app; app đã vẽ ra rồi thì không đụng tới nữa.
       // - Tệp JS của app không tải được (máy hay bộ đệm giữa đường còn giữ trang cũ trỏ tới tệp của bản trước, mạng chập
       //   chờn) hay nhận về trang HTML thay cho JS: tự tải lại MỘT lần, thêm ?cnv=... cho khỏi lấy trang trong bộ đệm.
-      // - Vẫn không được, hay app lỗi khi mở: hiện "Chưa mở được", dòng lỗi (chụp lại gửi người làm app) và nút Tải lại.
+      // - App lỗi khi mở (tải xong 4 giây vẫn chưa vẽ, có dòng lỗi): cũng tự tải lại MỘT lần. 30/11/2026 trang bị lỗi React #527
+      //   lúc mở, bấm Tải lại là vào được.
+      // - Vẫn không được: hiện "Chưa mở được", dòng lỗi (chụp lại gửi người làm app) và nút Tải lại.
       // - 20 giây chưa vẽ ra gì mà không có lỗi (mạng chậm): hiện "Đang tải" với nút Tải lại, vẫn chờ tiếp.
       // App vẽ ra được thì tự bỏ hết. Đánh dấu đã thử nằm ở cả đường dẫn (?cnv=) lẫn sessionStorage nên không lặp mãi.
       (function () {
@@ -163,6 +165,7 @@
             return;
           }
           var bay = Date.now();
+          if (loi && luc && bay - luc > 4000 && !daThu && !phaiHien) return taiLai();
           if (phaiHien || bay - batDau > 20000 || (luc && bay - luc > (loi ? 4000 : 10000))) ve();
         }, 500);
       })();
