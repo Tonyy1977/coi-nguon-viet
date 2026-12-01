@@ -14,6 +14,8 @@ WorkingDirectory=/var/www/coi-nguon-viet/web-host/nhac
 Environment=NHAC_PORT=8787
 # địa chỉ liên hệ của bạn (Apple cần địa chỉ thật mới gửi thông báo tới iPhone)
 Environment=NHAC_LIEN_HE=mailto:ban@email.com
+# (không bắt buộc) khoá chung với máy sửa ảnh để báo "ảnh đã làm rõ xong"; tạo bằng: openssl rand -hex 32
+#Environment=NHAC_KHOA_MAY=
 ExecStart=/usr/bin/env node server.mjs
 Restart=always
 RestartSec=5

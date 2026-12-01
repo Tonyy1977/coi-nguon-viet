@@ -1,5 +1,5 @@
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Image, LayoutAnimation, Platform, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Candles } from '@/components/ban-tho3d/Candles';
@@ -7,6 +7,7 @@ import { Censer } from '@/components/ban-tho3d/Censer';
 import { Glow } from '@/components/ban-tho3d/Glow';
 import { Rays } from '@/components/ban-tho3d/Rays';
 import { LanternGlow, SoftGlow } from '@/components/ban-tho3d/SoftGlow';
+import { LamRoAnh } from '@/components/ban-tho3d/LamRoAnh';
 import { ThemAnhModal } from '@/components/ban-tho3d/ThemAnhModal';
 import { layAnh } from '@/components/ban-tho3d/layAnh';
 import { SuaAnh } from '@/components/ban-tho3d/SuaAnh';
@@ -19,7 +20,11 @@ import { anhUri, luuAnh, xoaAnh } from '@/lib/anh';
 import { BAN_RIENG_SKIN, BOTTOM, BOTTOM_SKIN, TOP, TOP_SKIN } from '@/lib/ban-tho-skin';
 import { AnhTho, BanDuoi, BanRieng, MAX_ANH_THO, TuongId, banDuoiCuaDao, banDuoiHienTai, chonTuong, gioCuaAnh, laBanDuoi, tuongCuaDao, tuongHienTai } from '@/lib/banTho';
 import { BURN_MS, NEN_MS, huongState } from '@/lib/huong';
+import { viecChuaXong } from '@/lib/lamRo/api';
+import type { TrangThaiViec } from '@/lib/lamRo/thuan';
+import { layNhap, type NhapThemAnh } from '@/lib/nhapAnh';
 import { useStore } from '@/lib/store';
+import { useTaiKhoan } from '@/lib/taiKhoan/TaiKhoan';
 import { emWidth } from '@/lib/textFit';
 import { dark } from '@/lib/theme';
 import { todaySolar } from '@/lib/time';
@@ -62,6 +67,21 @@ export default function BanThoTab() {
   const [chonTay, setChonTay] = useState<{ ngay: string; ban: BanDuoi } | null>(null);
   const [litRieng, setLitRieng] = useState<Partial<Record<BanRieng, number | null>>>({});
   const [hoiNhac, setHoiNhac] = useState<BanRieng | null>(null);
+  // Làm rõ ảnh (AI) cho ảnh thờ đã lưu: mở màn làm rõ cho ảnh nào (và việc nào, khi mở lại việc đã gửi)
+  const { co, nguoi } = useTaiKhoan();
+  const [lamRoCho, setLamRoCho] = useState<{ anhId: string; viecId?: string } | null>(null);
+  /** việc làm rõ chưa xong hẳn của từng ảnh thờ (đang chờ, đang sửa, xong mà chưa chọn) */
+  const [viecAnh, setViecAnh] = useState<Record<string, { id: string; trang_thai: TrangThaiViec }>>({});
+  const [lanHoi, setLanHoi] = useState(0);
+  const daBao = useRef(new Set<string>());
+  // ảnh đang mở màn làm rõ: việc của ảnh đó xong thì màn ấy tự hiện kết quả, không báo thêm hộp thoại
+  const anhDangLamRo = useRef<string | null>(null);
+  const moLamRo = (anhId: string, viecId?: string) => {
+    anhDangLamRo.current = anhId;
+    setLamRoCho({ anhId, viecId });
+  };
+  /** bản web quay về sau đăng nhập Apple / Google: mở lại hộp ảnh thờ đang nhập dở */
+  const [nhap, setNhap] = useState<NhapThemAnh | null>(null);
 
   const moKhan = (k: null | 'phat' | 'tien') => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -110,7 +130,7 @@ export default function BanThoTab() {
   // bàn dưới đang mở: hôm nay có giỗ thì Gia tiên (trừ khi hôm nay đã tự chọn bàn khác), còn lại bàn chọn lần trước
   const ngayKey = `${homNay.year}-${homNay.month}-${homNay.day}`;
   // bấm thông báo nhắc cúng Thần Tài / ông Táo: mở Thờ phụng đúng bàn đó (đường dẫn /ban-tho?ban=...); tự chọn bàn khác thì bỏ
-  const { ban: banLink } = useLocalSearchParams<{ ban?: string }>();
+  const { ban: banLink, lamRo: lamRoLink, nhapAnh } = useLocalSearchParams<{ ban?: string; lamRo?: string; nhapAnh?: string }>();
   const banTuLink = laBanDuoi(banLink) ? banLink : null;
   const duoi = banDuoiHienTai({
     dao,
@@ -214,6 +234,74 @@ export default function BanThoTab() {
     setModal('them');
   };
   const selAnh = bt.anhTho.find((x) => x.id === sel);
+  const anhLamRo = lamRoCho ? bt.anhTho.find((x) => x.id === lamRoCho.anhId) : undefined;
+
+  // Đường dẫn mở Làm rõ ảnh: /ban-tho?lamRo=<ảnh> (bấm thông báo "ảnh đã làm rõ xong", quay về sau đăng nhập), hoặc
+  // /ban-tho?nhapAnh=1 (bản web quay về sau đăng nhập lúc đang thêm / sửa ảnh). Đọc một lần rồi xoá khỏi đường dẫn.
+  useEffect(() => {
+    if (!lamRoLink && nhapAnh !== '1') return;
+    let song = true;
+    void Promise.resolve().then(() => {
+      if (!song) return;
+      router.setParams({ lamRo: undefined, nhapAnh: undefined });
+      if (nhapAnh === '1') {
+        const n = layNhap();
+        if (n) {
+          const a = n.anhId ? bt.anhTho.find((x) => x.id === n.anhId) : undefined;
+          setSel(a ? a.id : null);
+          setNhap(n);
+          setModal(a ? 'sua' : 'them');
+        }
+      } else if (lamRoLink && bt.anhTho.some((x) => x.id === lamRoLink)) {
+        setSel(lamRoLink);
+        moLamRo(lamRoLink);
+      }
+    });
+    return () => {
+      song = false;
+    };
+  }, [lamRoLink, nhapAnh, bt.anhTho]);
+
+  // Việc làm rõ của các ảnh thờ: hỏi khi mở bàn thờ và sau khi đóng màn làm rõ. Ảnh nào đã làm rõ xong mà chưa xem thì báo
+  // một lần (mỗi lần mở app); bấm "Để sau" thì nút dưới ảnh đó thành "Xem ảnh đã làm rõ".
+  const uid = nguoi?.id ?? null;
+  useEffect(() => {
+    if (!focused || !uid) return;
+    let song = true;
+    viecChuaXong()
+      .then((ds) => {
+        if (!song) return;
+        const theoAnh: Record<string, { id: string; trang_thai: TrangThaiViec }> = {};
+        for (const v of ds) if (v.anh_tho && !theoAnh[v.anh_tho]) theoAnh[v.anh_tho] = { id: v.id, trang_thai: v.trang_thai };
+        setViecAnh(theoAnh);
+        const xong = ds.find((v) => v.trang_thai === 'xong' && v.anh_tho && !daBao.current.has(v.id) && bt.anhTho.some((a) => a.id === v.anh_tho));
+        if (!xong?.anh_tho) return;
+        daBao.current.add(xong.id);
+        if (xong.anh_tho === anhDangLamRo.current) return;
+        const a = bt.anhTho.find((x) => x.id === xong.anh_tho);
+        Alert.alert(`Ảnh "${a?.ten ?? ''}" đã làm rõ xong`, 'Bạn xem trước / sau rồi chọn dùng ảnh mới hay giữ ảnh cũ.', [
+          { text: 'Để sau', style: 'cancel' },
+          {
+            text: 'Xem',
+            onPress: () => {
+              setSel(xong.anh_tho);
+              moLamRo(xong.anh_tho!, xong.id);
+            },
+          },
+        ]);
+      })
+      .catch(() => {});
+    return () => {
+      song = false;
+    };
+  }, [focused, uid, lanHoi, bt.anhTho]);
+  const dongLamRo = () => {
+    anhDangLamRo.current = null;
+    setLamRoCho(null);
+    setLanHoi((n) => n + 1);
+  };
+  const viecSel = selAnh && uid ? viecAnh[selAnh.id] : undefined;
+  const nutLamRo = viecSel?.trang_thai === 'xong' ? 'Xem ảnh đã làm rõ' : viecSel ? 'Đang làm rõ…' : 'Làm rõ ảnh (AI)';
 
   return (
     <Screen bg={dark.bg} pad={12} avoidKeyboard={false} style={{ paddingTop: insets.top + 4, paddingBottom: 8 }}>
@@ -420,7 +508,10 @@ export default function BanThoTab() {
                           <Chip t="Sửa" on={() => setModal('sua')} />
                           <Chip t="Xóa" on={() => xoa(selAnh)} />
                         </View>
-                        <Chip t={anhUri(selAnh.tep) ? 'Thay hình' : 'Thêm hình'} on={() => thayHinh(selAnh)} />
+                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+                          <Chip t={anhUri(selAnh.tep) ? 'Thay hình' : 'Thêm hình'} on={() => thayHinh(selAnh)} />
+                          {co && !!anhUri(selAnh.tep) && <Chip t={nutLamRo} on={() => moLamRo(selAnh.id, viecSel?.id)} />}
+                        </View>
                       </View>
                     </>
                   );
@@ -515,7 +606,30 @@ export default function BanThoTab() {
           </View>
         )}
       </View>
-      <ThemAnhModal open={modal !== null} init={modal === 'sua' ? selAnh : undefined} onClose={() => setModal(null)} />
+      <ThemAnhModal
+        open={modal !== null}
+        init={modal === 'sua' ? selAnh : undefined}
+        nhap={nhap}
+        onClose={() => {
+          setModal(null);
+          setNhap(null);
+          setLanHoi((n) => n + 1);
+        }}
+      />
+      {co && (
+        <LamRoAnh
+          mo={!!anhLamRo}
+          uri={anhLamRo ? anhUri(anhLamRo.tep) : null}
+          anh={anhLamRo ? { id: anhLamRo.id, ten: anhLamRo.ten } : null}
+          viecCo={lamRoCho?.viecId}
+          veTrang={`/ban-tho?lamRo=${encodeURIComponent(lamRoCho?.anhId ?? '')}`}
+          onDung={(uri) => {
+            if (anhLamRo) void luuHinhMoi(anhLamRo, uri);
+            dongLamRo();
+          }}
+          onDong={dongLamRo}
+        />
+      )}
       <SuaAnh nguon={suaCho?.uri ?? null} onHuy={() => setSuaCho(null)} onXong={(uri) => suaCho && void luuHinhMoi(suaCho.a, uri)} />
       <HoiNhacBan ban={hoiNhac} onDong={() => setHoiNhac(null)} />
     </Screen>

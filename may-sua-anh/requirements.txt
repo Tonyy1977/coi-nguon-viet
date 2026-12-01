@@ -1,0 +1,2 @@
+# Bước sửa tạm (bo_sua.py) chỉ cần Pillow. Gắn mô hình AI thật thì thêm thư viện của mô hình vào đây (torch, ...).
+Pillow>=10.0

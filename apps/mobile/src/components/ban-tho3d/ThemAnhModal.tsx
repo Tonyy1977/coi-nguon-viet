@@ -5,7 +5,10 @@ import { Pressable } from '@/components/Pressable';
 import { anhUri, luuAnh, xoaAnh } from '@/lib/anh';
 import { AnhTho, gioChuaCoAnh } from '@/lib/banTho';
 import { Gio } from '@/lib/gio';
+import { anhThanhChuoi, luuNhap, type NhapThemAnh } from '@/lib/nhapAnh';
 import { useStore } from '@/lib/store';
+import { useTaiKhoan } from '@/lib/taiKhoan/TaiKhoan';
+import { LamRoAnh } from './LamRoAnh';
 import { layAnh } from './layAnh';
 import { SuaAnh } from './SuaAnh';
 import { ACCENT, Btn, EDGE, GOLD } from './ui';
@@ -17,9 +20,14 @@ const Lb = ({ t }: { t: string }) => <Text style={{ color: '#B8A48C', fontSize: 
  * Thêm hoặc sửa ảnh thờ. Ngày giỗ là bắt buộc và được lưu luôn vào mục Ngày giỗ
  * (nhắc nhở, văn khấn giỗ dùng chung dữ liệu này). Ảnh lưu trên máy.
  * Người đã có trong mục Ngày giỗ (nhập ở đó trước) thì chọn tên là điền sẵn, ảnh gắn vào đúng ngày giỗ đó, không tạo trùng.
+ * Có ảnh thì có nút Làm rõ ảnh (AI) (khi đã cấu hình máy chủ). `nhap`: bản web quay về sau đăng nhập Apple / Google, mở lại
+ * hộp với đúng những gì đang nhập dở (nhapAnh.ts).
  */
-export function ThemAnhModal({ open, onClose, init }: { open: boolean; onClose: () => void; init?: AnhTho }) {
+export function ThemAnhModal({ open, onClose, init, nhap }: { open: boolean; onClose: () => void; init?: AnhTho; nhap?: NhapThemAnh | null }) {
   const { state, patch } = useStore();
+  const { co } = useTaiKhoan();
+  /** đang mở màn Làm rõ ảnh (AI) */
+  const [lamRo, setLamRo] = useState(false);
   const old = init?.gioId ? state.gio.find((g) => g.id === init.gioId) : undefined;
   /** Ngày giỗ có sẵn vừa chọn để điền (ảnh chưa gắn ngày giỗ nào) */
   const [gioChon, setGioChon] = useState<string | null>(null);
@@ -39,21 +47,35 @@ export function ThemAnhModal({ open, onClose, init }: { open: boolean; onClose: 
   const [sua, setSua] = useState<string | null>(null);
   // mỗi lần mở (hay đổi sang sửa ảnh khác): điền lại từ đầu. Đặt lại ngay khi vẽ chứ không trong effect, khỏi vẽ hai lần
   // (react.dev: "Adjusting some state when a prop changes")
-  const lanMo = open ? `mo:${init?.id ?? ''}` : '';
+  const lanMo = open ? `mo:${init?.id ?? ''}:${nhap?.luc ?? ''}` : '';
   const [daMo, setDaMo] = useState('');
   if (lanMo !== daMo) {
     setDaMo(lanMo);
     if (open) {
-      setMoi(null);
       setBusy(false);
-      setGioChon(null);
       setSua(null);
-      setTen(init?.ten ?? '');
-      setHuy(old?.tenDayDu ?? '');
-      setSinh(old?.namSinh ? String(old.namSinh) : '');
-      setD(old ? String(old.ngay) : '');
-      setM(old ? String(old.thang) : '');
-      setMat(old?.namMat ? String(old.namMat) : '');
+      if (nhap) {
+        // quay về sau đăng nhập (bản web): đúng những gì đang nhập dở, rồi làm tiếp Làm rõ ảnh
+        setMoi(nhap.anh);
+        setGioChon(nhap.gioChon);
+        setTen(nhap.ten);
+        setHuy(nhap.huy);
+        setSinh(nhap.sinh);
+        setD(nhap.d);
+        setM(nhap.m);
+        setMat(nhap.mat);
+        setLamRo(nhap.lamRo);
+      } else {
+        setMoi(null);
+        setGioChon(null);
+        setLamRo(false);
+        setTen(init?.ten ?? '');
+        setHuy(old?.tenDayDu ?? '');
+        setSinh(old?.namSinh ? String(old.namSinh) : '');
+        setD(old ? String(old.ngay) : '');
+        setM(old ? String(old.thang) : '');
+        setMat(old?.namMat ? String(old.namMat) : '');
+      }
     }
   }
 
@@ -75,6 +97,11 @@ export function ThemAnhModal({ open, onClose, init }: { open: boolean; onClose: 
     setD(bo ? '' : String(g.ngay));
     setM(bo ? '' : String(g.thang));
     setMat(!bo && g.namMat ? String(g.namMat) : '');
+  }
+
+  /** Bản web, đăng nhập Apple / Google là rời trang: cất những gì đang nhập (cả ảnh vừa chọn) để quay về mở lại. */
+  async function catNhap() {
+    luuNhap({ anhId: init?.id, ten, huy, sinh, d, m, mat, gioChon, anh: moi ? await anhThanhChuoi(moi) : null, lamRo: true });
   }
 
   async function chon(camera: boolean) {
@@ -138,6 +165,7 @@ export function ThemAnhModal({ open, onClose, init }: { open: boolean; onClose: 
                 <Btn title="Chọn từ thư viện" onPress={() => chon(false)} />
                 <Btn title="Chụp ảnh" onPress={() => chon(true)} />
                 {preview && <Btn title="Chỉnh ảnh" onPress={() => setSua(preview)} />}
+                {preview && co && <Btn title="Làm rõ ảnh (AI)" onPress={() => setLamRo(true)} />}
               </View>
             </View>
             {goiY.length > 0 && (
@@ -193,6 +221,21 @@ export function ThemAnhModal({ open, onClose, init }: { open: boolean; onClose: 
           setSua(null);
         }}
       />
+      {co && (
+        <LamRoAnh
+          mo={open && lamRo}
+          uri={preview}
+          // ảnh thờ đã lưu và chưa chọn ảnh khác: việc gắn với ảnh đó (đóng màn vẫn theo dõi được ở bàn thờ)
+          anh={init && !moi ? { id: init.id, ten: init.ten } : null}
+          veTrang="/ban-tho?nhapAnh=1"
+          truocKhiRoiTrang={catNhap}
+          onDung={(uri) => {
+            setMoi(uri);
+            setLamRo(false);
+          }}
+          onDong={() => setLamRo(false)}
+        />
+      )}
     </Modal>
   );
 }

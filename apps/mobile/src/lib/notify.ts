@@ -66,3 +66,11 @@ export async function rescheduleAll(state: AppState): Promise<number> {
 export async function xoaHetNhac(): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
 }
+
+/**
+ * Địa chỉ nhận thông báo đẩy của máy này, để máy sửa ảnh báo "ảnh đã làm rõ xong". Bản điện thoại chưa nhận thông báo đẩy
+ * từ máy chủ (cần dựng app với khoá Apple / Google), nên chưa có: mở bàn thờ là thấy kết quả.
+ */
+export async function diaChiNhanThongBao(): Promise<string | null> {
+  return null;
+}

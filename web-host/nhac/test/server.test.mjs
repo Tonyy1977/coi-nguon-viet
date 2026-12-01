@@ -157,3 +157,45 @@ test('mã hoá thật: thông báo gửi đi, máy nhận giải mã ra đúng n
   const ra = ece.decrypt(d.body, { version: 'aes128gcm', privateKey: ecdh, authSecret: auth });
   assert.equal(ra.toString('utf8'), payload);
 });
+
+test('máy sửa ảnh báo "ảnh đã làm rõ xong": đúng khoá, đúng máy đã đăng ký', async () => {
+  const dir = tmp();
+  const da = [];
+  const mc = taoMayChu({ data: dir, nhipMs: 1e9, khoaMay: 'khoa-may-sua-anh', gui: async (sub, payload, opt) => void da.push({ sub, payload: JSON.parse(payload), opt }) });
+  const base = await moCong(mc);
+  try {
+    const { sub } = mayGia(7);
+    await post(`${base}/api/nhac`, { sub, nhac: [] }); // máy này đã bật thông báo (app gửi lịch)
+    const bao = { endpoint: sub.endpoint, title: 'Ảnh thờ đã làm rõ xong', body: 'Mở app để xem.', url: '/ban-tho?lamRo=a1' };
+    assert.equal((await post(`${base}/api/nhac/bao`, bao)).status, 401);
+    assert.equal((await post(`${base}/api/nhac/bao`, bao, { Authorization: 'Bearer sai' })).status, 401);
+    const r = await post(`${base}/api/nhac/bao`, bao, { Authorization: 'Bearer khoa-may-sua-anh' });
+    assert.equal(r.status, 200);
+    assert.equal(da.length, 1);
+    assert.deepEqual(da[0].payload, { title: 'Ảnh thờ đã làm rõ xong', body: 'Mở app để xem.', url: '/ban-tho?lamRo=a1' });
+    assert.equal(da[0].sub.endpoint, sub.endpoint);
+    // đường dẫn ra ngoài app thì mở trang chủ
+    await post(`${base}/api/nhac/bao`, { ...bao, url: 'https://lua-dao.vn' }, { Authorization: 'Bearer khoa-may-sua-anh' });
+    assert.equal(da[1].payload.url, '/');
+    // máy chưa đăng ký nhận thông báo
+    const la = await post(`${base}/api/nhac/bao`, { ...bao, endpoint: 'https://fcm.googleapis.com/fcm/send/la' }, { Authorization: 'Bearer khoa-may-sua-anh' });
+    assert.equal(la.status, 404);
+    assert.equal((await post(`${base}/api/nhac/bao`, { endpoint: sub.endpoint }, { Authorization: 'Bearer khoa-may-sua-anh' })).status, 400);
+  } finally {
+    await mc.dong();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('không đặt khoá máy sửa ảnh thì đường báo tắt', async () => {
+  const dir = tmp();
+  const mc = taoMayChu({ data: dir, nhipMs: 1e9, gui: async () => {} });
+  const base = await moCong(mc);
+  try {
+    const r = await post(`${base}/api/nhac/bao`, { endpoint: 'https://fcm.googleapis.com/x', title: 't', body: 'b' }, { Authorization: 'Bearer ' });
+    assert.equal(r.status, 404);
+  } finally {
+    await mc.dong();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

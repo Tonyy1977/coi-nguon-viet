@@ -4,15 +4,17 @@
  * nhắc lên đây, tới giờ máy chủ gửi thông báo về máy qua dịch vụ thông báo của trình duyệt (Google, Apple, Mozilla...).
  *
  * Chạy: npm install --omit=dev && NHAC_LIEN_HE=mailto:ban@email.com node server.mjs
- * Biến môi trường: NHAC_PORT (8787), NHAC_HOST (127.0.0.1), NHAC_DATA (./data), NHAC_LIEN_HE (địa chỉ liên hệ, Apple cần).
+ * Biến môi trường: NHAC_PORT (8787), NHAC_HOST (127.0.0.1), NHAC_DATA (./data), NHAC_LIEN_HE (địa chỉ liên hệ, Apple cần),
+ * NHAC_KHOA_MAY (khoá chung với máy sửa ảnh, để máy đó báo "ảnh đã làm rõ xong" qua POST /api/nhac/bao; trống = tắt).
  * Đặt sau nginx/Apache: chuyển /api/nhac về http://127.0.0.1:8787 (xem web-host/README.md).
  */
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, promises as fsp } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import webpush from 'web-push';
-import { TRE_TOI_DA, chiaTheoGio, idCua, kiemTraDangKy } from './lich.mjs';
+import { GIOI_HAN, TRE_TOI_DA, chiaTheoGio, duongDanHopLe, idCua, kiemTraDangKy } from './lich.mjs';
 
 const GIAY = 1000;
 const PHUT = 60 * GIAY;
@@ -45,9 +47,17 @@ function traLoi(res, ma, obj) {
   res.end(JSON.stringify(obj));
 }
 
+/** So khoá không lộ thời gian (băm trước cho bằng độ dài). */
+function dungKhoa(guiLen, khoa) {
+  const a = createHash('sha256').update(String(guiLen ?? '')).digest();
+  const b = createHash('sha256').update(String(khoa)).digest();
+  return timingSafeEqual(a, b);
+}
+
 /**
  * Tạo máy chủ (chưa mở cổng). `cfg`: data (thư mục dữ liệu), lienHe, gui (hàm gửi, mặc định web-push; để chạy thử),
- * choPhepThu (cho phép địa chỉ https://127.0.0.1), toiDaMay, luotToiDa (số lần gửi lên mỗi 10 phút mỗi IP), nhipMs.
+ * choPhepThu (cho phép địa chỉ https://127.0.0.1), toiDaMay, luotToiDa (số lần gửi lên mỗi 10 phút mỗi IP), nhipMs,
+ * khoaMay (khoá của máy sửa ảnh cho POST /api/nhac/bao; trống thì đường này tắt).
  */
 export function taoMayChu(cfg = {}) {
   const dir = cfg.data ?? path.join(path.dirname(fileURLToPath(import.meta.url)), 'data');
@@ -65,6 +75,7 @@ export function taoMayChu(cfg = {}) {
   const gui = cfg.gui ?? ((sub, payload, opt) => webpush.sendNotification(sub, payload, opt));
   const choPhepThu = !!cfg.choPhepThu;
   const toiDaMay = cfg.toiDaMay ?? 5000;
+  const khoaMay = String(cfg.khoaMay ?? '').trim();
   const luotToiDa = cfg.luotToiDa ?? 120;
 
   // Lịch nhắc của từng máy: { [id]: { sub, nhac: [{ at, title, body, lan? }], capNhat } }
@@ -118,6 +129,34 @@ export function taoMayChu(cfg = {}) {
     try {
       if (req.method === 'GET' && pathname === '/api/nhac/khoa') return traLoi(res, 200, { key: vapid.publicKey });
       if (req.method === 'GET' && pathname === '/api/nhac/song') return traLoi(res, 200, { ok: true });
+      if (req.method === 'POST' && pathname === '/api/nhac/bao') {
+        // Máy sửa ảnh báo "ảnh đã làm rõ xong" cho đúng máy đã gửi ảnh (địa chỉ nhận thông báo app gửi kèm việc).
+        // Chỉ máy có khoá mới gọi được; chỉ gửi tới máy đã đăng ký nhận thông báo ở đây (POST /api/nhac).
+        if (!khoaMay) return traLoi(res, 404, { loi: 'không có' });
+        const auth = String(req.headers.authorization ?? '').replace(/^Bearer\s+/i, '');
+        if (!dungKhoa(auth, khoaMay)) return traLoi(res, 401, { loi: 'sai khoá' });
+        const body = await docJson(req, 8 * 1024);
+        if (!body || typeof body.endpoint !== 'string' || typeof body.title !== 'string' || typeof body.body !== 'string') {
+          return traLoi(res, 400, { loi: 'thiếu dữ liệu' });
+        }
+        const id = idCua(body.endpoint);
+        const m = may[id];
+        if (!m) return traLoi(res, 404, { loi: 'máy này chưa đăng ký nhận thông báo' });
+        const payload = { title: body.title.slice(0, GIOI_HAN.tieuDe), body: body.body.slice(0, GIOI_HAN.noiDung), url: duongDanHopLe(body.url) ? body.url : '/' };
+        try {
+          await gui(m.sub, JSON.stringify(payload), { TTL: 24 * 60 * 60, urgency: 'normal', vapidDetails: vapid, timeout: 15 * GIAY });
+          return traLoi(res, 200, { ok: true });
+        } catch (e) {
+          const ma = e?.statusCode;
+          if (ma === 404 || ma === 410) {
+            delete may[id]; // máy này đã thôi nhận thông báo
+            luu();
+            return traLoi(res, 410, { loi: 'máy đã thôi nhận thông báo' });
+          }
+          console.error('Báo ảnh xong lỗi:', ma ?? e?.message);
+          return traLoi(res, 502, { loi: 'chưa gửi được, thử lại sau' });
+        }
+      }
       if (req.method === 'POST' && (pathname === '/api/nhac' || pathname === '/api/nhac/huy')) {
         if (quaNhieu(ipCua(req))) return traLoi(res, 429, { loi: 'gửi quá nhiều, thử lại sau' });
         if (!String(req.headers['content-type'] ?? '').includes('application/json')) return traLoi(res, 415, { loi: 'cần JSON' });
@@ -211,7 +250,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (!process.env.NHAC_LIEN_HE) {
     console.warn('Chưa đặt NHAC_LIEN_HE (vd. mailto:ban@email.com). Apple cần địa chỉ liên hệ thật mới gửi thông báo tới iPhone.');
   }
-  const mc = taoMayChu({ data: process.env.NHAC_DATA, lienHe: process.env.NHAC_LIEN_HE });
+  const mc = taoMayChu({ data: process.env.NHAC_DATA, lienHe: process.env.NHAC_LIEN_HE, khoaMay: process.env.NHAC_KHOA_MAY });
   mc.server.listen(port, host, () => console.log(`Máy chủ nhắc Cội Nguồn Việt đang chạy: http://${host}:${port}/api/nhac`));
   for (const sig of ['SIGINT', 'SIGTERM']) {
     process.on(sig, () => {

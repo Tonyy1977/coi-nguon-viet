@@ -100,6 +100,21 @@ export function rescheduleAll(state: AppState): Promise<number> {
   return p;
 }
 
+/**
+ * Địa chỉ nhận thông báo của máy này (đã cho phép, đã đăng ký với máy chủ nhắc khi gửi lịch), để máy sửa ảnh báo "ảnh đã
+ * làm rõ xong" qua máy chủ nhắc. Chưa cho phép / trình duyệt không hỗ trợ thì null.
+ */
+export async function diaChiNhanThongBao(): Promise<string | null> {
+  if (!hoTro() || Notification.permission !== 'granted') return null;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = await reg?.pushManager.getSubscription();
+    return sub?.endpoint ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Xóa tài khoản: máy chủ xóa lịch nhắc của máy này, và thôi nhận thông báo. */
 export async function xoaHetNhac(): Promise<void> {
   if (!hoTro()) return;

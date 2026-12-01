@@ -1,0 +1,26 @@
+# Máy sửa ảnh của Cội Nguồn Việt: chạy nền trên máy Ubuntu có card, tự bật lại khi khởi động máy hay khi bị lỗi.
+# Cài:  sửa User, WorkingDirectory, ExecStart cho đúng máy của bạn, rồi
+#       sudo cp may-sua-anh.service /etc/systemd/system/
+#       sudo systemctl daemon-reload && sudo systemctl enable --now may-sua-anh
+# Xem nhật ký: journalctl -u may-sua-anh -f
+[Unit]
+Description=Coi Nguon Viet - may sua anh (lam ro anh tho)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+# người dùng chạy dịch vụ: đọc được thư mục may-sua-anh và file .env
+User=khoa
+WorkingDirectory=/home/khoa/coi-nguon-viet/may-sua-anh
+ExecStart=/home/khoa/coi-nguon-viet/may-sua-anh/.venv/bin/python may_sua_anh.py
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=10
+# lúc tắt: làm cho xong ảnh đang làm (thường vài giây) rồi mới dừng
+TimeoutStopSec=120
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

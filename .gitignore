@@ -6,6 +6,8 @@ dist/
 .env
 .env.*
 !.env.example
+__pycache__/
+.venv/
 
 # bản web dựng sẵn có ảnh của thư viện (đường dẫn chứa "node_modules"): vẫn phải đưa lên
 # (chỉ trong web-host/web; thư viện của máy chủ nhắc web-host/nhac/node_modules thì không)

@@ -62,8 +62,12 @@ journalctl -u coi-nguon-viet-nhac -f        # xem nhật ký
 - Máy chủ nhắc nghe ở `127.0.0.1:8787` (chỉ trong máy). nginx chuyển `/api/nhac` về đó (đã có trong mẫu). Apache: `.htaccess` có
   sẵn dòng chuyển (cần bật `mod_rewrite`, `mod_proxy`, `mod_proxy_http`).
 - Kiểm tra: mở `https://demo.tenmien.com/api/nhac/khoa` thấy `{"key":"B..."}` là được.
-- Chạy thử: `cd nhac && npm install && npm test` (9 bài thử: gửi đúng giờ, bỏ nhắc quá trễ, máy thôi nhận thì xoá, chặn địa chỉ
-  lạ, mã hoá thật rồi giải mã ra đúng nội dung, đường dẫn mở khi bấm thông báo).
+- Chạy thử: `cd nhac && npm install && npm test` (11 bài thử: gửi đúng giờ, bỏ nhắc quá trễ, máy thôi nhận thì xoá, chặn địa chỉ
+  lạ, mã hoá thật rồi giải mã ra đúng nội dung, đường dẫn mở khi bấm thông báo, báo "ảnh đã làm rõ xong" từ máy sửa ảnh).
+- **Báo "ảnh đã làm rõ xong"** (Làm rõ ảnh AI, không bắt buộc): máy sửa ảnh (`may-sua-anh/`) gọi `POST /api/nhac/bao` để máy chủ
+  gửi một thông báo tới máy đã gửi ảnh; bấm vào là mở thẳng trước / sau của ảnh đó (`/ban-tho?lamRo=<ảnh>`). Đặt
+  `NHAC_KHOA_MAY` (chuỗi bí mật dài, vd. `openssl rand -hex 32`) trong `coi-nguon-viet-nhac.service`, và đúng chuỗi đó trong
+  `.env` của máy sửa ảnh. Không đặt thì đường này tắt (trả 404); máy gửi sai khoá thì 401.
 - Mỗi nhắc có thể kèm đường dẫn trong app (vd. nhắc tụng kinh: `/phong-tung?id=an-lac`; sinh nhật, kỷ niệm cưới: `/lich`): máy chủ gửi kèm trong thông báo, bấm vào
   thì mở thẳng Phật đường của chùa đó. Chỉ nhận đường dẫn bắt đầu bằng một "/" (không nhận trang ngoài); không có thì mở trang chủ.
 
