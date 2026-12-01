@@ -13,7 +13,8 @@ from pathlib import Path
 
 from PIL import Image
 
-from bo_qwen import LENH, LENH_TRANH, BoQwen, co_anh_ra, doc_card, la_het_bo_nho, thieu_mo_hinh
+from bo_qwen import (CACH_SO, LENH_CU, LENH_DEN_TRANG, LENH_DEP_DEN_TRANG, LENH_DEP_MAU, LENH_MAU, LENH_TRANH, LENH_TRANH_DEN_TRANG, BoQwen, co_anh_ra,
+                     do_lech_mau, doc_card, ghep_luoi, la_den_trang, la_het_bo_nho, so_sanh, thieu_mo_hinh)
 from bo_sua import AnhHong, BoSuaTam, TamNghi, bang_keo_sang, nap_bo_sua
 from may_sua_anh import MaySuaAnh, bao_qua_may_chu_nhac, tao_bo_ai
 from supabase_api import LoiApi, LoiMang, SupabaseApi
@@ -235,7 +236,7 @@ class ThuMaySuaAnh(unittest.TestCase):
         self.assertEqual(Image.open(io.BytesIO(api.anh[f"{UID}/v1/xong.jpg"])).format, "JPEG")
         self.assertEqual(da_bao, ["v1"])
         self.assertEqual(self.bo.lan_tai, 1)
-        self.assertEqual(api.phien_ban, "1.2 tam-1")  # bảng may_sua_anh biết máy đang chạy bộ sửa nào
+        self.assertEqual(api.phien_ban, "1.3 tam-1")  # bảng may_sua_anh biết máy đang chạy bộ sửa nào
         self.assertEqual(api.loai, ["lam_sang"])  # không có bộ AI: chỉ nhận làm sáng
         self.assertFalse(may.mot_vong())  # hết việc
 
@@ -347,7 +348,7 @@ class ThuMaySuaAnh(unittest.TestCase):
         may = MaySuaAnh(api, BoGia(), "may-thu", dong_ho=DongHo(), bo_ai=ai)
         self.assertTrue(may.mot_vong())
         self.assertEqual(api.loai, ["lam_sang", "sua_ai"])
-        self.assertEqual(api.phien_ban, "1.2 tam-1+ai-gia")
+        self.assertEqual(api.phien_ban, "1.3 tam-1+ai-gia")
         self.assertEqual(ai.lan_sua, 1)
         self.assertEqual(Image.open(io.BytesIO(api.anh[f"{UID}/v1/xong.jpg"])).getpixel((45, 60))[0] > 150, True)
         self.assertTrue(may.mot_vong())
@@ -582,12 +583,36 @@ class ThuBoQwen(unittest.TestCase):
         kw = self.pipe.goi[0]
         self.assertEqual(len(kw["image"]), 1)
         self.assertEqual((kw["image"][0].mode, kw["image"][0].size), ("RGB", (900, 1200)))
-        self.assertEqual((kw["prompt"], kw["negative_prompt"]), (LENH, LENH_TRANH))
+        # ảnh thử là ảnh một tông màu: đen trắng, giữ đen trắng
+        self.assertEqual((kw["prompt"], kw["negative_prompt"]), (LENH_DEN_TRANG, LENH_TRANH_DEN_TRANG))
         self.assertEqual((kw["true_cfg_scale"], kw["num_inference_steps"], kw["width"], kw["height"]), (4.0, 30, 896, 1184))
         self.assertEqual((kw["num_images_per_prompt"], kw["generator"], kw["output_type"]), (1, ("seed", 0), "pil"))
         self.assertNotIn("guidance_scale", kw)  # mô hình không chưng cất guidance: không gửi (diffusers chỉ cảnh báo)
-        self.assertIn("Keep the person's face", LENH)
-        self.assertIn("colorized", LENH_TRANH)
+
+    def test_lenh_moi_bao_xoa_dom_khong_con_dan_giu_nguyen_moi_thu(self):
+        # lệnh cũ dặn "không thêm bớt gì" nên mô hình để nguyên đốm trắng trên mặt (ảnh Khoa thử 30/11/2026)
+        self.assertIn("Do not add or remove anything", LENH_CU)
+        for lenh in (LENH_DEN_TRANG, LENH_MAU, LENH_DEP_DEN_TRANG, LENH_DEP_MAU):
+            self.assertNotIn("Do not add or remove", lenh)
+            self.assertNotIn("exactly the same", lenh)
+            for chu in ("dust", "white specks", "scratches", "stains"):
+                self.assertIn(chu, lenh)
+        self.assertIn("keep it black and white", LENH_DEN_TRANG)
+        self.assertIn("keep the original colors", LENH_MAU)
+        for chu in ("dust", "white specks", "scratches", "noise", "different person"):
+            self.assertIn(chu, LENH_TRANH)  # true CFG đẩy ảnh ra xa các thứ trong lệnh tránh
+        self.assertNotIn("colorized", LENH_TRANH)
+        self.assertIn("colorized", LENH_TRANH_DEN_TRANG)
+
+    def test_anh_mau_thi_giu_mau(self):
+        self.bo().sua(anh_mau(900, 1200))
+        kw = self.pipe.goi[0]
+        self.assertEqual((kw["prompt"], kw["negative_prompt"]), (LENH_MAU, LENH_TRANH))
+
+    def test_lenh_rieng_qua_env(self):
+        self.bo(QWEN_LENH="Restore the old photo.", QWEN_LENH_TRANH="blurry").sua(anh_jpeg())
+        kw = self.pipe.goi[0]
+        self.assertEqual((kw["prompt"], kw["negative_prompt"]), ("Restore the old photo.", "blurry"))
 
     def test_guidance_embeds(self):
         self.pipe = PipeGia(guidance_embeds=True)
@@ -696,7 +721,7 @@ class ThuBoQwen(unittest.TestCase):
         may = MaySuaAnh(api, BoGia(), "may-thu", dong_ho=DongHo(), bo_ai=self.bo())
         self.assertTrue(may.mot_vong())
         self.assertEqual(api.loai, ["lam_sang", "sua_ai"])
-        self.assertEqual(api.phien_ban, "1.2 tam-1+qwen-image-edit-2511-fp8")
+        self.assertEqual(api.phien_ban, "1.3 tam-1+qwen-image-edit-2511-fp8")
         self.assertEqual(Image.open(io.BytesIO(api.anh[f"{UID}/v1/xong.jpg"])).size, (900, 1200))
         # card bị việc khác chiếm, mô hình đã nhả: chỉ nhận làm sáng
         may.nha_het()
@@ -705,6 +730,72 @@ class ThuBoQwen(unittest.TestCase):
         api.viec.append(viec("v2", loai="sua_ai"))
         self.assertFalse(may.mot_vong())
         self.assertEqual(api.loai, ["lam_sang"])
+
+
+def anh_mau(w=300, h=400) -> bytes:
+    """Ảnh màu: mảng màu khác nhau ở cùng độ sáng (áo xanh, nền đỏ, da), có chuyển sáng tối như ảnh chụp."""
+    im = Image.new("RGB", (w, h))
+    for y in range(h):
+        k = 0.6 + 0.4 * y / h
+        for x in range(w):
+            mau = (60, 90, 170) if x < w // 3 else (170, 60, 60) if x < 2 * w // 3 else (205, 165, 135)
+            im.putpixel((x, y), tuple(int(c * k) for c in mau))
+    ra = io.BytesIO()
+    im.save(ra, "JPEG", quality=90)
+    return ra.getvalue()
+
+
+def anh_den_trang_o_vang(w=300, h=400) -> bytes:
+    """Ảnh đen trắng in trên giấy ố vàng: chỗ sáng ngả vàng, chỗ tối gần như đen (màu đi theo độ sáng)."""
+    im = Image.new("RGB", (w, h))
+    for y in range(h):
+        for x in range(w):
+            g = 40 + 200 * ((x * 7 + y * 3) % 97) / 96
+            im.putpixel((x, y), (int(g), int(g * 0.93), int(g * 0.72)))
+    ra = io.BytesIO()
+    im.save(ra, "JPEG", quality=90)
+    return ra.getvalue()
+
+
+class ThuNhanAnhVaSoSanh(unittest.TestCase):
+    def test_nhan_anh_den_trang_hay_mau(self):
+        from bo_sua import mo_anh
+        self.assertTrue(la_den_trang(mo_anh(anh_jpeg())))
+        self.assertTrue(la_den_trang(mo_anh(anh_den_trang_o_vang())))
+        xam = Image.new("L", (200, 300))
+        for y in range(300):
+            for x in range(200):
+                xam.putpixel((x, y), (x + y) % 256)
+        self.assertTrue(la_den_trang(xam.convert("RGB")))
+        self.assertTrue(la_den_trang(Image.merge("RGB", [xam.point(lambda v: min(255, int(v * 1.1))), xam, xam.point(lambda v: int(v * 0.75))])))  # sepia
+        self.assertFalse(la_den_trang(mo_anh(anh_mau())))
+        self.assertGreater(do_lech_mau(mo_anh(anh_mau())), 30)
+
+    def test_so_sanh_tren_mot_anh(self):
+        pipe = PipeGia()
+        bo = BoQwen(env={}, nap_pipe=lambda b: pipe, doc_card=lambda so: (46.0, 48.0), doc_ram=lambda: 100.0,
+                    thieu_thu_vien=lambda: [], thieu_mo_hinh=lambda m: "", tao_seed=lambda s: None)
+        with tempfile.TemporaryDirectory() as td:
+            # ảnh đen trắng, có ảnh máy đã giao và ảnh ChatGPT để so: không chạy lại lệnh cũ
+            dich = so_sanh(bo, anh_den_trang_o_vang(), Path(td), "ba", da_giao=anh_jpeg(300, 400),
+                           so_voi=("chatgpt (de so)", anh_jpeg(300, 400)))
+            self.assertEqual(sorted(p.name for p in Path(td).iterdir()), ["ba-dep.jpg", "ba-manh.jpg", "ba-moi.jpg", "ba-so-sanh.jpg"])
+            self.assertEqual([(k["prompt"], k["negative_prompt"], k["num_inference_steps"], k["true_cfg_scale"]) for k in pipe.goi],
+                             [(LENH_DEN_TRANG, LENH_TRANH_DEN_TRANG, 30, 4.0), (LENH_DEN_TRANG, LENH_TRANH_DEN_TRANG, 40, 5.0),
+                              (LENH_DEP_DEN_TRANG, LENH_TRANH_DEN_TRANG, 30, 4.0)])
+            with Image.open(dich) as luoi:
+                self.assertEqual(luoi.size, (3 * 600 + 20, 2 * (800 + 44) + 10))  # 6 ảnh 3:4: gốc, đã giao, ChatGPT, 3 cách
+            # ảnh màu, không có ảnh đã giao: có chạy lệnh cũ; lệnh giữ màu
+            pipe.goi.clear()
+            so_sanh(bo, anh_mau(), Path(td) / "mau", "x")
+            self.assertEqual([k["prompt"] for k in pipe.goi], [LENH_CU, LENH_MAU, LENH_MAU, LENH_DEP_MAU])
+            self.assertEqual(sorted(p.name for p in (Path(td) / "mau").iterdir()),
+                             ["x-cu.jpg", "x-dep.jpg", "x-manh.jpg", "x-moi.jpg", "x-so-sanh.jpg"])
+        self.assertEqual([c[0] for c in CACH_SO], ["cu", "moi", "manh", "dep"])
+
+    def test_ghep_luoi(self):
+        luoi = ghep_luoi([("a", Image.new("RGB", (300, 400))), ("b", Image.new("RGB", (600, 800)))], cot=2, rong=200)
+        self.assertEqual(luoi.size, (2 * 200 + 10, 267 + 44))
 
 
 class ThuMoHinhTrenDia(unittest.TestCase):
@@ -776,7 +867,9 @@ class MayChuGia(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(n) if n else b""
         MayChuGia.nhan.append((self.command, self.path, {k.lower(): v for k, v in self.headers.items()}, body))
-        if self.path.startswith("/rest/v1/rpc/nhan_viec_sua_anh"):
+        if self.path.startswith("/rest/v1/viec_sua_anh?"):
+            tra = json.dumps([{"id": "v9", "anh_goc": "u/v9/goc.jpg", "anh_xong": "u/v9/xong.jpg", "trang_thai": "xong"}]).encode()
+        elif self.path.startswith("/rest/v1/rpc/nhan_viec_sua_anh"):
             tra = json.dumps([{"id": "v1"}]).encode()
         elif self.path.startswith("/rest/v1/rpc/xong_viec_sua_anh"):
             tra = b"true"
@@ -837,6 +930,15 @@ class ThuSupabaseApi(unittest.TestCase):
         m, p, h, b = MayChuGia.nhan[-1]
         self.assertEqual((m, p), ("DELETE", "/storage/v1/object/sua-anh"))
         self.assertEqual(json.loads(b), {"prefixes": ["a/b/goc.jpg", "a/b/xong.jpg"]})
+
+    def test_tim_viec(self):
+        api = SupabaseApi(self.url, "sb_secret_abc")
+        self.assertEqual(api.tim_viec()["id"], "v9")
+        m, p, h, b = MayChuGia.nhan[-1]
+        self.assertEqual((m, p), ("GET", "/rest/v1/viec_sua_anh?select=id,anh_goc,anh_xong,trang_thai&loai=eq.sua_ai&order=tao_luc.desc&limit=1"))
+        self.assertEqual(h["apikey"], "sb_secret_abc")
+        api.tim_viec("1234-abcd")
+        self.assertEqual(MayChuGia.nhan[-1][1], "/rest/v1/viec_sua_anh?select=id,anh_goc,anh_xong,trang_thai&id=eq.1234-abcd&limit=1")
 
     def test_loi_http_va_mat_mang(self):
         api = SupabaseApi(self.url, "k")

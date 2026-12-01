@@ -13,6 +13,10 @@ Tải mô hình trước (khoảng 58 GB; máy sửa ảnh không tự tải):  
 Xem đã đủ điều kiện chưa:      .venv/bin/python bo_qwen.py kiem
 Thử ảnh trước khi bật cho người dùng (dừng dịch vụ trước cho card trống):
                                .venv/bin/python bo_qwen.py thu anh1.jpg anh2.jpg    (ghi anh1.qwen-fp8.jpg ...)
+So các cách sửa trên một ảnh (lệnh cũ / lệnh mới / mạnh hơn / tô màu), ra một ảnh ghép trong thư mục so-sanh:
+                               .venv/bin/python bo_qwen.py so                (ảnh của việc sửa AI mới nhất trên Supabase)
+                               .venv/bin/python bo_qwen.py so anh.jpg        (hay --viec <mã việc>)
+                               thêm --so-voi chatgpt.png để đặt ảnh làm ở chỗ khác cạnh để so
 
 Chưa cài thư viện, chưa tải mô hình, card đang bận (còn trống ít hơn QWEN_CAN_GB) hay RAM không đủ thì máy không nhận việc
 sửa AI (vẫn làm sáng), nhật ký ghi lý do, app báo "Sửa ảnh AI đang tạm nghỉ"; việc sửa AI nằm chờ tới khi làm được.
@@ -42,18 +46,45 @@ log = logging.getLogger("may-sua-anh")
 MO_HINH = "Qwen/Qwen-Image-Edit-2511"
 THU_VIEN = ("torch", "diffusers", "transformers", "accelerate")
 
-# Lệnh cho mô hình (tiếng Anh cho mô hình hiểu đúng nhất). Ảnh thờ: không làm đẹp, không tô màu, không đổi khuôn mặt.
-LENH = (
+# Lệnh cho mô hình (tiếng Anh cho mô hình hiểu đúng nhất). Viết theo kiểu lệnh phục chế người ta dùng với 2511: ngắn, nói
+# thẳng phải xoá gì, giữ mặt và bố cục, và đưa các loại hỏng vào lệnh tránh (true CFG đẩy ảnh ra xa chúng). Lệnh cũ (LENH_CU)
+# dặn "giữ y nguyên mọi thứ, không thêm không bớt gì" nên mô hình chỉ đổi màu nền, để nguyên đốm trắng trên mặt (ảnh Khoa thử
+# 30/11/2026). Ảnh thờ: không làm đẹp, không đổi khuôn mặt; ảnh đen trắng thì giữ đen trắng (không tự tô màu).
+_XOA = (
+    "remove all dust, white specks, spots, scratches, scratch lines, stains, creases, mold and noise, reconstruct small "
+    "missing or damaged areas, keep the same face, age, expression, hairstyle, clothes and composition"
+)
+LENH_DEN_TRANG = f"Restore and repair this old damaged black and white photo: {_XOA}, keep it black and white, natural photographic look."
+LENH_MAU = f"Restore and repair this old damaged photo: {_XOA}, keep the original colors, natural photographic look."
+LENH_TRANH = (
+    "dust, white specks, spots, scratches, scratch lines, stains, creases, noise, grain, damaged photo, blurry, painting, "
+    "illustration, cartoon, airbrushed, plastic skin, beauty filter, makeup, younger, different person, changed face, "
+    "distorted face, extra people, text, watermark, frame, border"
+)
+LENH_TRANH_DEN_TRANG = LENH_TRANH + ", colorized, color photo"
+# phục chế mạnh tay hơn, cho ra ảnh chân dung nét như ChatGPT làm (chưa bật cho người dùng: chỉ để so, bo_qwen.py so)
+_DEP = (
+    "into a clean, sharp, high quality portrait photograph: remove all dust, white specks, spots, scratches, stains, "
+    "creases and noise, repair the damaged hair, face and clothes, bring out natural detail in the eyes, hair and skin, keep "
+    "the same person, face shape, age, expression, hairstyle and composition"
+)
+LENH_DEP_DEN_TRANG = f"Restore this old damaged black and white photo {_DEP}, keep it black and white."
+LENH_DEP_MAU = f"Restore this old damaged photo {_DEP}, keep the original colors."
+# lệnh tới 30/11/2026 (giữ để so)
+LENH_CU = (
     "Restore this old photograph. Remove scratches, dust, specks, spots, stains, creases, cracks, paper texture, and the "
     "glare and light reflections on the photo surface. Gently reduce noise and blur. Keep the person's face, identity, "
     "facial features, expression, age, hairstyle, clothing, pose, framing and background exactly the same. Keep the "
     "original colors and tones: if the photo is black and white or sepia, keep it black and white or sepia. Do not add or "
     "remove anything. Natural photographic result."
 )
-LENH_TRANH = (
+LENH_TRANH_CU = (
     "colorized, painting, illustration, cartoon, airbrushed, plastic skin, beauty filter, makeup, changed face, different "
     "person, younger, extra people, distorted face, text, watermark, frame, border"
 )
+# ảnh có độ lệch màu (không theo độ sáng) dưới ngưỡng này là ảnh đen trắng: ảnh thờ đen trắng ngả vàng của Khoa đo được 8,3;
+# ảnh màu 50–64, ảnh màu phai 65% còn 17–21
+NGUONG_DEN_TRANG = 12.0
 
 DIEN_TICH = 1024 * 1024  # mô hình học ở cỡ khoảng 1 triệu điểm ảnh
 # card cần còn trống chừng này GB mới nạp mô hình (cả lúc tính); RAM máy cần dư chừng này GB
@@ -141,6 +172,27 @@ def thieu_mo_hinh(mo_hinh: str) -> str:
     return ""
 
 
+def do_lech_mau(anh) -> float:
+    """Màu của ảnh lệch bao nhiêu so với "đen trắng nhuộm một tông": bỏ phần màu đi theo độ sáng (giấy ố vàng, ảnh nâu đỏ
+    sepia đều ngả màu theo độ sáng), lấy mức lệch còn lại ở 10% điểm lệch nhiều nhất. Ảnh đen trắng thì nhỏ, ảnh màu thì lớn."""
+    import numpy as np
+
+    a = np.asarray(anh.convert("YCbCr").resize((192, 192)), dtype=float)
+    y = a[..., 0].ravel()
+    ngan = np.clip((y / 256 * 24).astype(int), 0, 23)
+    du = []
+    for c in (a[..., 1].ravel() - 128, a[..., 2].ravel() - 128):
+        giua = np.zeros(24)
+        for k in np.unique(ngan):
+            giua[k] = np.median(c[ngan == k])
+        du.append(c - giua[ngan])
+    return float(np.percentile(np.hypot(du[0], du[1]), 90))
+
+
+def la_den_trang(anh) -> bool:
+    return do_lech_mau(anh) < NGUONG_DEN_TRANG
+
+
 def la_het_bo_nho(e: BaseException) -> bool:
     return type(e).__name__ == "OutOfMemoryError" or "out of memory" in str(e).lower()
 
@@ -204,6 +256,8 @@ class BoQwen:
         self.so_card = int(lay("QWEN_CARD", "0"))
         self.can_gb = float(lay("QWEN_CAN_GB", str(CAN_CARD_GB[self.cach])))
         self.toi_da_giay = float(lay("QWEN_TOI_DA_PHUT", "10")) * 60
+        self.lenh_rieng = lay("QWEN_LENH", "")              # (để thử) lệnh riêng thay lệnh mặc định
+        self.lenh_tranh_rieng = lay("QWEN_LENH_TRANH", "")
         if not (1 <= self.buoc <= 100 and 1 <= self.cfg <= 20 and self.so_card >= 0 and self.toi_da_giay > 0):
             raise ValueError("QWEN_BUOC (1-100), QWEN_CFG (1-20), QWEN_CARD, QWEN_TOI_DA_PHUT có giá trị không hợp lệ")
         # hiện trong bảng may_sua_anh trên Supabase, vd. "qwen-image-edit-2511-fp8"
@@ -328,23 +382,30 @@ class BoQwen:
             )
         return kwargs
 
-    def sua(self, du_lieu: bytes) -> bytes:
+    def lenh_cho(self, anh) -> tuple[str, str]:
+        """(lệnh, lệnh tránh) cho ảnh này: ảnh đen trắng thì giữ đen trắng, ảnh màu thì giữ màu. QWEN_LENH / QWEN_LENH_TRANH
+        trong .env thì dùng thay (để thử lệnh khác mà không sửa mã)."""
+        den_trang = la_den_trang(anh)
+        lenh = self.lenh_rieng or (LENH_DEN_TRANG if den_trang else LENH_MAU)
+        tranh = self.lenh_tranh_rieng or (LENH_TRANH_DEN_TRANG if den_trang else LENH_TRANH)
+        return lenh, tranh
+
+    def ve(self, goc, lenh: str, tranh: str, buoc: int | None = None, cfg: float | None = None):
+        """Chạy mô hình trên ảnh goc (PIL, RGB), trả ảnh PIL đúng cỡ ảnh gốc."""
         from PIL import Image
 
-        goc = mo_anh(du_lieu)
-        if min(goc.size) < 64:
-            raise AnhHong("Ảnh quá nhỏ để sửa. Bạn thử ảnh rõ hơn.")
         if self.pipe is None:  # (vd. vừa nhả vì hết bộ nhớ: nạp lại)
             self.tai()
+        buoc = buoc or self.buoc
         rong, cao = co_anh_ra(goc.width, goc.height)
         kw = dict(
             image=[goc],
-            prompt=LENH,
-            negative_prompt=LENH_TRANH,
-            true_cfg_scale=self.cfg,
+            prompt=lenh,
+            negative_prompt=tranh,
+            true_cfg_scale=cfg or self.cfg,
             height=cao,
             width=rong,
-            num_inference_steps=self.buoc,
+            num_inference_steps=buoc,
             num_images_per_prompt=1,
             generator=self._tao_seed(0),
             output_type="pil",
@@ -369,18 +430,123 @@ class BoQwen:
                 self._don_card()
                 log.info("sửa AI: đã nhả mô hình khỏi card")
             raise loi
-        log.info("sửa AI xong: %d giây (%d bước, %d x %d)", int(self.dong_ho() - self._bat_dau), self.buoc, rong, cao)
+        log.info("sửa AI xong: %d giây (%d bước, %d x %d)", int(self.dong_ho() - self._bat_dau), buoc, rong, cao)
         ra = ra.convert("RGB")
         if ra.size != goc.size:  # trả đúng cỡ ảnh gốc (app giữ khung 3:4 của ảnh thờ)
             ra = ra.resize(goc.size, Image.LANCZOS)
+        return ra
+
+    def sua(self, du_lieu: bytes) -> bytes:
+        goc = mo_anh(du_lieu)
+        if min(goc.size) < 64:
+            raise AnhHong("Ảnh quá nhỏ để sửa. Bạn thử ảnh rõ hơn.")
+        lenh, tranh = self.lenh_cho(goc)
+        log.info("sửa AI: ảnh %s", "đen trắng" if lenh == LENH_DEN_TRANG else "màu" if lenh == LENH_MAU else "(lệnh riêng)")
+        ra = self.ve(goc, lenh, tranh)
         buf = io.BytesIO()
         ra.save(buf, "JPEG", quality=92, optimize=True)  # không chép EXIF
         return buf.getvalue()
 
 
+# Các cách sửa đem ra so (bo_qwen.py so): (tên, mô tả không dấu để in lên ảnh ghép, lệnh, lệnh tránh, bước, cfg).
+# Lệnh None: lệnh mặc định tự chọn theo ảnh (đen trắng / màu).
+CACH_SO = [
+    ("cu", "lenh cu (truoc 1/12)", LENH_CU, LENH_TRANH_CU, None, None),
+    ("moi", "lenh moi (mac dinh)", None, None, None, None),
+    ("manh", "lenh moi, 40 buoc, cfg 5", None, None, 40, 5.0),
+    ("dep", "phuc che manh tay (nhu ChatGPT)", "dep", None, None, None),
+]
+
+
+def ghep_luoi(anh: list, cot: int = 3, rong: int = 600):
+    """Ghép các ảnh (nhãn, PIL) thành một lưới có nhãn ở trên mỗi ảnh, để xem trên điện thoại."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    try:
+        chu = ImageFont.load_default(size=26)
+    except TypeError:  # Pillow cũ
+        chu = ImageFont.load_default()
+    o = []
+    for nhan, im in anh:
+        cao = round(im.height * rong / im.width)
+        o.append((nhan, im.convert("RGB").resize((rong, cao), Image.LANCZOS)))
+    cao_o = max(im.height for _, im in o) + 44
+    hang = (len(o) + cot - 1) // cot
+    luoi = Image.new("RGB", (cot * rong + (cot - 1) * 10, hang * cao_o + (hang - 1) * 10), (255, 255, 255))
+    ve = ImageDraw.Draw(luoi)
+    for k, (nhan, im) in enumerate(o):
+        x, y = (k % cot) * (rong + 10), (k // cot) * (cao_o + 10)
+        ve.text((x + 8, y + 8), nhan, fill=(0, 0, 0), font=chu)
+        luoi.paste(im, (x, y + 44))
+    return luoi
+
+
+def so_sanh(bo: "BoQwen", du_lieu: bytes, thu_muc: Path, ten: str, da_giao: bytes | None = None,
+             so_voi: tuple[str, bytes] | None = None) -> Path:
+    """Chạy các cách trong CACH_SO trên một ảnh (nạp mô hình một lần), ghi từng ảnh và một ảnh ghép <ten>-so-sanh.jpg.
+    da_giao: ảnh máy đã giao cho người dùng (lệnh cũ) thì đưa vào ảnh ghép, khỏi chạy lại cách "cu". so_voi: (nhãn, ảnh)
+    làm ở chỗ khác (vd. ChatGPT) để đặt cạnh."""
+    goc = mo_anh(du_lieu)
+    thu_muc.mkdir(parents=True, exist_ok=True)
+    den_trang = la_den_trang(goc)
+    anh = [(f"goc ({'den trang' if den_trang else 'mau'}, lech mau {do_lech_mau(goc):.1f})", goc)]
+    if da_giao is not None:
+        anh.append(("da giao (lenh cu)", mo_anh(da_giao)))
+    if so_voi is not None:
+        anh.append((so_voi[0], mo_anh(so_voi[1])))
+    for ten_cach, mo_ta, lenh, tranh, buoc, cfg in CACH_SO:
+        if ten_cach == "cu" and da_giao is not None:
+            continue
+        if lenh == "dep":
+            lenh = LENH_DEP_DEN_TRANG if den_trang else LENH_DEP_MAU
+            tranh = LENH_TRANH_DEN_TRANG if den_trang else LENH_TRANH
+        elif lenh is None:
+            lenh, tranh = bo.lenh_cho(goc)
+        t0 = time.monotonic()
+        im = bo.ve(goc, lenh, tranh, buoc, cfg)
+        giay = time.monotonic() - t0
+        im.save(thu_muc / f"{ten}-{ten_cach}.jpg", quality=92)
+        print(f"  {ten_cach}: {giay:.0f} giây -> {thu_muc / f'{ten}-{ten_cach}.jpg'}")
+        anh.append((f"{ten_cach}: {mo_ta} ({giay:.0f}s)", im))
+    dich = thu_muc / f"{ten}-so-sanh.jpg"
+    ghep_luoi(anh).save(dich, quality=90)
+    return dich
+
+
+def _anh_so_sanh(args: list[str]) -> tuple[bytes, bytes | None, str]:
+    """Ảnh để so: file ảnh, hay ảnh gốc của một việc sửa AI trên Supabase (--viec <mã>, không ghi gì: việc mới nhất), kèm
+    ảnh máy đã giao nếu còn trong kho."""
+    if "--so-voi" in args:
+        k = args.index("--so-voi")
+        args = args[:k] + args[k + 2:]
+    if args and args[0] != "--viec":
+        p = Path(args[0])
+        return p.read_bytes(), None, p.stem
+    from supabase_api import LoiApi, SupabaseApi
+
+    url, khoa = os.environ.get("SUPABASE_URL", "").strip(), os.environ.get("SUPABASE_SECRET_KEY", "").strip()
+    if not url or not khoa:
+        raise SystemExit("Thiếu SUPABASE_URL / SUPABASE_SECRET_KEY trong .env (hay đưa file ảnh: bo_qwen.py so anh.jpg)")
+    api = SupabaseApi(url, khoa)
+    viec = api.tim_viec(args[1] if len(args) > 1 else None)
+    if not viec:
+        raise SystemExit("Không thấy việc sửa AI nào trên Supabase")
+    try:
+        goc = api.tai_ve(viec["anh_goc"])
+    except LoiApi:
+        raise SystemExit("Ảnh gốc của việc này đã dọn khỏi kho (người dùng đã chọn xong): đưa file ảnh, bo_qwen.py so anh.jpg") from None
+    da_giao = None
+    if viec.get("anh_xong"):
+        try:
+            da_giao = api.tai_ve(viec["anh_xong"])
+        except LoiApi:
+            pass
+    return goc, da_giao, f"viec-{str(viec['id'])[:8]}"
+
+
 def _chay(args: list[str]) -> int:
-    """python3 bo_qwen.py kiem | thu anh1.jpg [anh2.jpg ...]"""
-    if not args or args[0] not in ("kiem", "thu") or (args[0] == "thu" and len(args) < 2):
+    """python3 bo_qwen.py kiem | thu anh1.jpg [anh2.jpg ...] | so [anh.jpg | --viec <mã>] [--so-voi anh_khac.png]"""
+    if not args or args[0] not in ("kiem", "thu", "so") or (args[0] == "thu" and len(args) < 2):
         print(__doc__)
         return 2
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -388,6 +554,7 @@ def _chay(args: list[str]) -> int:
 
     doc_env(Path(__file__).with_name(".env"))
     bo = BoQwen()
+    anh_so = _anh_so_sanh(args[1:]) if args[0] == "so" else None  # lấy ảnh trước khi nạp mô hình (khỏi chờ nạp rồi mới báo lỗi)
     card, ram = bo._doc_card(bo.so_card), bo._doc_ram()
     print(f"Mô hình {bo.mo_hinh}, nạp kiểu {bo.cach}, {bo.buoc} bước, cfg {bo.cfg:g}")
     print(f"Card số {bo.so_card}: " + (f"còn trống {card[0]:.1f} / {card[1]:.0f} GB, cần {bo.can_gb:.0f} GB" if card else "không đọc được (nvidia-smi)"))
@@ -406,6 +573,16 @@ def _chay(args: list[str]) -> int:
         print(f"Chưa nạp được: {e}")
         return 1
     print(f"Nạp mô hình: {time.monotonic() - t0:.0f} giây")
+    if anh_so is not None:
+        goc, da_giao, ten = anh_so
+        so_voi = None
+        if "--so-voi" in args and args.index("--so-voi") + 1 < len(args):
+            p = Path(args[args.index("--so-voi") + 1])
+            so_voi = (f"{p.stem[:24]} (de so)", p.read_bytes())
+        dich = so_sanh(bo, goc, Path(__file__).with_name("so-sanh"), ten, da_giao, so_voi)
+        print(f"Ảnh ghép để so: {dich}  (ảnh của người dùng: xem xong thì xoá thư mục so-sanh)")
+        bo.nha()
+        return 0
     for ten in args[1:]:
         p = Path(ten)
         torch.cuda.reset_peak_memory_stats(bo.so_card)

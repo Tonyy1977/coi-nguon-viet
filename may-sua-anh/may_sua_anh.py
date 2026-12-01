@@ -32,7 +32,7 @@ from pathlib import Path
 from bo_sua import AnhHong, TamNghi, nap_bo_sua
 from supabase_api import LoiApi, LoiMang, SupabaseApi
 
-PHIEN_BAN = "1.2"
+PHIEN_BAN = "1.3"
 log = logging.getLogger("may-sua-anh")
 
 
@@ -105,7 +105,7 @@ class MaySuaAnh:
         return ds
 
     def phien_ban(self) -> str:
-        """Ghi vào bảng may_sua_anh: bản máy + bộ sửa (vd. "1.2 tam-1+qwen-image-edit-2511-fp8")."""
+        """Ghi vào bảng may_sua_anh: bản máy + bộ sửa (vd. "1.3 tam-1+qwen-image-edit-2511-fp8")."""
         ten = getattr(self.bo, "ten", "?") + (f"+{getattr(self.bo_ai, 'ten', '?')}" if self.bo_ai is not None else "")
         return f"{PHIEN_BAN} {ten}"[:60]
 

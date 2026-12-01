@@ -19,3 +19,8 @@ web-host/nhac/data/
 # máy sửa ảnh: tiền đã chi cho Runware trong tháng (chỉ nằm trên máy sửa ảnh)
 may-sua-anh/chi_tieu_runware.json
 may-sua-anh/chi_tieu_runware.tmp
+# ảnh thử / ảnh so của máy sửa ảnh (ảnh người dùng): không đưa lên GitHub
+may-sua-anh/so-sanh/
+may-sua-anh/*.jpg
+may-sua-anh/*.jpeg
+may-sua-anh/*.png

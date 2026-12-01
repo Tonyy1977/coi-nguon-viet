@@ -36,11 +36,11 @@ app hỏi lại 3 giây một lần, thấy "xong" ◄───────  (b�
 cd ~/coi-nguon-viet/may-sua-anh
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt     # Python 3.10 trở lên
 cp .env.example .env && chmod 600 .env                                 # rồi điền SUPABASE_URL, SUPABASE_SECRET_KEY
-.venv/bin/python -m unittest test_may_sua_anh                          # 53 bài thử, không cần mạng, không cần card
+.venv/bin/python -m unittest test_may_sua_anh                          # 60 bài thử, không cần mạng, không cần card
 .venv/bin/python may_sua_anh.py                                        # chạy thử, Ctrl+C để dừng
 ```
 
-Thấy dòng `máy sửa ảnh may-khoa bắt đầu (1.2 tam-1+qwen-image-edit-2511-fp8)` là được; chưa cài phần AI thì có thêm dòng
+Thấy dòng `máy sửa ảnh may-khoa bắt đầu (1.3 tam-1+qwen-image-edit-2511-fp8)` là được; chưa cài phần AI thì có thêm dòng
 `sửa AI: tạm không nhận việc (chưa cài torch, ...)`, máy vẫn làm sáng. Mở app, gửi một ảnh làm sáng, nhật ký hiện
 `việc <mã> (lam_sang): xong`.
 Sai khoá / sai địa chỉ thì hiện `Supabase báo lỗi: ...`; mất mạng thì `mất kết nối Supabase (...), thử lại sau ...` và tự thử lại.
@@ -67,8 +67,17 @@ sudo systemctl start may-sua-anh
 - **Tải mô hình bằng đúng người dùng chạy dịch vụ** (`User=` trong `may-sua-anh.service`): mỗi người dùng có bộ nhớ đệm
   `~/.cache/huggingface` riêng. Muốn để chỗ khác: `hf download Qwen/Qwen-Image-Edit-2511 --local-dir /data/qwen-2511` rồi
   đặt `QWEN_MO_HINH=/data/qwen-2511` trong `.env`. Máy sửa ảnh không tự tải gì.
-- Xem kỹ ảnh thử: khuôn mặt phải giữ nguyên, vết trầy / bóng loá phải hết. Lệnh cho mô hình (tiếng Anh) nằm ở `LENH` trong
-  `bo_qwen.py`, nói rõ không làm đẹp, không tô màu, giữ ảnh đen trắng là đen trắng.
+- Xem kỹ ảnh thử: khuôn mặt phải giữ nguyên, đốm trắng / vết trầy / ố phải hết.
+- **Lệnh cho mô hình** (tiếng Anh, `bo_qwen.py`): máy tự nhận ảnh đen trắng (kể cả ngả vàng, nâu) hay ảnh màu, rồi dùng
+  `LENH_DEN_TRANG` (giữ đen trắng, không tự tô màu) hoặc `LENH_MAU` (giữ màu cũ). Lệnh nói thẳng phải xoá gì (bụi, đốm trắng,
+  vết trầy, ố, nếp gấp, mốc), giữ mặt và bố cục; các loại hỏng nằm cả trong lệnh tránh (`LENH_TRANH`). Lệnh đầu tiên (tới
+  30/11/2026) dặn "giữ y nguyên, không thêm bớt gì" nên mô hình chỉ đổi màu nền, để nguyên đốm trên mặt. Muốn thử lệnh khác
+  mà không sửa mã: `QWEN_LENH=...` / `QWEN_LENH_TRANH=...` trong `.env`.
+- **So các cách trên cùng một ảnh**: `.venv/bin/python bo_qwen.py so` lấy ảnh gốc của việc sửa AI mới nhất trên Supabase (cả
+  ảnh máy đã giao, nếu người dùng chưa chọn xong), chạy lệnh mới, lệnh mới mạnh hơn (40 bước, cfg 5), và phục chế mạnh tay
+  (cho ra chân dung nét như ChatGPT làm), ra một ảnh ghép `so-sanh/<việc>-so-sanh.jpg` (mô hình nạp một lần, khoảng 6–8
+  phút). Có file ảnh thì `bo_qwen.py so anh.jpg`; thêm `--so-voi chatgpt.png` để đặt ảnh làm ở chỗ khác cạnh để so. Thư mục
+  `so-sanh` là ảnh của người dùng: xem xong thì xoá (không lên GitHub).
 - Lần đầu có việc sửa AI, nhật ký hiện `sửa AI: đang nạp ...`, `sửa AI: đã nạp xong trong N giây, card đang giữ 35 GB`, rồi
   `sửa AI xong: N giây (30 bước, 896 x 1184)`.
 
@@ -108,7 +117,7 @@ chờ (không tính lần thử), bật lại làm tiếp.
 |---|---|---|
 | `SUPABASE_URL` | (bắt buộc) | `https://<mã dự án>.supabase.co` |
 | `SUPABASE_SECRET_KEY` | (bắt buộc) | khoá bí mật `sb_secret_...` |
-| `MAY_ID` | tên máy | hiện trong bảng `may_sua_anh` trên Supabase, cùng bản máy + bộ sửa đang chạy (vd. `1.2 tam-1+qwen-image-edit-2511-fp8`) và loại việc đang nhận |
+| `MAY_ID` | tên máy | hiện trong bảng `may_sua_anh` trên Supabase, cùng bản máy + bộ sửa đang chạy (vd. `1.3 tam-1+qwen-image-edit-2511-fp8`) và loại việc đang nhận |
 | `BO_SUA` | `bo_sua:BoSuaTam` | bước làm sáng, xem mục cuối |
 | `BO_AI` | `bo_qwen:BoQwen` | bộ sửa ảnh AI; `tat` để tắt hẳn (máy chỉ làm sáng) |
 | `QWEN_CACH` | `fp8` | `fp8` hoặc `bf16` (mục trên) |
@@ -118,6 +127,7 @@ chờ (không tính lần thử), bật lại làm tiếp.
 | `QWEN_CAN_GB` | `40` (`44` với bf16) | card còn trống ít hơn chừng này GB thì chưa nhận sửa AI |
 | `QWEN_TOI_DA_PHUT` | `10` | một ảnh quá chừng này phút thì thôi, nghỉ sửa AI 30 phút |
 | `QWEN_MO_HINH` | `Qwen/Qwen-Image-Edit-2511` | tên mô hình trên Hugging Face, hay thư mục đã tải về |
+| `QWEN_LENH`, `QWEN_LENH_TRANH` | trống | (để thử) lệnh / lệnh tránh riêng, thay lệnh mặc định cho mọi ảnh |
 | `NHAC_URL`, `NHAC_KHOA_MAY` | trống | báo "ảnh đã làm rõ xong" cho bản web; `NHAC_KHOA_MAY` phải giống hệt biến cùng tên của máy chủ nhắc (`web-host/nhac`) |
 | `NHA_SAU_PHUT` | `10` | rảnh bao lâu thì nhả mô hình khỏi card |
 | `NHIP_GIAY` | `5` | mấy giây hỏi việc một lần khi đang có việc |

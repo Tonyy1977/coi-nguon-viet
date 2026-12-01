@@ -83,6 +83,14 @@ class SupabaseApi:
                     raise
         return self.rpc("loi_viec_sua_anh", doi_so)
 
+    def tim_viec(self, viec: str | None = None, loai: str = "sua_ai") -> dict | None:
+        """Một việc theo mã, hay việc loại `loai` mới nhất (id, anh_goc, anh_xong, trang_thai): cho bo_qwen.py so."""
+        loc = f"id=eq.{urllib.parse.quote(viec)}" if viec else f"loai=eq.{urllib.parse.quote(loai)}&order=tao_luc.desc"
+        tra = self._goi("GET", f"/rest/v1/viec_sua_anh?select=id,anh_goc,anh_xong,trang_thai&{loc}&limit=1", None,
+                        {"Accept": "application/json"})
+        ds = json.loads(tra or b"[]")
+        return ds[0] if ds else None
+
     def bao_song(self, may: str) -> bool:
         """Báo "máy còn chạy" trong lúc đang làm một việc lâu (không nhận thêm việc)."""
         return self.rpc("bao_song_may_sua_anh", {"p_may": may}) is True

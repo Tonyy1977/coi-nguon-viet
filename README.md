@@ -235,7 +235,9 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
     - **Làm sáng ảnh**: miễn phí, không giới hạn. Máy Khoa chỉnh sáng tối, làm nét nhẹ, giữ nguyên màu, vài giây là xong.
     - **Sửa ảnh bằng AI**: mỗi hồ sơ 10 lượt miễn phí, giao ảnh xong mới trừ. Máy sửa ảnh chạy mô hình **Qwen-Image-Edit-2511**
       (giấy phép Apache 2.0) ngay trên card RTX 6000 Ada của máy Khoa, không trả tiền dịch vụ nào theo ảnh (Khoa chốt bỏ Runware
-      30/11/2026), để xoá vết trầy, bụi, bóng loá, giữ nguyên khuôn mặt. Vài phút một ảnh. Không làm đẹp, không đổi mặt.
+      30/11/2026), để xoá vết trầy, bụi, bóng loá, giữ nguyên khuôn mặt. Vài phút một ảnh. Không làm đẹp, không đổi mặt. Ảnh
+      đen trắng giữ đen trắng (máy tự nhận ra). Lệnh đầu tiên chỉ làm sạch nền, để nguyên đốm trên mặt; lệnh mới (1/12/2026) nói
+      thẳng phải xoá gì; so lệnh cũ / mới trên cùng ảnh: `bo_qwen.py so` (`may-sua-anh/README.md`).
     - Ảnh cũ giữ nguyên tới khi người dùng xem trước / sau rồi chọn **Dùng ảnh mới**.
     - Vào app dùng mọi thứ không cần đăng nhập (App Store 5.1.1(v)). Bấm **Làm rõ ảnh** lần đầu là mời tạo hồ sơ ngay cho
       người dùng tò mò: **Apple**, **Google** (một chạm), hoặc **email** gửi mã 6 số gõ ngay trong app (không bấm link: trên iPhone
@@ -267,7 +269,7 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
       Resend, Google, địa chỉ quay về `coinguonviet.tabx.app`), khoá báo xong của máy chủ nhắc, và máy sửa ảnh đang chạy (làm
       sáng); bản web host có khoá nên nút Làm rõ ảnh đã bật. Còn: cài phần AI + tải mô hình trên máy sửa ảnh
       (`may-sua-anh/README.md`, mục Sửa ảnh AI trên card), Apple khi có Apple Developer.
-    - Thử: `supabase/tests/sua_anh_tests.py` (228 kiểm tra), `may-sua-anh/test_may_sua_anh.py` (53, có mô hình giả, không cần
+    - Thử: `supabase/tests/sua_anh_tests.py` (228 kiểm tra), `may-sua-anh/test_may_sua_anh.py` (60, có mô hình giả, không cần
       card), `test/lam-ro.test.ts` (35), và chạy thử tự động trên trình duyệt thật cả đường đi, 46 bước (Supabase giả dựng trên
       PostgREST thật + Postgres 16, máy sửa ảnh thật với bộ AI thật, chỉ mô hình là giả): mời tạo hồ sơ, mã email, sửa AI khi máy
       nghỉ rồi bật lại, đang sửa ("thường mất vài phút"), trước / sau, trừ lượt, Google rời trang rồi quay về đúng chỗ, làm sáng
