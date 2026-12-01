@@ -214,9 +214,11 @@ gom người về một sảnh thì mới đông; sau này phát 24/24). Phật 
 - **Chạm một ảnh thờ** (Khoa 30/11/2026): hiện các nút ‹ Trước, Sau ›, Sửa, Xóa và dưới đó nút **Thay hình** (ảnh chưa có
   hình: **Thêm hình**). Thay hình: điện thoại hỏi chọn thư viện hay chụp, web mở thẳng ô chọn ảnh (trình duyệt tự cho chụp),
   lưu luôn vào ảnh đó, không qua hộp sửa (`layAnh` trong `src/components/ban-tho3d/layAnh.ts`, dùng chung với hộp thêm / sửa).
-  - Thứ tự lớp: chưa chọn ảnh thì tên trong khung nằm dưới hương khói (như thật). Đang chọn thì tên ảnh đó và các nút vẽ ở lớp
-    trên cùng, trên dải bàn và hương khói (tên chạy theo khi cuộn hàng ảnh), bỏ chọn là về như cũ. Trước đây nén hương vẽ đè lên
-    nút "Sau ›", "Sửa", và vùng chạm thắp hương nằm đè lên các nút đó.
+  - **Tên người** nằm ở **góc trái trên của ảnh** (Khoa 30/11/2026), trên nền tối mờ (`TenAnh` trong
+    `src/components/ban-tho3d/ui.tsx`): xa bát hương, khói, hoa sen ở dưới (trước đây tên ở đáy ảnh, đụng nén hương, khói, hoa);
+    nằm trên ảnh đã tải lên, đọc được cả trên ảnh nền trắng / xanh nhạt; tên dài thì cắt bằng "…". Đang chọn ảnh thì các nút vẽ
+    ở lớp trên cùng, trên dải bàn và hương khói, bỏ chọn là ẩn. Trước đây nén hương vẽ đè lên nút "Sau ›", "Sửa", và vùng chạm
+    thắp hương nằm đè lên các nút đó.
 - **Chỉnh ảnh thờ** (Khoa 30/11/2026: chụp lại ảnh hay bị lệch, nghiêng, không vuông vức): chọn / chụp ảnh xong (hộp thêm ảnh,
   nút Thay hình) là qua màn **Chỉnh ảnh thờ** (`src/components/ban-tho3d/SuaAnh.tsx`): khung đúng 3:4 có lưới chia ba, kéo để
   dời, hai ngón để phóng to, thước **Nghiêng** (±20°, nấc 0,5°) cho mặt người thẳng theo lưới, thước **Phóng to** (tới 400%),

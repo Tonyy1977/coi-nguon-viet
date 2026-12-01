@@ -13,7 +13,7 @@ import { layAnh } from '@/components/ban-tho3d/layAnh';
 import { SuaAnh } from '@/components/ban-tho3d/SuaAnh';
 import { ChonDao } from '@/components/ban-tho3d/ChonDao';
 import { HoiNhacBan } from '@/components/ban-tho3d/HoiNhacBan';
-import { ACCENT, Actions, Chip, EDGE, FR, Frame, GOLD, NutThap, PAD, Plinth, Tang, kieuTenAnh, vaoLongAnh } from '@/components/ban-tho3d/ui';
+import { ACCENT, Actions, Chip, EDGE, FR, Frame, GOLD, NutThap, PAD, Plinth, Tang } from '@/components/ban-tho3d/ui';
 import { KhanPanel } from '@/components/ban-tho/KhanPanel';
 import { Screen } from '@/components/ui';
 import { anhUri, luuAnh, xoaAnh } from '@/lib/anh';
@@ -59,8 +59,6 @@ export default function BanThoTab() {
   const [modal, setModal] = useState<null | 'them' | 'sua'>(null);
   /** Thay hình: ảnh vừa chọn / chụp đang ở màn Chỉnh ảnh thờ, lưu vào ảnh thờ nào */
   const [suaCho, setSuaCho] = useState<{ a: AnhTho; uri: string } | null>(null);
-  /** độ cuộn ngang của hàng ảnh thờ: tên ảnh đang chọn vẽ ở lớp trên cùng phải chạy theo khung ảnh */
-  const [cuonX] = useState(() => new Animated.Value(0));
   // bàn dưới: Gia tiên, Thần Tài, Ông Táo (Công giáo chỉ có Gia tiên). Bàn Thần Tài / Ông Táo thắp hương riêng từng bàn.
   const dsDuoi = banDuoiCuaDao(dao);
   const coChonDuoi = dsDuoi.length > 1;
@@ -443,7 +441,7 @@ export default function BanThoTab() {
               const top0 = 34;
               const ph = 12 * k;
               let frames: ReactNode;
-              /** lớp trên cùng, trên dải bàn và hương khói: tên ảnh đang chọn và các nút sửa (Khoa 30/11/2026) */
+              /** lớp trên cùng, trên dải bàn và hương khói: các nút sửa của ảnh đang chọn (Khoa 30/11/2026) */
               let tren: ReactNode = null;
               if (gioMode) {
                 const Hp = Math.max(60, Math.min(0.9 * ((W - 2 * PAD - 8 - 12 * (gioList.length - 1)) / gioList.length) / FR, edgeY - top0 - ph - 2));
@@ -475,45 +473,30 @@ export default function BanThoTab() {
                     showsHorizontalScrollIndicator={false}
                     snapToInterval={fw + GAP}
                     decelerationRate="fast"
-                    onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: cuonX } } }], { useNativeDriver: Platform.OS !== 'web' })}
-                    scrollEventThrottle={16}
                     style={{ position: 'absolute', left: 0, right: 0, top: yTop, height: fh + 10 }}
                     contentContainerStyle={{ minWidth: w, justifyContent: 'center', alignItems: 'flex-start', gap: GAP, paddingHorizontal: sidePad }}
                   >
                     {bt.anhTho.map((a) => (
-                      <Frame key={a.id} w={fw} h={fh} a={a} giox={laGio(a)} sel={a.id === sel} anTen={a.id === sel} onPress={() => setSel(a.id === sel ? null : a.id)} />
+                      <Frame key={a.id} w={fw} h={fh} a={a} giox={laGio(a)} sel={a.id === sel} onPress={() => setSel(a.id === sel ? null : a.id)} />
                     ))}
                   </Animated.ScrollView>
                 );
                 if (selAnh && si >= 0) {
-                  // chưa chọn ảnh: tên nằm trong khung, dưới hương khói. Đang chọn: tên ảnh đó và các nút nằm trên hương khói cho dễ
-                  // thấy, dễ bấm (nén hương không che nút, bấm nút không thắp nhầm hương); bỏ chọn là về như cũ
-                  const hang = bt.anhTho.length * fw + (bt.anhTho.length - 1) * GAP;
-                  const x0 = Math.max(sidePad, (w - hang) / 2) + si * (fw + GAP); // ít ảnh thì hàng ảnh nằm giữa
-                  const vao = vaoLongAnh(fw, true, laGio(selAnh));
+                  // tên nằm ở góc trái trên của ảnh (trong khung, không đụng hương khói); đang chọn thì các nút sửa nằm trên hương khói
+                  // cho dễ thấy, dễ bấm (nén hương không che nút, bấm nút không thắp nhầm hương); bỏ chọn là ẩn nút
                   tren = (
-                    <>
-                      <Animated.View
-                        pointerEvents="none"
-                        style={{ position: 'absolute', left: x0 + vao, top: yTop, width: fw - 2 * vao, height: fh - vao, transform: [{ translateX: Animated.multiply(cuonX, -1) }] }}
-                      >
-                        <Text numberOfLines={1} style={[{ position: 'absolute', left: 0, right: 0, bottom: 0 }, kieuTenAnh(fw)]}>
-                          {selAnh.ten}
-                        </Text>
-                      </Animated.View>
-                      <View style={{ position: 'absolute', left: 0, right: 0, top: yTop + fh + 12, alignItems: 'center', gap: 6 }} pointerEvents="box-none">
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
-                          <Chip t="‹ Trước" off={si <= 0} on={() => move(selAnh.id, -1)} />
-                          <Chip t="Sau ›" off={si >= bt.anhTho.length - 1} on={() => move(selAnh.id, 1)} />
-                          <Chip t="Sửa" on={() => setModal('sua')} />
-                          <Chip t="Xóa" on={() => xoa(selAnh)} />
-                        </View>
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
-                          <Chip t={anhUri(selAnh.tep) ? 'Thay hình' : 'Thêm hình'} on={() => thayHinh(selAnh)} />
-                          {co && !!anhUri(selAnh.tep) && <Chip t={nutLamRo} on={() => moLamRo(selAnh.id, viecSel?.id)} />}
-                        </View>
+                    <View style={{ position: 'absolute', left: 0, right: 0, top: yTop + fh + 12, alignItems: 'center', gap: 6 }} pointerEvents="box-none">
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+                        <Chip t="‹ Trước" off={si <= 0} on={() => move(selAnh.id, -1)} />
+                        <Chip t="Sau ›" off={si >= bt.anhTho.length - 1} on={() => move(selAnh.id, 1)} />
+                        <Chip t="Sửa" on={() => setModal('sua')} />
+                        <Chip t="Xóa" on={() => xoa(selAnh)} />
                       </View>
-                    </>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 }}>
+                        <Chip t={anhUri(selAnh.tep) ? 'Thay hình' : 'Thêm hình'} on={() => thayHinh(selAnh)} />
+                        {co && !!anhUri(selAnh.tep) && <Chip t={nutLamRo} on={() => moLamRo(selAnh.id, viecSel?.id)} />}
+                      </View>
+                    </View>
                   );
                 }
               }
